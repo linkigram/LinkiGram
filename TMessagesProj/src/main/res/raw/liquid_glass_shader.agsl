@@ -49,8 +49,11 @@ half4 main(float2 coord) {
     float depth = max(-distance, 0.0);
     float bezel = max(thickness, 0.5);
     float t = clamp(depth / bezel, 0.0, 1.0);
+    // The surface has an infinite derivative at the exact silhouette.
+    // Sample the slope away from zero so zero height cannot multiply infinity.
     float h = surfaceHeight(t);
-    float derivative = (surfaceHeight(min(t + 0.001, 1.0)) - h) / 0.001;
+    float slopeT = max(t, 0.001);
+    float derivative = (surfaceHeight(min(slopeT + 0.001, 1.0)) - surfaceHeight(slopeT)) / 0.001;
     float opticalThickness = bezel * 0.83;
     float slope = derivative * opticalThickness / bezel;
     float angle = asin(sin(atan(slope)) / max(refract_index, 1.0));
