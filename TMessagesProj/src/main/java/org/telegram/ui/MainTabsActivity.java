@@ -1657,6 +1657,7 @@ public class MainTabsActivity extends ViewPagerActivity implements NotificationC
 
     private final RectF fragmentPosition = new RectF();
     private final RectF tabsCapturePosition = new RectF();
+    private final RectF tabsPositionInRoot = new RectF();
     private final Runnable onFragmentGlassCaptured = this::blur3_onFragmentGlassCaptured;
 
     private void blur3_onFragmentGlassCaptured() {
@@ -1682,27 +1683,25 @@ public class MainTabsActivity extends ViewPagerActivity implements NotificationC
             return;
         }
 
-        final int updateLayoutHeight = updateLayoutWrapper != null && updateLayoutWrapper.isUpdateLayoutVisible() ? dp(UpdateLayoutWrapper.HEIGHT) : 0;
-        // The capture follows the bar that is actually shown: the floating pill has its margin,
-        // a docked bar sits right on the navigation strip and is taller than the pill.
-        final int barMargin = tabsDocked ? 0 : dp(DialogsActivity.MAIN_TABS_MARGIN);
-        final int barHeight = tabsDocked && tabsView != null && tabsView.getHeight() > 0
-                ? tabsView.getHeight() : dp(DialogsActivity.MAIN_TABS_HEIGHT);
-        final int bottom = contentView.getHeight() - navigationBarHeight - updateLayoutHeight - barMargin;
-        final int top = bottom - barHeight;
-
-        for (int a = 0, N = fragmentsArr.size(); a < N; a++) {
+        if (tabsView == null || tabsView.getWidth() == 0 || tabsView.getHeight() == 0
+                || !ViewPositionWatcher.computeRectInParent(tabsView, contentView, tabsPositionInRoot)) {
+            return;
+        }
+        final int overscan = dp(20);
+        for (int a = 0, n = fragmentsArr.size(); a < n; a++) {
             final BaseFragment fragment = fragmentsArr.valueAt(a).fragment;
             final View view = fragment.fragmentView;
-            if (view == null || view.getWidth() <= 0 || !(fragment instanceof TabFragmentDelegate)) {
+            if (view == null || view.getWidth() <= 0 || !(fragment instanceof TabFragmentDelegate)
+                    || !ViewPositionWatcher.computeRectInParent(view, contentView, fragmentPosition)) {
                 continue;
             }
-            if (top >= view.getHeight()) {
-                fragment.setParentGlass(null, null);
-            } else {
-                final int lensOverscan = dp(20);
-                tabsCapturePosition.set(0, top - lensOverscan, view.getWidth(), bottom + lensOverscan);
+            tabsCapturePosition.set(tabsPositionInRoot);
+            tabsCapturePosition.inset(-overscan, -overscan);
+            tabsCapturePosition.offset(-fragmentPosition.left, -fragmentPosition.top);
+            if (tabsCapturePosition.intersect(0, 0, view.getWidth(), view.getHeight())) {
                 fragment.setParentGlass(tabsCapturePosition, onFragmentGlassCaptured);
+            } else {
+                fragment.setParentGlass(null, null);
             }
         }
     }

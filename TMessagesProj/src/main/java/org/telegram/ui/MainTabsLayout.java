@@ -487,7 +487,7 @@ public class MainTabsLayout extends AnimatedLinearLayout {
                 selectorPaint.setAlpha(alpha);
             }
         }
-        // The material samples the page and bar only. Tab labels and icons are drawn once, above it.
+        // The material samples the page only. Tab labels and icons are drawn once, above it.
         super.dispatchDraw(canvas);
     }
 
@@ -521,7 +521,6 @@ public class MainTabsLayout extends AnimatedLinearLayout {
         try {
             final int padding = TabCapsuleLens.scenePadding();
             panel.drawBackdrop(backdrop, -padding, -padding, width + padding, height + padding);
-            panel.draw(backdrop);
         } catch (IllegalStateException e) {
             FileLog.e(e);
             return false;

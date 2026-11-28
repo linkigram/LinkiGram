@@ -14250,20 +14250,27 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
 
     private IBlur3Capture iBlur3Capture;
     private Runnable onParentGlassCaptured;
+    private final RectF parentGlassCaptureBounds = new RectF();
+    private boolean parentGlassCaptureBoundsDirty;
 
     @Override
     public void setParentGlass(@Nullable RectF position, @Nullable Runnable onCaptured) {
-        // Dialogs has its own capture pipeline, not BaseFragmentSimpleGlass.
-        // Its parent must still learn when that capture becomes ready/changes.
-        Runnable next = position != null ? onCaptured : null;
-        if (onParentGlassCaptured != next) {
-            onParentGlassCaptured = next;
-            // The parent may subscribe after our first draw. Schedule one more
-            // capture, but do not restart it on every parent layout/draw.
-            glassEngine.invalidate();
-            if (fragmentView != null) {
-                fragmentView.invalidate();
-            }
+        final Runnable next = position != null ? onCaptured : null;
+        final boolean boundsChanged = position == null
+                ? !parentGlassCaptureBounds.isEmpty() : !parentGlassCaptureBounds.equals(position);
+        if (onParentGlassCaptured == next && !boundsChanged) {
+            return;
+        }
+        onParentGlassCaptured = next;
+        if (position == null) {
+            parentGlassCaptureBounds.setEmpty();
+        } else {
+            parentGlassCaptureBounds.set(position);
+        }
+        parentGlassCaptureBoundsDirty = true;
+        glassEngine.invalidate();
+        if (fragmentView != null) {
+            fragmentView.invalidate();
         }
     }
 
@@ -14279,7 +14286,8 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
             return;
         }
 
-        if (BitwiseUtils.hasFlag(flags, GlassEngine.FLAG_INVALIDATED_POSITIONS)) {
+        if (parentGlassCaptureBoundsDirty || BitwiseUtils.hasFlag(flags, GlassEngine.FLAG_INVALIDATED_POSITIONS)) {
+            parentGlassCaptureBoundsDirty = false;
             final int additionalList = dp(48);
             final int mainTabBottom = fragmentView.getMeasuredHeight() - navigationBarHeight - dp(DialogsActivity.MAIN_TABS_MARGIN);
             final int mainTabTop = mainTabBottom - dp(DialogsActivity.MAIN_TABS_HEIGHT);
@@ -14299,8 +14307,12 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
 
         boolean hasBottomBlur = false;
         if (hasMainTabs && NimarkoConfig.isBottomNavigationVisible()) {
-            iBlur3PositionMainTabs.set(0, mainTabTop, fragmentView.getMeasuredWidth(), mainTabBottom);
-            iBlur3PositionMainTabs.inset(0, LiteMode.isEnabled(LiteMode.FLAG_LIQUID_GLASS) ? 0 : -dp(48));
+            if (!parentGlassCaptureBounds.isEmpty()) {
+                iBlur3PositionMainTabs.set(parentGlassCaptureBounds);
+            } else {
+                iBlur3PositionMainTabs.set(0, mainTabTop, fragmentView.getMeasuredWidth(), mainTabBottom);
+                iBlur3PositionMainTabs.inset(0, LiteMode.isEnabled(LiteMode.FLAG_LIQUID_GLASS) ? 0 : -dp(48));
+            }
 
             hasBottomBlur = true;
         } else if (commentView != null && chatInputViewsContainer != null) {
