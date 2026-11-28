@@ -1375,7 +1375,7 @@ public class BlurredBackgroundDrawable extends GlassDrawable implements Theme.Co
                 // foreground contrast, while leaving the backdrop visible through the lens.
                 final int tintAlpha = Color.alpha(backgroundColor);
                 final int tintLimit = Theme.isCurrentThemeDark() ? 140 : 115;
-                final int lensTint = tintAlpha > tintLimit && tintAlpha < 255
+                final int lensTint = tintAlpha > tintLimit
                         ? (backgroundColor & 0x00FFFFFF) | (tintLimit << 24)
                         : backgroundColor;
                 liquidGlassEffect.update(
@@ -1404,8 +1404,8 @@ public class BlurredBackgroundDrawable extends GlassDrawable implements Theme.Co
             renderNodeFill.endRecording();
 
             c = renderNode.beginRecording();
-            if (Color.alpha(backgroundColor) == 255) {
-                // nothing shows through an opaque tint (the glass without blur)
+            if (liquidGlassEffect == null && Color.alpha(backgroundColor) == 255) {
+                // Only the non-refracting material can replace the recorded backdrop.
                 c.drawColor(backgroundColor);
             } else {
                 c.drawRenderNode(renderNodeFill);
