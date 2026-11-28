@@ -45,6 +45,7 @@ public class VideoPlayerSeekBar {
         }
     }
 
+    private final Path wavePath = new Path();
     private float progress;
     private static Paint paint;
     private static Paint strokePaint;
@@ -456,13 +457,44 @@ public class VideoPlayerSeekBar {
             drawProgressBar(canvas, rect, strokePaint);
         }
         setPaintColor(ColorUtils.blendARGB(progressColor, smallLineColor, transitionProgress), 1f);
-        drawProgressBar(canvas, rect, paint);
+        if (app.nimarkogram.messenger.appearance.LinkiGramYouTheme.isEnabled()
+                && transitionProgress < 0.01f && (timestamps == null || timestamps.isEmpty())) {
+            drawWavyProgress(canvas, rect);
+        } else {
+            drawProgressBar(canvas, rect, paint);
+        }
 
         // circle
         setPaintColor(ColorUtils.blendARGB(circleColor, getProgress() == 0 ? Color.TRANSPARENT : smallLineColor, transitionProgress), 1f - transitionProgress);
         canvas.drawCircle(rect.right, rect.centerY(), circleRadius * (1f - loopBack), paint);
 
         drawTimestampLabel(canvas);
+    }
+
+    private void drawWavyProgress(Canvas canvas, RectF bounds) {
+        final float length = bounds.width();
+        if (length <= 0f) return;
+        final float amplitude = Math.min(AndroidUtilities.dp(2), length / 3f);
+        final float wavelength = AndroidUtilities.dp(14);
+        final float step = Math.max(1f, AndroidUtilities.dp(2));
+        wavePath.rewind();
+        wavePath.moveTo(bounds.left, bounds.centerY());
+        for (float x = step; x < length; x += step) {
+            float envelope = Math.min(1f, Math.min(x, length - x) / Math.max(1f, wavelength / 2f));
+            wavePath.lineTo(bounds.left + x, bounds.centerY()
+                    + amplitude * envelope * (float) Math.sin(x * Math.PI * 2 / wavelength));
+        }
+        wavePath.lineTo(bounds.right, bounds.centerY());
+        final Paint.Style originalStyle = paint.getStyle();
+        final float originalWidth = paint.getStrokeWidth();
+        final Paint.Cap originalCap = paint.getStrokeCap();
+        paint.setStyle(Paint.Style.STROKE);
+        paint.setStrokeWidth(bounds.height());
+        paint.setStrokeCap(Paint.Cap.ROUND);
+        canvas.drawPath(wavePath, paint);
+        paint.setStyle(originalStyle);
+        paint.setStrokeWidth(originalWidth);
+        paint.setStrokeCap(originalCap);
     }
 
     private float timestampsAppearing = 0;

@@ -214,7 +214,6 @@ public class MainTabsActivity extends ViewPagerActivity implements NotificationC
                 final int width = fragmentView.getMeasuredWidth();
                 final int height = fragmentView.getMeasuredHeight();
 
-                canvas.drawColor(getThemedColor(Theme.key_windowBackgroundWhite));
                 final boolean capturePageDirectly = !frosted && tabsView != null
                         && ViewPositionWatcher.computeRectInParent(tabsView, contentView, captureInHost);
                 if (capturePageDirectly) captureInHost.inset(-dp(20), -dp(20));
@@ -245,7 +244,6 @@ public class MainTabsActivity extends ViewPagerActivity implements NotificationC
                                 try {
                                     canvas.translate(fragmentPosition.left, fragmentPosition.top);
                                     canvas.clipRect(captureInPage);
-                                    canvas.drawColor(getThemedColor(Theme.key_windowBackgroundWhite));
                                     capture.capture(canvas, captureInPage);
                                 } finally {
                                     canvas.restoreToCount(save);
