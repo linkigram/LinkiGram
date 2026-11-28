@@ -9632,6 +9632,8 @@ public class PhotoViewer implements NotificationCenter.NotificationCenterDelegat
         videoPlayerSeekbarView = new View(containerView.getContext()) {
             @Override
             protected void onDraw(Canvas canvas) {
+                videoPlayerSeekbar.setWavePlaying(videoPlayer != null ? videoPlayer.isPlaying()
+                        : photoViewerWebView != null && photoViewerWebView.isPlaying());
                 videoPlayerSeekbar.draw(canvas, this);
             }
         };

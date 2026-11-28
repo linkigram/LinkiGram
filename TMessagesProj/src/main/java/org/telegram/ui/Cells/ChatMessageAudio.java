@@ -232,6 +232,10 @@ class ChatMessageAudio {
                 canvas.save();
             }
             canvas.translate(tx + cell.seekBarX, y);
+            cell.seekBar.setExpressiveWave(
+                    app.nimarkogram.messenger.appearance.LinkiGramYouTheme.isEnabled(),
+                    MediaController.getInstance().isPlayingMessage(cell.currentMessageObject)
+                            && !MediaController.getInstance().isMessagePaused());
             cell.seekBar.draw(canvas);
             canvas.restore();
         }

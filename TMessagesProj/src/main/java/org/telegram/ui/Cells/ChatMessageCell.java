@@ -13152,6 +13152,11 @@ public class ChatMessageCell extends BaseCell implements SeekBar.SeekBarDelegate
                 } else {
                     canvas.translate(seekBarX, seekBarY + yoffset);
                     seekBar.setAlpha(isRoundVideo ? CubicBezierInterpolator.EASE_IN.getInterpolation(getVideoTranscriptionProgress()) : 1f);
+                    seekBar.setExpressiveWave(
+                            app.nimarkogram.messenger.appearance.LinkiGramYouTheme.isEnabled()
+                                    && documentAttachType == DOCUMENT_ATTACH_TYPE_AUDIO,
+                            MediaController.getInstance().isPlayingMessage(currentMessageObject)
+                                    && !MediaController.getInstance().isMessagePaused());
                     seekBar.draw(canvas);
                 }
             }

@@ -46,6 +46,10 @@ public class VideoPlayerSeekBar {
     }
 
     private final Path wavePath = new Path();
+    private boolean wavePlaying;
+    private float waveAmplitude;
+    private float wavePhase;
+    private long waveLastFrame;
     private float progress;
     private static Paint paint;
     private static Paint strokePaint;
@@ -471,10 +475,30 @@ public class VideoPlayerSeekBar {
         drawTimestampLabel(canvas);
     }
 
+    public void setWavePlaying(boolean playing) {
+        if (wavePlaying != playing) {
+            wavePlaying = playing;
+            waveLastFrame = 0;
+            if (parentView != null) parentView.invalidate();
+        }
+    }
+
     private void drawWavyProgress(Canvas canvas, RectF bounds) {
         final float length = bounds.width();
         if (length <= 0f) return;
-        final float amplitude = Math.min(AndroidUtilities.dp(2), length / 3f);
+        final long now = android.os.SystemClock.uptimeMillis();
+        final float delta = waveLastFrame == 0 ? 0f : Math.min(0.1f, (now - waveLastFrame) / 1000f);
+        waveLastFrame = now;
+        final float target = wavePlaying && org.telegram.messenger.SharedConfig.animationsEnabled() ? 1f : 0f;
+        waveAmplitude += (target - waveAmplitude) * (1f - (float) Math.exp(-delta * 9f));
+        if (Math.abs(target - waveAmplitude) < 0.001f) waveAmplitude = target;
+        if (target > 0f) wavePhase = (wavePhase + delta * AndroidUtilities.dp(24)) % AndroidUtilities.dp(14);
+        if (parentView != null && parentView.isAttachedToWindow() && (target > 0f || waveAmplitude > 0f)) {
+            parentView.postInvalidateOnAnimation();
+        } else {
+            waveLastFrame = 0;
+        }
+        final float amplitude = Math.min(AndroidUtilities.dp(2), length / 3f) * waveAmplitude;
         final float wavelength = AndroidUtilities.dp(14);
         final float step = Math.max(1f, AndroidUtilities.dp(2));
         wavePath.rewind();
@@ -482,7 +506,7 @@ public class VideoPlayerSeekBar {
         for (float x = step; x < length; x += step) {
             float envelope = Math.min(1f, Math.min(x, length - x) / Math.max(1f, wavelength / 2f));
             wavePath.lineTo(bounds.left + x, bounds.centerY()
-                    + amplitude * envelope * (float) Math.sin(x * Math.PI * 2 / wavelength));
+                    + amplitude * envelope * (float) Math.sin((x - wavePhase) * Math.PI * 2 / wavelength));
         }
         wavePath.lineTo(bounds.right, bounds.centerY());
         final Paint.Style originalStyle = paint.getStyle();
