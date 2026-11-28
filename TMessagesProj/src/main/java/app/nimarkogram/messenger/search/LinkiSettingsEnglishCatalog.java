@@ -316,6 +316,7 @@ final class LinkiSettingsEnglishCatalog {
         labels.put(R.string.NM_MP_ShowSeconds, "Format time with seconds");
         labels.put(R.string.NM_MSG_GifSpoilers, "Send GIFs with spoiler");
         labels.put(R.string.NM_MSG_Header_Sending, "Sending");
+        labels.put(R.string.NM_MargyAvatarRotation, "Rotate avatar shapes");
         labels.put(R.string.NM_MargyAvatarShape, "Avatar shape");
         labels.put(R.string.NM_MargyAvatars, "Shaped avatars");
         labels.put(R.string.NM_MargyEditHistory, "Edit history");
@@ -368,6 +369,7 @@ final class LinkiSettingsEnglishCatalog {
         labels.put(R.string.NM_SendOriginalPhoto, "Send photos without compression");
         labels.put(R.string.NM_SettingsSectionConnection, "Connection");
         labels.put(R.string.NM_SnowEverywhere, "Snow everywhere");
+        labels.put(R.string.NM_SoundBlowPlayer, "SoundBlow player");
         labels.put(R.string.NM_Stickers_Header, "Stickers");
         labels.put(R.string.NM_Style_ChatHeader, "Chat header");
         labels.put(R.string.NM_Style_IOS, "iOS Design");

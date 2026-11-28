@@ -1,11 +1,16 @@
 package app.nimarkogram.messenger.margy;
 
+import android.animation.ValueAnimator;
 import android.graphics.Canvas;
 import android.graphics.Matrix;
 import android.graphics.Paint;
 import android.graphics.Path;
 import android.graphics.PathMeasure;
 import android.graphics.RectF;
+import android.os.Build;
+import android.os.SystemClock;
+
+import org.telegram.messenger.SharedConfig;
 
 /**
  * Формы аватарок: круг, скруглённый квадрат, квадрат, печенье, клевер, вспышка,
@@ -39,9 +44,13 @@ public final class MargyAvatars {
      * каждый кадр, поэтому считается один раз, а не читается из настроек.
      */
     private static volatile int shapedState = -1;
+    private static volatile int rotationState = -1;
+    public static final int ROTATION_FRAME_MS = 32;
+    private static final int ROTATION_PERIOD_MS = 8000;
 
     public static void invalidate() {
         shapedState = -1;
+        rotationState = -1;
     }
 
     /** Выбрана форма, отличная от круга, и сама функция включена. */
@@ -54,15 +63,43 @@ public final class MargyAvatars {
         return state == 1;
     }
 
+    public static boolean rotationActive(int shape) {
+        if (shape == 0) return false;
+        int state = rotationState;
+        if (state < 0) {
+            state = MargyConfig.avatars() && MargyConfig.avatarRotation() ? 1 : 0;
+            rotationState = state;
+        }
+        return state == 1 && SharedConfig.animationsEnabled()
+                && (Build.VERSION.SDK_INT < 26 || ValueAnimator.areAnimatorsEnabled());
+    }
+
     private static final Path placed = new Path();
     private static final Matrix place = new Matrix();
 
-    /** Контур выбранной формы, вписанный в указанный квадрат. Только главный поток. */
+    /** Builds only the mask; the caller draws the unrotated photo into it. */
+    static void writePath(Path out, Matrix transform, int shape, float x, float y, float w, float h, boolean rotate) {
+        float fit = 1f;
+        out.rewind();
+        if (rotate) {
+            final long frame = SystemClock.uptimeMillis() / ROTATION_FRAME_MS * ROTATION_FRAME_MS;
+            transform.setRotate((frame % ROTATION_PERIOD_MS) * (360f / ROTATION_PERIOD_MS));
+            // Keep the long corners and the heart's lobes within the original image bounds.
+            if (shape == 1) fit = 1f / (0.44f + 0.56f * 1.414214f);
+            else if (shape == 2) fit = 0.7071067f;
+            else if (shape == 9) fit = 0.86f;
+            transform.postScale(w * fit / 2f, h * fit / 2f);
+        } else {
+            transform.setScale(w / 2f, h / 2f);
+        }
+        transform.postTranslate(x + w / 2f, y + h / 2f);
+        out.addPath(unit(shape), transform);
+    }
+
+    /** Contour for UI thread callers. Consume the returned path before calling again. */
     public static Path path(float x, float y, float w, float h) {
-        placed.rewind();
-        place.setScale(w / 2f, h / 2f);
-        place.postTranslate(x + w / 2f, y + h / 2f);
-        placed.addPath(unit(chosen()), place);
+        final int shape = chosen();
+        writePath(placed, place, shape, x, y, w, h, rotationActive(shape));
         return placed;
     }
 

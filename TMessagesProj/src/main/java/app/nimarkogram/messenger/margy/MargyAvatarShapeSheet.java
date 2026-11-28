@@ -53,7 +53,7 @@ public final class MargyAvatarShapeSheet {
         content.addView(title, LayoutHelper.createLinear(
                 LayoutHelper.MATCH_PARENT, LayoutHelper.WRAP_CONTENT));
 
-        final ShapePreview preview = new ShapePreview(context);
+        final ShapePreview preview = new ShapePreview(context, true);
         preview.setShape(MargyConfig.avatarShape());
         preview.setSelected(true);
         content.addView(preview, LayoutHelper.createLinear(
@@ -69,7 +69,7 @@ public final class MargyAvatarShapeSheet {
         final ShapePreview[] thumbs = new ShapePreview[MargyAvatars.ALL.length];
         for (int i = 0; i < MargyAvatars.ALL.length; i++) {
             final int shape = i;
-            final ShapePreview thumb = new ShapePreview(context);
+            final ShapePreview thumb = new ShapePreview(context, false);
             thumb.setShape(i);
             thumb.setSelected(i == MargyConfig.avatarShape());
             thumb.setContentDescription(shapeName(i));
@@ -138,6 +138,8 @@ public final class MargyAvatarShapeSheet {
         private final Paint glyph = new Paint(Paint.ANTI_ALIAS_FLAG);
         private final Paint ring = new Paint(Paint.ANTI_ALIAS_FLAG);
         private final Path shapePath = new Path();
+        private final Path ringPath = new Path();
+        private final boolean animate;
         private final Matrix matrix = new Matrix();
         private final Path glyphPath = new Path();
         private final RectF rect = new RectF();
@@ -145,8 +147,9 @@ public final class MargyAvatarShapeSheet {
         private boolean selected;
         private Shader gradient;
 
-        ShapePreview(Context context) {
+        ShapePreview(Context context, boolean animate) {
             super(context);
+            this.animate = animate;
             glyph.setColor(0xF2FFFFFF);
             ring.setStyle(Paint.Style.STROKE);
             ring.setStrokeWidth(dp(2));
@@ -189,12 +192,9 @@ public final class MargyAvatarShapeSheet {
                         from, to, Shader.TileMode.CLAMP);
             }
 
-            // Контур формы.
-            shapePath.rewind();
-            matrix.reset();
-            matrix.setScale(half, half);
-            matrix.postTranslate(cx, cy);
-            shapePath.addPath(MargyAvatars.unit(shape), matrix);
+            final boolean rotate = animate && MargyAvatars.rotationActive(shape);
+            MargyAvatars.writePath(shapePath, matrix, shape,
+                    cx - half, cy - half, half * 2f, half * 2f, rotate);
 
             canvas.save();
             canvas.clipPath(shapePath);
@@ -214,15 +214,13 @@ public final class MargyAvatarShapeSheet {
             canvas.restore();
 
             if (selected) {
-                canvas.save();
-                matrix.reset();
                 final float ringHalf = half + dp(3);
-                matrix.setScale(ringHalf, ringHalf);
-                matrix.postTranslate(cx, cy);
-                final Path ringPath = new Path();
-                ringPath.addPath(MargyAvatars.unit(shape), matrix);
+                MargyAvatars.writePath(ringPath, matrix, shape,
+                        cx - ringHalf, cy - ringHalf, ringHalf * 2f, ringHalf * 2f, rotate);
                 canvas.drawPath(ringPath, ring);
-                canvas.restore();
+            }
+            if (rotate && isAttachedToWindow()) {
+                postInvalidateDelayed(MargyAvatars.ROTATION_FRAME_MS);
             }
         }
     }

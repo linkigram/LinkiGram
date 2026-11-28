@@ -75,6 +75,7 @@ public class AppearancePreferencesActivity extends NimarkoUniversalPreferencesAc
     private final int colorOs17Row = 30;
     private final int margyAvatarsRow = 31;
     private final int margyAvatarShapeRow = 32;
+    private final int margyAvatarRotationRow = 36;
     private final int margyMonetRow = 33;
     private final int snowEverywhereRow = 34;
     @Override protected void prepareSettingsSearch() {
@@ -271,6 +272,10 @@ public class AppearancePreferencesActivity extends NimarkoUniversalPreferencesAc
             items.add(UItem.asButton(margyAvatarShapeRow,
                     getString(R.string.NM_MargyAvatarShape),
                     margyShapeName(app.nimarkogram.messenger.margy.MargyConfig.avatarShape())));
+            items.add(SettingsHelper.asSwitchCG(margyAvatarRotationRow,
+                            getString(R.string.NM_MargyAvatarRotation),
+                            getString(R.string.NM_MargyAvatarRotation_Desc))
+                    .setChecked(app.nimarkogram.messenger.margy.MargyConfig.avatarRotation()));
         }
         items.add(SettingsHelper.asSwitchCG(margyMonetRow,
                         getString(R.string.NM_MargyMonet),
@@ -457,6 +462,11 @@ public class AppearancePreferencesActivity extends NimarkoUniversalPreferencesAc
         } else if (item.id == margyAvatarsRow) {
             app.nimarkogram.messenger.margy.MargyConfig.toggleAvatars();
             listView.adapter.update(false);
+        } else if (item.id == margyAvatarRotationRow) {
+            final boolean enabled = !app.nimarkogram.messenger.margy.MargyConfig.avatarRotation();
+            app.nimarkogram.messenger.margy.MargyConfig.setAvatarRotation(enabled);
+            updateCheckState(view, enabled);
+            if (getParentLayout() != null) getParentLayout().rebuildAllFragmentViews(false, false);
         } else if (item.id == margyAvatarShapeRow) {
             app.nimarkogram.messenger.margy.MargyAvatarShapeSheet.show(this, () -> {
                 if (listView != null) {

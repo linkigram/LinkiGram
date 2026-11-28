@@ -55,6 +55,8 @@ import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
 
+import app.nimarkogram.messenger.margy.MargyAvatars;
+
 public class ImageReceiver implements NotificationCenter.NotificationCenterDelegate, AnimatedEmojiSpan.InvalidateHolder {
 
     List<ImageReceiver> preloadReceivers;
@@ -1883,18 +1885,24 @@ public class ImageReceiver implements NotificationCenter.NotificationCenterDeleg
     public boolean draw(Canvas canvas, BackgroundThreadDrawHolder backgroundThreadDrawHolder) {
         // Фигурные аватарки: круглая аватарка вырезается по выбранному контуру.
         if (backgroundThreadDrawHolder == null
-                && app.nimarkogram.messenger.margy.MargyAvatars.shaped()
+                && MargyAvatars.shaped()
                 && margyIsRoundAvatar()
                 && Looper.myLooper() == Looper.getMainLooper()) {
+            if (parentView != null && parentView.isAttachedToWindow()
+                    && MargyAvatars.rotationActive(
+                            MargyAvatars.chosen())) {
+                parentView.postInvalidateDelayed(MargyAvatars.ROTATION_FRAME_MS);
+            }
             final int r0 = roundRadius[0], r1 = roundRadius[1], r2 = roundRadius[2], r3 = roundRadius[3];
             roundRadius[0] = roundRadius[1] = roundRadius[2] = roundRadius[3] = 0;
             final int saved = canvas.save();
-            canvas.clipPath(app.nimarkogram.messenger.margy.MargyAvatars.path(imageX, imageY, imageW, imageH));
-            app.nimarkogram.messenger.margy.MargyAvatars.drawing = true;
+            canvas.clipPath(MargyAvatars.path(imageX, imageY, imageW, imageH));
+            final boolean wasDrawing = MargyAvatars.drawing;
+            MargyAvatars.drawing = true;
             try {
                 return drawUnshaped(canvas, null);
             } finally {
-                app.nimarkogram.messenger.margy.MargyAvatars.drawing = false;
+                MargyAvatars.drawing = wasDrawing;
                 canvas.restoreToCount(saved);
                 roundRadius[0] = r0; roundRadius[1] = r1; roundRadius[2] = r2; roundRadius[3] = r3;
             }

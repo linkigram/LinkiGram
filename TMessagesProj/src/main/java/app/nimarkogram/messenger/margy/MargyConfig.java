@@ -14,6 +14,7 @@ public final class MargyConfig {
 
     public static final String KEY_AVATARS = PREFIX + "avatars";
     public static final String KEY_AVATAR_SHAPE = PREFIX + "avatar_shape";
+    private static final String KEY_AVATAR_ROTATION = PREFIX + "avatar_rotation";
     public static final String KEY_INPUT_MAX_LINES = PREFIX + "input_max_lines";
     public static final String KEY_INPUT_TEXT_SIZE = PREFIX + "input_text_size";
     public static final String KEY_INPUT_ON_TOP = PREFIX + "input_on_top";
@@ -59,6 +60,15 @@ public final class MargyConfig {
     public static void setAvatarShape(int shape) {
         prefs().edit().putInt(KEY_AVATAR_SHAPE,
                 Math.max(0, Math.min(MargyAvatars.ALL.length - 1, shape))).apply();
+        MargyAvatars.invalidate();
+    }
+
+    public static boolean avatarRotation() {
+        return prefs().getBoolean(KEY_AVATAR_ROTATION, false);
+    }
+
+    public static void setAvatarRotation(boolean enabled) {
+        prefs().edit().putBoolean(KEY_AVATAR_ROTATION, enabled).apply();
         MargyAvatars.invalidate();
     }
 

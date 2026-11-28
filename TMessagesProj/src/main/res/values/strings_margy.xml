@@ -3,6 +3,8 @@
     <string name="NM_MargyAvatars">Shaped avatars</string>
     <string name="NM_MargyAvatars_Desc">Cut profile photos into circles, squares, hearts and other shapes</string>
     <string name="NM_MargyAvatarShape">Avatar shape</string>
+    <string name="NM_MargyAvatarRotation">Rotate avatar shapes</string>
+    <string name="NM_MargyAvatarRotation_Desc">Slowly rotates custom shapes while keeping photos still.</string>
     <string name="NM_MargyShapePreviewHint">Tap a shape — the preview and all avatars update right away</string>
     <string name="NM_MargyShapeCircle">Circle</string>
     <string name="NM_MargyShapeRounded">Rounded square</string>

@@ -20,6 +20,8 @@ import android.graphics.Rect;
 import android.graphics.Shader;
 import android.graphics.drawable.Drawable;
 import android.os.Build;
+import android.os.Looper;
+import android.os.SystemClock;
 import android.text.Layout;
 import android.text.StaticLayout;
 import android.text.TextPaint;
@@ -42,6 +44,8 @@ import org.telegram.ui.ActionBar.Theme;
 import org.telegram.ui.ActionBar.ThemeBind;
 
 import java.util.ArrayList;
+
+import app.nimarkogram.messenger.margy.MargyAvatars;
 
 public class AvatarDrawable extends Drawable {
 
@@ -643,11 +647,13 @@ public class AvatarDrawable extends Drawable {
         canvas.translate(bounds.left, bounds.top);
 
         final boolean margyShape = drawAvatarBackground && avatarType == AVATAR_TYPE_NORMAL
-                && app.nimarkogram.messenger.margy.MargyAvatars.shaped();
+                && Looper.myLooper() == Looper.getMainLooper()
+                && !MargyAvatars.drawing
+                && MargyAvatars.shaped();
         if (margyShape) {
             // Форма аватарки из MargyGram: контур режет всё, что нарисуется ниже.
-            canvas.clipPath(app.nimarkogram.messenger.margy.MargyAvatars.path(0, 0, size, size));
-            app.nimarkogram.messenger.margy.MargyAvatars.drawing = true;
+            canvas.clipPath(MargyAvatars.path(0, 0, size, size));
+            MargyAvatars.drawing = true;
         }
 
         if (drawAvatarBackground) {
@@ -655,7 +661,7 @@ public class AvatarDrawable extends Drawable {
                 canvas.save();
                 canvas.rotate(-45, size / 2.0f, size / 2.0f);
             }
-            if (app.nimarkogram.messenger.margy.MargyAvatars.drawing) {
+            if (MargyAvatars.drawing) {
                 // Контур уже обрезал холст: фон заливает весь квадрат.
                 canvas.drawRect(0, 0, size, size, backgroundPaint);
             } else if (roundRadius > 0) {
@@ -811,10 +817,19 @@ public class AvatarDrawable extends Drawable {
             }
         }
         if (margyShape) {
-            app.nimarkogram.messenger.margy.MargyAvatars.drawing = false;
+            MargyAvatars.drawing = false;
+            if (isVisible() && getCallback() != null
+                    && MargyAvatars.rotationActive(
+                            MargyAvatars.chosen())) {
+                unscheduleSelf(invalidateAvatarRotation);
+                scheduleSelf(invalidateAvatarRotation, SystemClock.uptimeMillis()
+                        + MargyAvatars.ROTATION_FRAME_MS);
+            }
         }
         canvas.restore();
     }
+
+    private final Runnable invalidateAvatarRotation = this::invalidateSelf;
 
     @Override
     public void setAlpha(int alpha) {

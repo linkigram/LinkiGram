@@ -3,6 +3,8 @@
     <string name="NM_MargyAvatars">Фигурные аватарки</string>
     <string name="NM_MargyAvatars_Desc">Вырезать фото профиля кругом, квадратом, сердцем и другими фигурами</string>
     <string name="NM_MargyAvatarShape">Форма аватарки</string>
+    <string name="NM_MargyAvatarRotation">Вращать формы аватарок</string>
+    <string name="NM_MargyAvatarRotation_Desc">Фигурный контур медленно вращается, а фотография остаётся неподвижной.</string>
     <string name="NM_MargyShapePreviewHint">Нажмите на форму — превью и все аватарки обновятся сразу</string>
     <string name="NM_MargyShapeCircle">Круг</string>
     <string name="NM_MargyShapeRounded">Скруглённый квадрат</string>
