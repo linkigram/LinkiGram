@@ -565,7 +565,7 @@ public class MainTabsActivity extends ViewPagerActivity implements NotificationC
         tabsViewBackground.setIntensity(1f);
         if (tabsLiquidGlassEnabled) {
             // the Backdrop lens of the bottom navigation (dispersion, ambient highlight, moving light)
-            tabsViewBackground.setLiquidGlassMaterial(R.raw.main_tabs_glass_shader);
+            tabsViewBackground.setLiquidGlassMaterial(R.raw.main_tabs_glass_shader, true);
         }
         tabsViewBackground.setRadius(dp(dockedTabs ? 0 : DialogsActivity.MAIN_TABS_HEIGHT / 2f));
         tabsViewBackground.setPadding(dp(dockedTabs ? 0 : DialogsActivity.MAIN_TABS_MARGIN - 0.334f));
@@ -1496,8 +1496,9 @@ public class MainTabsActivity extends ViewPagerActivity implements NotificationC
         final float isProfile = 1f - MathUtils.clamp(Math.abs(POSITION_PROFILE - animatedPosition), 0, 1);
         final float hide = 1f - AndroidUtilities.getNavigationBarThirdButtonsFactor(0, 1f, navigationBarHeight);
         float alpha = (1f - isProfile * hide) * animatorTabsVisible.getFloatValue();
-        if (tabletLayout || MainTabsLayout.isBottomNavigationHidden()) {
-            alpha = 0.0f;
+        if (tabletLayout || MainTabsLayout.isBottomNavigationHidden()
+                || !tabsDocked && app.nimarkogram.messenger.appearance.ClientTheme.glassRefractionEnabled()) {
+            alpha = 0f;
         }
 
         fadeView.setAlpha(alpha);
@@ -1748,7 +1749,7 @@ public class MainTabsActivity extends ViewPagerActivity implements NotificationC
         tabsViewBackground.setThickness(dp(16));
         tabsViewBackground.setIntensity(1f);
         if (enabled) {
-            tabsViewBackground.setLiquidGlassMaterial(R.raw.main_tabs_glass_shader);
+            tabsViewBackground.setLiquidGlassMaterial(R.raw.main_tabs_glass_shader, true);
         }
         tabsViewBackground.setRadius(dp(tabsDocked ? 0 : DialogsActivity.MAIN_TABS_HEIGHT / 2f));
         tabsViewBackground.setPadding(dp(tabsDocked ? 0 : DialogsActivity.MAIN_TABS_MARGIN - 0.334f));

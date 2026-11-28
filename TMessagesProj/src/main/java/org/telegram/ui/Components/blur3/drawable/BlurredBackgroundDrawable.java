@@ -745,6 +745,7 @@ public class BlurredBackgroundDrawable extends GlassDrawable implements Theme.Co
 
     /** The lens this glass draws with: the plain one, or the richer Backdrop one of the bottom navigation. */
     private int liquidGlassMaterialRes = R.raw.liquid_glass_shader;
+    private boolean clearGlassCenter;
     /** The moving light of the surface, for the rich lens ({@link LiquidGlassEffect#setSurfaceLight}). */
     private float glassLightPosition = 0.5f, glassLightPress;
 
@@ -761,8 +762,14 @@ public class BlurredBackgroundDrawable extends GlassDrawable implements Theme.Co
      * dispersion, an ambient edge highlight and a moving light over the plain {@link R.raw#liquid_glass_shader}.
      */
     public void setLiquidGlassMaterial(int shaderResource) {
-        if (liquidGlassMaterialRes != shaderResource) {
+        setLiquidGlassMaterial(shaderResource, false);
+    }
+
+    /** The floating tab bar can show its live page directly through the flat centre. */
+    public void setLiquidGlassMaterial(int shaderResource, boolean clearCenter) {
+        if (liquidGlassMaterialRes != shaderResource || clearGlassCenter != clearCenter) {
             liquidGlassMaterialRes = shaderResource;
+            clearGlassCenter = clearCenter;
             if (renderNodeImpl != null) {
                 renderNodeImpl.onLiquidGlassMaterialChanged();
             }
@@ -1274,7 +1281,7 @@ public class BlurredBackgroundDrawable extends GlassDrawable implements Theme.Co
                 return;
             }
             if (enabled) {
-                liquidGlassEffect = new LiquidGlassEffect(renderNodeFill, liquidGlassMaterialRes);
+                liquidGlassEffect = new LiquidGlassEffect(renderNodeFill, liquidGlassMaterialRes, clearGlassCenter);
                 liquidGlassEffect.setSurfaceLight(glassLightPosition, glassLightPress);
             } else {
                 liquidGlassEffect = null;
@@ -1286,7 +1293,7 @@ public class BlurredBackgroundDrawable extends GlassDrawable implements Theme.Co
         @Override
         void onLiquidGlassMaterialChanged() {
             if (liquidGlassEffect != null) {
-                liquidGlassEffect = new LiquidGlassEffect(renderNodeFill, liquidGlassMaterialRes);
+                liquidGlassEffect = new LiquidGlassEffect(renderNodeFill, liquidGlassMaterialRes, clearGlassCenter);
                 liquidGlassEffect.setSurfaceLight(glassLightPosition, glassLightPress);
                 invalidated = true;
                 invalidateSelf();
