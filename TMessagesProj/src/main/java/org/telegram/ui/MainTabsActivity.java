@@ -177,6 +177,8 @@ public class MainTabsActivity extends ViewPagerActivity implements NotificationC
     private GlassSourceRenderNode createTabSource(boolean frosted) {
         final GlassSourceRenderNode source = new GlassSourceRenderNode(null);
         source.setupRenderer(new RenderNodeWithHash.Renderer() {
+            private final RectF captureInPage = new RectF();
+            private final RectF captureInHost = new RectF();
             @Override
             public void renderNodeCalculateHash(IBlur3Hash hash) {
                 hash.add(getThemedColor(Theme.key_windowBackgroundWhite));
@@ -213,6 +215,9 @@ public class MainTabsActivity extends ViewPagerActivity implements NotificationC
                 final int height = fragmentView.getMeasuredHeight();
 
                 canvas.drawColor(getThemedColor(Theme.key_windowBackgroundWhite));
+                final boolean capturePageDirectly = !frosted && tabsView != null
+                        && ViewPositionWatcher.computeRectInParent(tabsView, contentView, captureInHost);
+                if (capturePageDirectly) captureInHost.inset(-dp(20), -dp(20));
 
                 for (int a = 0, N = fragmentsArr.size(); a < N; a++) {
                     final FragmentState state = fragmentsArr.valueAt(a);
@@ -230,7 +235,23 @@ public class MainTabsActivity extends ViewPagerActivity implements NotificationC
                     if (fragment instanceof TabFragmentDelegate) {
                         TabFragmentDelegate delegate = (TabFragmentDelegate) fragment;
                         final GlassSourceRenderNode pageSource = frosted ? delegate.getFrostedGlassSource() : delegate.getGlassSource();
-                        if (pageSource != null) {
+                        final IBlur3Capture capture = capturePageDirectly ? delegate.getTabGlassCapture() : null;
+                        if (capture != null) {
+                            captureInPage.set(captureInHost);
+                            captureInPage.offset(-fragmentPosition.left, -fragmentPosition.top);
+                            final View page = fragment.fragmentView;
+                            if (captureInPage.intersect(0, 0, page.getWidth(), page.getHeight())) {
+                                final int save = canvas.save();
+                                try {
+                                    canvas.translate(fragmentPosition.left, fragmentPosition.top);
+                                    canvas.clipRect(captureInPage);
+                                    canvas.drawColor(getThemedColor(Theme.key_windowBackgroundWhite));
+                                    capture.capture(canvas, captureInPage);
+                                } finally {
+                                    canvas.restoreToCount(save);
+                                }
+                            }
+                        } else if (pageSource != null) {
                             canvas.save();
                             canvas.translate(fragmentPosition.left, fragmentPosition.top);
                             pageSource.draw(canvas, 0, 0, width, height);
@@ -565,7 +586,7 @@ public class MainTabsActivity extends ViewPagerActivity implements NotificationC
         tabsViewBackground.setIntensity(1f);
         if (tabsLiquidGlassEnabled) {
             // the Backdrop lens of the bottom navigation (dispersion, ambient highlight, moving light)
-            tabsViewBackground.setLiquidGlassMaterial(R.raw.main_tabs_glass_shader, true);
+            tabsViewBackground.setLiquidGlassMaterial(R.raw.main_tabs_glass_shader);
         }
         tabsViewBackground.setRadius(dp(dockedTabs ? 0 : DialogsActivity.MAIN_TABS_HEIGHT / 2f));
         tabsViewBackground.setPadding(dp(dockedTabs ? 0 : DialogsActivity.MAIN_TABS_MARGIN - 0.334f));
@@ -1749,7 +1770,7 @@ public class MainTabsActivity extends ViewPagerActivity implements NotificationC
         tabsViewBackground.setThickness(dp(16));
         tabsViewBackground.setIntensity(1f);
         if (enabled) {
-            tabsViewBackground.setLiquidGlassMaterial(R.raw.main_tabs_glass_shader, true);
+            tabsViewBackground.setLiquidGlassMaterial(R.raw.main_tabs_glass_shader);
         }
         tabsViewBackground.setRadius(dp(tabsDocked ? 0 : DialogsActivity.MAIN_TABS_HEIGHT / 2f));
         tabsViewBackground.setPadding(dp(tabsDocked ? 0 : DialogsActivity.MAIN_TABS_MARGIN - 0.334f));

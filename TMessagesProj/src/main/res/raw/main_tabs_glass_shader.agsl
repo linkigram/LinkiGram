@@ -43,7 +43,6 @@ uniform float4 foreground_color_premultiplied;
 uniform float2 resolution;
 uniform float light_position;
 uniform float press_progress;
-uniform float clear_center;
 
 float distanceToEdge(float2 p) {
     float2 corners = p.x > 0.0 ? radius.xy : radius.zw;
@@ -63,12 +62,6 @@ half4 main(float2 coord) {
     float depth = max(-distance, 0.0);
     float bezel = max(thickness, 0.5);
     float t = clamp(depth / bezel, 0.0, 1.0);
-    float4 tint = foreground_color_premultiplied;
-    if (clear_center > 0.5 && t >= 1.0) {
-        // The page is already drawn under the panel. No sampled colour belongs
-        // in the flat core, where the surface has no optical displacement.
-        return half4(tint);
-    }
     float h = surfaceHeight(t);
     float derivative = (surfaceHeight(min(t + 0.001, 1.0)) - h) / 0.001;
     float opticalThickness = bezel * 0.83;
@@ -93,7 +86,7 @@ half4 main(float2 coord) {
     color += innerRim * 0.0825;
     color = mix(color, float3(1.0), 0.08);
 
-    float coverage = backdrop.a * (1.0 - clear_center * smoothstep(0.35, 1.0, t));
-    float4 glass = float4(clamp(color, 0.0, 1.0) * coverage, coverage);
+    float4 glass = float4(clamp(color, 0.0, 1.0) * backdrop.a, backdrop.a);
+    float4 tint = foreground_color_premultiplied;
     return half4(tint + glass * (1.0 - tint.a));
 }

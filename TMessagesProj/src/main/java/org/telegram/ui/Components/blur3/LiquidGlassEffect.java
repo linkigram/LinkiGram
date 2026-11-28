@@ -38,10 +38,6 @@ public class LiquidGlassEffect {
      * highlight and a moving touch light; adapted from Backdrop by Kyant, Apache-2.0).
      */
     public LiquidGlassEffect(RenderNode node, int shaderResource) {
-        this(node, shaderResource, false);
-    }
-
-    public LiquidGlassEffect(RenderNode node, int shaderResource, boolean clearCenter) {
         this.node = node;
         RuntimeShader compiled = null;
         if (shaderResource != R.raw.liquid_glass_shader) {
@@ -61,7 +57,6 @@ public class LiquidGlassEffect {
         shader = plainShader = compiled;
         hasSurfaceLight = shaderResource == R.raw.main_tabs_glass_shader;
         if (hasSurfaceLight) {
-            plainShader.setFloatUniform("clear_center", clearCenter ? 1f : 0f);
             plainShader.setFloatUniform("light_position", surfaceLight);
             plainShader.setFloatUniform("press_progress", pressProgress);
         }
