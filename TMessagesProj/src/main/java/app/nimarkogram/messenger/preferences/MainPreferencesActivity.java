@@ -68,6 +68,12 @@ public class MainPreferencesActivity extends BasePreferencesActivity {
     public static final int ID_MESSAGES       = 36;
     public static final int ID_ABOUT          = 37;
     public static final int ID_LINKI_DROP     = 38;
+    private static final int ID_AI = 39;
+    private static final int ID_BACKGROUND = 40;
+    private static final int ID_FOLDERS = 41;
+    private static final int ID_BOTTOM_TABS = 42;
+    private static final int ID_CHAT_EXTRAS = 43;
+    private static final int ID_YOU_CUSTOMIZE = 44;
 
     private static final int ID_DRAWER_MENU   = 2002;
 
@@ -152,11 +158,25 @@ public class MainPreferencesActivity extends BasePreferencesActivity {
                 R.string.NM_LS_Title, R.string.NM_HUB_Card_LinkiShare, "linki share nfc profile exchange"));
         items.add(card(ID_LINKI_DROP, IconBackgroundColors.ORANGE, R.drawable.msg_sendfile_solar,
                 R.string.NM_LD_Title, R.string.NM_LD_CardDesc, "linki drop nfc files plugins bluetooth hotspot transfer"));
+        items.add(card(ID_AI, IconBackgroundColors.PURPLE, R.drawable.msg_settings_solar,
+                R.string.OEAiTitle, R.string.NM_HUB_Card_AI, "ai assistant автоответчик нейросеть"));
         return items;
     }
 
     private ArrayList<CardDef> miscSection() {
         ArrayList<CardDef> items = new ArrayList<>();
+        items.add(card(ID_BACKGROUND, IconBackgroundColors.CYAN, R.drawable.msg_theme_solar,
+                R.string.NM_BG_Title, R.string.NM_HUB_Card_Background, "background wallpaper glass стекло фон"));
+        items.add(card(ID_FOLDERS, IconBackgroundColors.BLUE, R.drawable.msg_customize,
+                R.string.NM_AP_Folders, R.string.NM_HUB_Card_Folders, "folders tabs папки вкладки"));
+        items.add(card(ID_BOTTOM_TABS, IconBackgroundColors.BLUE_DEEP, R.drawable.msg_customize,
+                R.string.NM_AP_BottomTabs, R.string.NM_HUB_Card_BottomTabs, "navigation bottom tabs навигация"));
+        items.add(card(ID_CHAT_EXTRAS, IconBackgroundColors.GREEN, R.drawable.msg_msgbubble3_solar,
+                R.string.LX_Title, R.string.NM_HUB_Card_ChatExtras, "chat extras чаты дополнительные"));
+        if (app.nimarkogram.messenger.appearance.LinkiGramYouTheme.isEnabled()) {
+            items.add(card(ID_YOU_CUSTOMIZE, IconBackgroundColors.PURPLE, R.drawable.msg_theme_solar,
+                    R.string.LinkiYouCustomize, R.string.NM_HUB_Card_You, "you colors shape цвета"));
+        }
         // Full-width action row: no description.
         items.add(card(ID_DRAWER_MENU, IconBackgroundColors.GRAY, R.drawable.msg_customize,
                 R.string.LF_Menu, 0, "side menu drawer settings"));
@@ -175,6 +195,8 @@ public class MainPreferencesActivity extends BasePreferencesActivity {
 
     private ArrayList<CardDef> advancedSection() {
         ArrayList<CardDef> items = new ArrayList<>();
+        items.add(card(ID_EXPERIMENTAL, IconBackgroundColors.ORANGE, R.drawable.msg_settings_solar,
+                R.string.NM_EXP_Title, R.string.NM_HUB_Card_Experimental, "experimental beta экспериментальные"));
         items.add(card(ID_DEBUG, IconBackgroundColors.GRAY, R.drawable.msg_info_solar,
                 R.string.NM_HUB_Debug, R.string.NM_HUB_Card_Debug, "debug experimental fine tuning"));
         items.add(card(ID_DIAGNOSTICS, IconBackgroundColors.CYAN, R.drawable.msg_info_solar,
@@ -266,8 +288,10 @@ public class MainPreferencesActivity extends BasePreferencesActivity {
     private View createCardRow(Context context, CardDef first, CardDef second) {
         LinearLayout row = new LinearLayout(context);
         row.setOrientation(LinearLayout.HORIZONTAL);
+        row.setMeasureWithLargestChildEnabled(true);
+        row.setGravity(Gravity.FILL_VERTICAL);
         row.setBaselineAligned(false);
-        row.setPadding(AndroidUtilities.dp(8), AndroidUtilities.dp(3), AndroidUtilities.dp(8), AndroidUtilities.dp(3));
+        row.setPadding(AndroidUtilities.dp(8), AndroidUtilities.dp(4), AndroidUtilities.dp(8), AndroidUtilities.dp(4));
 
         row.addView(createCard(context, first), cardParams(second != null, true));
         if (second != null) {
@@ -281,12 +305,10 @@ public class MainPreferencesActivity extends BasePreferencesActivity {
 
     private static LinearLayout.LayoutParams cardParams(boolean hasSibling, boolean left) {
         LinearLayout.LayoutParams params = new LinearLayout.LayoutParams(0, LayoutHelper.WRAP_CONTENT, 1f);
-        if (hasSibling) {
-            if (left) {
-                params.rightMargin = AndroidUtilities.dp(6);
-            } else {
-                params.leftMargin = AndroidUtilities.dp(6);
-            }
+        if (hasSibling && left) {
+            params.rightMargin = AndroidUtilities.dp(4);
+        } else if (!left) {
+            params.leftMargin = AndroidUtilities.dp(4);
         }
         return params;
     }
@@ -531,6 +553,24 @@ public class MainPreferencesActivity extends BasePreferencesActivity {
 
     private void handleItemClick(int id) {
         switch (id) {
+            case ID_AI:
+                presentFragment(new app.exteraless.ai.ui.AiSettingsActivity());
+                break;
+            case ID_BACKGROUND:
+                presentFragment(new BackgroundPreferencesActivity());
+                break;
+            case ID_FOLDERS:
+                presentFragment(new FoldersPreferencesActivity());
+                break;
+            case ID_BOTTOM_TABS:
+                presentFragment(new BottomTabsPreferencesActivity());
+                break;
+            case ID_CHAT_EXTRAS:
+                presentFragment(new ChatExtrasPreferencesActivity());
+                break;
+            case ID_YOU_CUSTOMIZE:
+                presentFragment(new YouCustomizationActivity());
+                break;
             case ID_ABOUT:
                 presentFragment(new LinkiAboutActivity());
                 break;

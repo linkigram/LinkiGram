@@ -13333,4 +13333,11 @@
     <string name="SessionTransferExported">Session exported</string>
     <string name="NM_SoundBlowPlayer">SoundBlow player</string>
     <string name="NM_SoundBlowPlayer_Desc">Use SoundBlow for downloaded songs while its player is open.</string>
+    <string name="NM_HUB_Card_AI">Providers, models and auto replies</string>
+    <string name="NM_HUB_Card_Background">App background and Linki Glass</string>
+    <string name="NM_HUB_Card_Folders">Folder tabs and appearance</string>
+    <string name="NM_HUB_Card_BottomTabs">Choose and arrange navigation tabs</string>
+    <string name="NM_HUB_Card_ChatExtras">Additional chat list controls</string>
+    <string name="NM_HUB_Card_You">Colors, shapes and navigation</string>
+    <string name="NM_HUB_Card_Experimental">Features in development</string>
 </resources>
