@@ -99,7 +99,7 @@ public class GlassCaptureSourceCanvas {
             final Position position = positions.get(a);
             position.set(positionsArray.get(a));
             position.setDownsamples(
-                    glassDownsample, frostedGlassDownsample, normalizationDownsample);
+                    glassDownsample, frostedGlassDownsample, normalizationDownsample, captureBlurRadiusDp);
             position.setFilteredColorFilter(frostedFilteredColorFilter);
             position.setOffsets(
                     glassDownsampleOffsetX,
@@ -127,7 +127,7 @@ public class GlassCaptureSourceCanvas {
         normalizationDownsample = Math.max(glassDownsample, frostedGlassDownsample);
         for (int a = 0; a < positionsCount; a++) {
             positions.get(a).setDownsamples(
-                    glassDownsample, frostedGlassDownsample, normalizationDownsample);
+                    glassDownsample, frostedGlassDownsample, normalizationDownsample, radiusDp);
         }
         updateOffsets();
     }
@@ -431,9 +431,10 @@ public class GlassCaptureSourceCanvas {
         public void setDownsamples(
                 int glassDownsample,
                 int frostedGlassDownsample,
-                int normalizationDownsample
+                int normalizationDownsample,
+                float blurRadiusDp
         ) {
-            final float newGlassRadius = blurRadiusForDownsample(dpf2(captureBlurRadiusDp), glassDownsample);
+            final float newGlassRadius = blurRadiusForDownsample(dpf2(blurRadiusDp), glassDownsample);
             if (this.glassDownsample != glassDownsample || glassRadius != newGlassRadius) {
                 this.glassDownsample = glassDownsample;
                 glassRadius = newGlassRadius;

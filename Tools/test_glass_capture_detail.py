@@ -25,7 +25,7 @@ helpers = source[helpers_start:helpers_end]
 
 assert "ClientTheme.glassEnabled() ? 2 : GLASS_DOWNSAMPLE" in helpers, "downsample target"
 assert "ClientTheme.glassEnabled() ? 3f : 7f" in helpers, "blur target"
-assert "newGlassRadius = blurRadiusForDownsample(dpf2(captureBlurRadiusDp), glassDownsample);" in source, \
+assert "newGlassRadius = blurRadiusForDownsample(dpf2(blurRadiusDp), glassDownsample);" in source, \
     "the capture must ask for the radius, not for a literal"
 assert "final float radiusDp = glassBlurRadiusDp();" in source and "captureBlurRadiusDp = radiusDp;" in source
 assert "glassDownsample = allowDownsample ? glassDownsampleTarget() : 1;" in source, \
