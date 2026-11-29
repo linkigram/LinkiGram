@@ -220,7 +220,7 @@ public final class MargyAvatarShapeSheet {
                 canvas.drawPath(ringPath, ring);
             }
             if (rotate && isAttachedToWindow()) {
-                postInvalidateDelayed(MargyAvatars.ROTATION_FRAME_MS);
+                postInvalidateOnAnimation();
             }
         }
     }

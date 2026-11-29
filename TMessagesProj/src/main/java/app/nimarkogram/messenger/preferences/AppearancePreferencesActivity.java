@@ -76,6 +76,7 @@ public class AppearancePreferencesActivity extends NimarkoUniversalPreferencesAc
     private final int margyAvatarsRow = 31;
     private final int margyAvatarShapeRow = 32;
     private final int margyAvatarRotationRow = 36;
+    private final int profileV2Row = 37;
     private final int margyMonetRow = 33;
     private final int snowEverywhereRow = 34;
     @Override protected void prepareSettingsSearch() {
@@ -95,12 +96,12 @@ public class AppearancePreferencesActivity extends NimarkoUniversalPreferencesAc
             R.string.NM_Style_ListItems, R.string.OEAppearanceMd3Player, R.string.OEAppearanceMd3MiniPlayer};
     private static final int[] IOS_LABELS = {R.string.NM_Style_Navigation, R.string.NM_Style_ChatHeader};
 
-    private static String styleCount(String[] keys) {
+    private static int styleCount(String[] keys) {
         int n = 0;
         for (String key : keys) {
             if (AppearanceConfig.enabled(key)) n++;
         }
-        return String.valueOf(n);
+        return n;
     }
 
     private app.nimarkogram.messenger.preferences.components.AvatarCornersPreviewCell avatarCornersCell;
@@ -144,7 +145,7 @@ public class AppearancePreferencesActivity extends NimarkoUniversalPreferencesAc
                 styleCount(AppearanceConfig.MATERIAL_KEYS) + "/" + AppearanceConfig.MATERIAL_KEYS.length));
         if (materialExpanded) {
             items.add(SettingsHelper.asSwitchCG(MATERIAL_ALL, getString(R.string.NM_Material_All))
-                    .setChecked(Integer.parseInt(styleCount(AppearanceConfig.MATERIAL_KEYS)) == AppearanceConfig.MATERIAL_KEYS.length)
+                    .setChecked(styleCount(AppearanceConfig.MATERIAL_KEYS) == AppearanceConfig.MATERIAL_KEYS.length)
                     .setEnabled(!linkiYou));
             for (int i = 0; i < AppearanceConfig.MATERIAL_KEYS.length; i++) {
                 items.add(SettingsHelper.asSwitchCG(STYLE_BASE + i, getString(MATERIAL_LABELS[i]))
@@ -153,13 +154,18 @@ public class AppearancePreferencesActivity extends NimarkoUniversalPreferencesAc
             }
         }
         items.add(UItem.asButton(IOS_GROUP, getString(R.string.NM_Style_IOS),
-                styleCount(AppearanceConfig.IOS_KEYS) + "/2"));
+                (styleCount(AppearanceConfig.IOS_KEYS)
+                        + (AppearanceConfig.enabled(AppearanceConfig.PROFILE_V2) ? 1 : 0)) + "/3"));
         if (iosExpanded) {
             for (int i = 0; i < AppearanceConfig.IOS_KEYS.length; i++) {
                 items.add(SettingsHelper.asSwitchCG(STYLE_BASE + 8 + i, getString(IOS_LABELS[i]))
                         .setChecked(AppearanceConfig.enabled(AppearanceConfig.IOS_KEYS[i]))
                         .setEnabled(!app.nimarkogram.messenger.appearance.ColorOs17Theme.isEnabled()));
             }
+            items.add(SettingsHelper.asSwitchCG(profileV2Row,
+                            getString(R.string.NM_Style_ProfileV2), getString(R.string.NM_Style_ProfileV2_Desc))
+                    .setChecked(AppearanceConfig.enabled(AppearanceConfig.PROFILE_V2))
+                    .setSearchable(this));
         }
         items.add(UItem.asButton(disableDividersRow, getString(R.string.NM_Material_Dividers),
                 getString(new int[]{R.string.NM_Material_DividerHidden, R.string.NM_Material_DividerLine,
@@ -327,7 +333,7 @@ public class AppearancePreferencesActivity extends NimarkoUniversalPreferencesAc
         if (item.id == SETTINGS_ICON_COLORS) { showSettingsIconColors(); return; }
         if (item.id == 2002) { presentFragment(new DrawerPreferencesActivity()); return; }
         if (item.id == MATERIAL_ALL) {
-            boolean enable = Integer.parseInt(styleCount(AppearanceConfig.MATERIAL_KEYS)) != AppearanceConfig.MATERIAL_KEYS.length;
+            boolean enable = styleCount(AppearanceConfig.MATERIAL_KEYS) != AppearanceConfig.MATERIAL_KEYS.length;
             for (String key : AppearanceConfig.MATERIAL_KEYS) AppearanceConfig.setEnabled(key, enable);
             refreshMaterialViews();
             return;
@@ -346,6 +352,15 @@ public class AppearancePreferencesActivity extends NimarkoUniversalPreferencesAc
                 iosExpanded = !iosExpanded;
             }
             listView.adapter.update(true);
+            return;
+        } else if (item.id == profileV2Row) {
+            final boolean enabled = !AppearanceConfig.enabled(AppearanceConfig.PROFILE_V2);
+            AppearanceConfig.setEnabled(AppearanceConfig.PROFILE_V2, enabled);
+            updateCheckState(view, enabled);
+            listView.adapter.update(true);
+            if (getParentLayout() != null) {
+                getParentLayout().rebuildAllFragmentViews(false, false);
+            }
             return;
         } else if (item.id >= STYLE_BASE && item.id < STYLE_BASE + 10) {
             int index = item.id - STYLE_BASE;

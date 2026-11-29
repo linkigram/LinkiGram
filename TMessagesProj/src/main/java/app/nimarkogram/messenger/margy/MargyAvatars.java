@@ -8,7 +8,7 @@ import android.graphics.Path;
 import android.graphics.PathMeasure;
 import android.graphics.RectF;
 import android.os.Build;
-import android.os.SystemClock;
+import android.view.animation.AnimationUtils;
 
 import org.telegram.messenger.SharedConfig;
 
@@ -45,7 +45,6 @@ public final class MargyAvatars {
      */
     private static volatile int shapedState = -1;
     private static volatile int rotationState = -1;
-    public static final int ROTATION_FRAME_MS = 32;
     private static final int ROTATION_PERIOD_MS = 8000;
 
     public static void invalidate() {
@@ -82,7 +81,7 @@ public final class MargyAvatars {
         float fit = 1f;
         out.rewind();
         if (rotate) {
-            final long frame = SystemClock.uptimeMillis() / ROTATION_FRAME_MS * ROTATION_FRAME_MS;
+            final long frame = AnimationUtils.currentAnimationTimeMillis();
             transform.setRotate((frame % ROTATION_PERIOD_MS) * (360f / ROTATION_PERIOD_MS));
             // Keep the long corners and the heart's lobes within the original image bounds.
             if (shape == 1) fit = 1f / (0.44f + 0.56f * 1.414214f);

@@ -43,7 +43,6 @@ import org.telegram.ui.Components.URLSpanNoUnderline;
 import org.telegram.ui.Stories.recorder.ButtonWithCounterView;
 
 import app.nimarkogram.messenger.appearance.ClientTheme;
-import app.nimarkogram.messenger.components.LinkiHeroBanner;
 
 import java.text.SimpleDateFormat;
 import java.util.Date;
@@ -52,9 +51,7 @@ import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
 /**
- * Update sheet in the style of exteraless' updater: logo + version header, a
- * status card with icon/subtitle/release notes, a progress line, one action
- * button, an auto-update toggle row and a releases link.
+ * Update status, release notes and delivery controls.
  */
 public class LinkiUpdateSheet extends BottomSheet implements NimarkoUpdater.DownloadUiOwner {
 
@@ -76,7 +73,6 @@ public class LinkiUpdateSheet extends BottomSheet implements NimarkoUpdater.Down
     private final TextView statusTitle;
     private final TextView statusSubtitle;
     private final TextView versionTransition;
-    private final TextView heroPill;
     private final TextView notesView;
     private final ScrollView notesScroll;
     private final LinearLayout notesCard;
@@ -115,51 +111,6 @@ public class LinkiUpdateSheet extends BottomSheet implements NimarkoUpdater.Down
         handle.setBackground(Theme.createRoundRectDrawable(dp(2),
                 ColorUtils.setAlphaComponent(getThemedColor(Theme.key_dialogTextGray2), 0x66)));
         content.addView(handle, LayoutHelper.createLinear(32, 4, Gravity.CENTER_HORIZONTAL, 0, 0, 0, 12));
-
-        LinkiHeroBanner hero = new LinkiHeroBanner(context, accent);
-        LinearLayout heroInner = new LinearLayout(context);
-        heroInner.setOrientation(LinearLayout.VERTICAL);
-        heroInner.setGravity(Gravity.CENTER_HORIZONTAL);
-        heroInner.setPadding(dp(20), dp(18), dp(20), dp(16));
-
-        ImageView heroLogo = LinkiHeroBanner.createLogo(context, 46);
-        heroInner.addView(heroLogo, LayoutHelper.createLinear(46, 46, Gravity.CENTER_HORIZONTAL));
-
-        TextView heroTitle = new TextView(context);
-        heroTitle.setTextSize(TypedValue.COMPLEX_UNIT_DIP, 27);
-        heroTitle.setTypeface(AndroidUtilities.bold());
-        heroTitle.setTextColor(0xFFFFFFFF);
-        heroTitle.setGravity(Gravity.CENTER);
-        heroTitle.setText(getString(R.string.AppName));
-        heroTitle.setShadowLayer(dp(6), 0, dp(1), 0x40000000);
-        heroInner.addView(heroTitle, LayoutHelper.createLinear(LayoutHelper.MATCH_PARENT,
-                LayoutHelper.WRAP_CONTENT, 0, 10, 0, 0));
-
-        TextView heroVersion = new TextView(context);
-        heroVersion.setTextSize(TypedValue.COMPLEX_UNIT_DIP, 14);
-        heroVersion.setTextColor(0xCCFFFFFF);
-        heroVersion.setGravity(Gravity.CENTER);
-        heroVersion.setText(LocaleController.formatString(R.string.LUS_CurrentVersionShort,
-                NimarkoUpdater.getCurrentVersionName()));
-        heroInner.addView(heroVersion, LayoutHelper.createLinear(LayoutHelper.MATCH_PARENT,
-                LayoutHelper.WRAP_CONTENT, 0, 2, 0, 0));
-
-        heroInner.addView(new View(context), LayoutHelper.createLinear(1, 0, 1f));
-
-        heroPill = new TextView(context);
-        heroPill.setTextSize(TypedValue.COMPLEX_UNIT_DIP, 13);
-        heroPill.setTypeface(AndroidUtilities.bold());
-        heroPill.setTextColor(0xFFFFFFFF);
-        heroPill.setGravity(Gravity.CENTER);
-        heroPill.setSingleLine(true);
-        heroPill.setEllipsize(TextUtils.TruncateAt.END);
-        heroPill.setPadding(dp(16), dp(7), dp(16), dp(7));
-        heroPill.setBackground(Theme.createRoundRectDrawable(dp(18), 0x30FFFFFF));
-        heroInner.addView(heroPill, LayoutHelper.createLinear(LayoutHelper.WRAP_CONTENT,
-                LayoutHelper.WRAP_CONTENT, Gravity.CENTER_HORIZONTAL, 0, 12, 0, 0));
-
-        hero.addView(heroInner, LayoutHelper.createFrame(LayoutHelper.MATCH_PARENT, LayoutHelper.MATCH_PARENT));
-        content.addView(hero, LayoutHelper.createLinear(LayoutHelper.MATCH_PARENT, 220, 0, 4, 0, 0));
 
         LinearLayout card = new LinearLayout(context);
         card.setOrientation(LinearLayout.VERTICAL);
@@ -366,10 +317,6 @@ public class LinkiUpdateSheet extends BottomSheet implements NimarkoUpdater.Down
         return background;
     }
 
-    private ImageView createLogo(Context context, int sizeDp) {
-        return LinkiHeroBanner.createLogo(context, sizeDp);
-    }
-
     private TextView createLink(Context context, int icon, CharSequence text, Runnable onClick) {
         TextView link = new TextView(context);
         link.setTextSize(TypedValue.COMPLEX_UNIT_DIP, 14);
@@ -453,13 +400,11 @@ public class LinkiUpdateSheet extends BottomSheet implements NimarkoUpdater.Down
         switch (value) {
             case STATE_CHECKING:
                 statusTitle.setText(getString(R.string.LUS_Checking));
-                heroPill.setText(getString(R.string.LUS_HeroChecking));
                 subtitle = checkedText();
                 break;
             case STATE_LATEST:
                 statusImage.setImageResource(R.drawable.msg_check_s);
                 statusTitle.setText(getString(R.string.LUS_Latest));
-                heroPill.setText(getString(R.string.LUS_HeroLatest));
                 subtitle = checkedText();
                 break;
             case STATE_AVAILABLE:
@@ -470,8 +415,6 @@ public class LinkiUpdateSheet extends BottomSheet implements NimarkoUpdater.Down
                 iconBackground = accent;
                 statusTitle.setText(LocaleController.formatString(R.string.LUS_Available,
                         release != null ? release.version : ""));
-                heroPill.setText(LocaleController.formatString(R.string.LUS_HeroAvailable,
-                        release != null ? release.version : ""));
                 subtitle = releaseDetails();
                 break;
             case STATE_FAILED:
@@ -480,7 +423,6 @@ public class LinkiUpdateSheet extends BottomSheet implements NimarkoUpdater.Down
                 iconColor = red;
                 iconBackground = ColorUtils.setAlphaComponent(red, 0x26);
                 statusTitle.setText(getString(R.string.LUS_CheckFailed));
-                heroPill.setText(getString(R.string.LUS_HeroFailed));
                 subtitle = getString(R.string.LUS_FailedInfo);
                 break;
         }

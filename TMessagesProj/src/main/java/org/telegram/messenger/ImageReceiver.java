@@ -1888,10 +1888,9 @@ public class ImageReceiver implements NotificationCenter.NotificationCenterDeleg
                 && MargyAvatars.shaped()
                 && margyIsRoundAvatar()
                 && Looper.myLooper() == Looper.getMainLooper()) {
-            if (parentView != null && parentView.isAttachedToWindow()
-                    && MargyAvatars.rotationActive(
-                            MargyAvatars.chosen())) {
-                parentView.postInvalidateDelayed(MargyAvatars.ROTATION_FRAME_MS);
+            if (isVisible && parentView != null && parentView.isShown() && parentView.isAttachedToWindow()
+                    && MargyAvatars.rotationActive(MargyAvatars.chosen())) {
+                parentView.postInvalidateOnAnimation();
             }
             final int r0 = roundRadius[0], r1 = roundRadius[1], r2 = roundRadius[2], r3 = roundRadius[3];
             roundRadius[0] = roundRadius[1] = roundRadius[2] = roundRadius[3] = 0;

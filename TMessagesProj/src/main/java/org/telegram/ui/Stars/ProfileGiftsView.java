@@ -15,14 +15,18 @@ import android.graphics.RectF;
 import android.graphics.Shader;
 import android.view.MotionEvent;
 import android.view.View;
+import android.view.animation.AnimationUtils;
 import android.view.animation.DecelerateInterpolator;
 import android.view.animation.LinearInterpolator;
 
 import androidx.annotation.NonNull;
 
+import app.nimarkogram.messenger.appearance.AppearanceConfig;
+
 import org.telegram.messenger.AndroidUtilities;
 import org.telegram.messenger.MessagesController;
 import org.telegram.messenger.NotificationCenter;
+import org.telegram.messenger.SharedConfig;
 import org.telegram.messenger.Utilities;
 import org.telegram.messenger.browser.Browser;
 import org.telegram.tgnet.TLRPC;
@@ -41,6 +45,7 @@ import java.util.List;
 
 public class ProfileGiftsView extends View implements NotificationCenter.NotificationCenterDelegate {
 
+    private final boolean profileV2 = AppearanceConfig.enabled(AppearanceConfig.PROFILE_V2);
     private final int currentAccount;
     private final long dialogId;
     private final View avatarContainer;
@@ -373,7 +378,7 @@ public class ProfileGiftsView extends View implements NotificationCenter.Notific
 
     @Override
     protected void dispatchDraw(@NonNull Canvas canvas) {
-        if (gifts.isEmpty() || expandProgress >= 1.0f || collapseProgress <= 0f) return;
+        if (gifts.isEmpty() || expandProgress >= 1.0f || collapseProgress <= 0f || maxExpandY <= 0f) return;
 
         final float realX = avatarContainer.getX();
         final float realY = avatarContainer.getY();
@@ -398,6 +403,9 @@ public class ProfileGiftsView extends View implements NotificationCenter.Notific
 
         float expandScale = expandY / maxExpandY;
         float closedAlpha = Utilities.clamp01((expandY - (AndroidUtilities.statusBarHeight + ActionBar.getCurrentActionBarHeight())) / dp(50));
+        final boolean floatGifts = profileV2 && closedAlpha > 0f && SharedConfig.animationsEnabled()
+                && (android.os.Build.VERSION.SDK_INT < 26 || android.animation.ValueAnimator.areAnimatorsEnabled());
+        final double phase = floatGifts ? AnimationUtils.currentAnimationTimeMillis() % 2800L * (2 * Math.PI / 2800) : 0;
 
         for (int i = 0; i < gifts.size(); ++i) {
             final Gift gift = gifts.get(i);
@@ -461,13 +469,24 @@ public class ProfileGiftsView extends View implements NotificationCenter.Notific
                 scale = AndroidUtilities.lerp(scale / 2f, scale, collapse);
             }
 
-            gift.draw(canvas, gx, gy, scale, 0, alpha, 1f);
+            if (profileV2) {
+                gx = lerp(gx, realCX, 0.18f * collapse);
+                gy = lerp(gy, realCY, 0.12f * collapse);
+                if (floatGifts) {
+                    gy += dpf2(2.5f) * (float) Math.sin(phase + (gift.position + 1) * 1.05) * collapse;
+                }
+            }
+            gift.draw(canvas, gx, gy, scale, 0, alpha, profileV2 ? 0.72f : 1f);
         }
 
         canvas.restore();
+        if (floatGifts && actionBarProgress < 1f && isShown() && isAttachedToWindow()) {
+            postInvalidateOnAnimation();
+        }
     }
 
     public Gift getGiftUnder(float x, float y) {
+        if (expandProgress >= 1f || collapseProgress <= 0f || y >= expandY) return null;
         for (int i = 0; i < gifts.size(); ++i) {
             if (gifts.get(i).bounds.contains(x, y))
                 return gifts.get(i);

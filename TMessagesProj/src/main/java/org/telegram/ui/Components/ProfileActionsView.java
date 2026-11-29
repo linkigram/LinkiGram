@@ -57,6 +57,7 @@ public class ProfileActionsView extends View {
     private final List<Action> actions = new ArrayList<>();
     private final Paint paint = new Paint();
     private final Paint shaderPaint = new Paint();
+    private final boolean profileV2;
     private float parentExpanded;
 
     public boolean isAnimatingCallAction = false;
@@ -122,8 +123,9 @@ public class ProfileActionsView extends View {
 
     public boolean myProfile;
 
-    public ProfileActionsView(Context context, int targetHeight) {
+    public ProfileActionsView(Context context, int targetHeight, boolean profileV2) {
         super(context);
+        this.profileV2 = profileV2;
 
         paint.setColor(Color.BLACK);
         paint.setAlpha(40);
@@ -263,7 +265,7 @@ public class ProfileActionsView extends View {
         final float betweenPadding = xpadding / 2f;
         final float width = getItemWidth();
         float left = xpadding;
-        float r = getRoundRadius();
+        final float r = getRoundRadius();
 
         Action newFirstAction = null, newLastAction = null;
         int c = actions.size();
@@ -299,9 +301,14 @@ public class ProfileActionsView extends View {
                 continue;
             }
             AndroidUtilities.rectTmp.set(action.rect);
+            if (profileV2) {
+                final float size = getV2ButtonSize(action.rect);
+                final float cx = action.rect.centerX();
+                AndroidUtilities.rectTmp.set(cx - size / 2f, action.rect.top, cx + size / 2f, action.rect.top + size);
+            }
             AndroidUtilities.rectTmp.inset(
-                action.rect.width() / 2.0f * (1.0f - action.getScale()),
-                action.rect.height() / 2.0f * (1.0f - action.getScale())
+                AndroidUtilities.rectTmp.width() / 2.0f * (1.0f - action.getScale()),
+                AndroidUtilities.rectTmp.height() / 2.0f * (1.0f - action.getScale())
             );
             if (glassFactory != null) {
                 drawGlass(canvas, AndroidUtilities.rectTmp, r, action.getAlpha() * alphaFraction1);
@@ -344,16 +351,21 @@ public class ProfileActionsView extends View {
         }
     }
 
+    private static float getV2ButtonSize(RectF rect) {
+        return Math.min(dpf2(38), Math.min(rect.width(), Math.max(0f, rect.height() - dp(16))));
+    }
+
     private void updateBounds(Action action) {
         final float cx = action.rect.centerX();
-        final float cy = action.rect.centerY();
 
         final int drawableSize = dp(24);
         final float drawableR = drawableSize * 0.5f;
 
         action.text.setMaxWidth(action.rect.width() - dp(2));
         action.textScale = action.text.getLineCount() >= 3 ? 0.75f : action.text.getLineCount() >= 2 ? 0.85f : 1.0f;
-        final float drawableTop = Math.max(0, (targetHeight - action.text.getHeight() * action.textScale) / 3f + dpf2(1.33f));
+        final float drawableTop = profileV2
+                ? action.rect.top + (getV2ButtonSize(action.rect) - drawableSize) / 2f
+                : Math.max(0, (targetHeight - action.text.getHeight() * action.textScale) / 3f + dpf2(1.33f));
         action.setBounds(
             (int) (cx - drawableR),
             (int) (drawableTop),
@@ -390,7 +402,9 @@ public class ProfileActionsView extends View {
 
         updateBounds(action);
 
-        final float textY = action.bounds.bottom + action.bounds.top - action.text.getHeight() * action.textScale / 2.0f - dp(4.66f);
+        final float textY = profileV2
+                ? action.rect.top + getV2ButtonSize(action.rect) + dp(2)
+                : action.bounds.bottom + action.bounds.top - action.text.getHeight() * action.textScale / 2.0f - dp(4.66f);
         canvas.save();
         canvas.scale(action.textScale, action.textScale, cx, textY + action.text.getHeight() * action.textScale / 2.0f);
         action.text.draw(canvas, cx - action.text.getWidth() / 2f, textY, textColor, alpha);
@@ -469,7 +483,7 @@ public class ProfileActionsView extends View {
     }
 
     public float getRoundRadius() {
-        return dp(16);
+        return dp(profileV2 ? 19 : 16);
     }
 
     private Action hit = null;

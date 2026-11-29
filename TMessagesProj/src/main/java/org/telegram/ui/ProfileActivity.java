@@ -2103,6 +2103,7 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
         sharedMediaPreloader = preloader;
 
         scrimBlur3Factory.setLinkedViewsRef(new ReferenceList<>());
+        scrimBlur3Factory.setLiquidGlassEffectAllowed(true);
     }
 
     @Override
@@ -3868,7 +3869,9 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
                 return true;
             });
 
-            actionsView = new ProfileActionsView(context, dp(74));
+            actionsView = new ProfileActionsView(context, dp(74),
+                    app.nimarkogram.messenger.appearance.AppearanceConfig.enabled(
+                            app.nimarkogram.messenger.appearance.AppearanceConfig.PROFILE_V2));
             setActionsMode();
             updateNotifications(false);
 
@@ -17145,6 +17148,19 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
     /* Blur */
 
     private void updateScrimSourceBitmap() {
+        final View profileView = fragmentView;
+        if (app.nimarkogram.messenger.appearance.ClientTheme.glassRefractionEnabled()
+                && profileView != null && profileView.getWidth() >= 2 && profileView.getHeight() >= 2) {
+            AndroidUtilities.makeGlobalBlurBitmap(bitmap -> {
+                if (fragmentView != profileView) {
+                    return;
+                }
+                scrimBlur3SourceBitmap.setBitmap(bitmap);
+                Blur3Utils.checkBitmapSourceMatrixScale(scrimBlur3SourceBitmap, profileView);
+                scrimBlur3Factory.invalidateAllLinkedViews();
+            }, 2f, 1, profileView, null);
+            return;
+        }
         ScrimOptions.makeGlobalBlurBitmaps((bitmapBg, bitmapOptions) -> {
             scrimBlur3SourceBitmap.setBitmap(bitmapOptions);
             Blur3Utils.checkBitmapSourceMatrixScale(scrimBlur3SourceBitmap, fragmentView);

@@ -21,7 +21,7 @@ import android.graphics.Shader;
 import android.graphics.drawable.Drawable;
 import android.os.Build;
 import android.os.Looper;
-import android.os.SystemClock;
+import android.view.Choreographer;
 import android.text.Layout;
 import android.text.StaticLayout;
 import android.text.TextPaint;
@@ -821,15 +821,15 @@ public class AvatarDrawable extends Drawable {
             if (isVisible() && getCallback() != null
                     && MargyAvatars.rotationActive(
                             MargyAvatars.chosen())) {
-                unscheduleSelf(invalidateAvatarRotation);
-                scheduleSelf(invalidateAvatarRotation, SystemClock.uptimeMillis()
-                        + MargyAvatars.ROTATION_FRAME_MS);
+                final Choreographer choreographer = Choreographer.getInstance();
+                choreographer.removeFrameCallback(invalidateAvatarRotation);
+                choreographer.postFrameCallback(invalidateAvatarRotation);
             }
         }
         canvas.restore();
     }
 
-    private final Runnable invalidateAvatarRotation = this::invalidateSelf;
+    private final Choreographer.FrameCallback invalidateAvatarRotation = frameTimeNanos -> invalidateSelf();
 
     @Override
     public void setAlpha(int alpha) {

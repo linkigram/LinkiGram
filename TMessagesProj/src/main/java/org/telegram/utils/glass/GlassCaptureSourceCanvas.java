@@ -20,6 +20,7 @@ import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 import androidx.annotation.RequiresApi;
 
+import app.nimarkogram.messenger.appearance.ClientTheme;
 import org.telegram.messenger.utils.RenderNodeEffects;
 import org.telegram.ui.ActionBar.Theme;
 import org.telegram.ui.Components.blur3.capture.IBlur3Capture;
@@ -51,6 +52,15 @@ public class GlassCaptureSourceCanvas {
     private static final int GLASS_DOWNSAMPLE = 5;
     private static final ColorFilter IDENTITY_FILTER = new ColorMatrixColorFilter(new ColorMatrix());
     private static final int FROSTED_GLASS_DOWNSAMPLE = 10;
+
+    /** Retain fine page details in the capture that feeds the lens. */
+    private static int glassDownsampleTarget() {
+        return ClientTheme.glassEnabled() ? 2 : GLASS_DOWNSAMPLE;
+    }
+
+    private static float glassBlurRadiusDp() {
+        return ClientTheme.glassEnabled() ? 3f : 7f;
+    }
 
     private final ArrayList<Position> positions = new ArrayList<>();
 
@@ -100,16 +110,19 @@ public class GlassCaptureSourceCanvas {
     }
 
     private boolean allowDownsample;
+    private float captureBlurRadiusDp = glassBlurRadiusDp();
     private int glassDownsample = 1;
     private int frostedGlassDownsample = 1;
     private int normalizationDownsample = 1;
 
     public void setAllowDownsample(boolean allowDownsample) {
-        if (this.allowDownsample == allowDownsample) {
+        final float radiusDp = glassBlurRadiusDp();
+        if (this.allowDownsample == allowDownsample && captureBlurRadiusDp == radiusDp) {
             return;
         }
         this.allowDownsample = allowDownsample;
-        glassDownsample = allowDownsample ? GLASS_DOWNSAMPLE : 1;
+        captureBlurRadiusDp = radiusDp;
+        glassDownsample = allowDownsample ? glassDownsampleTarget() : 1;
         frostedGlassDownsample = allowDownsample ? FROSTED_GLASS_DOWNSAMPLE : 1;
         normalizationDownsample = Math.max(glassDownsample, frostedGlassDownsample);
         for (int a = 0; a < positionsCount; a++) {
@@ -420,11 +433,13 @@ public class GlassCaptureSourceCanvas {
                 int frostedGlassDownsample,
                 int normalizationDownsample
         ) {
-            if (this.glassDownsample != glassDownsample) {
+            final float newGlassRadius = blurRadiusForDownsample(dpf2(captureBlurRadiusDp), glassDownsample);
+            if (this.glassDownsample != glassDownsample || glassRadius != newGlassRadius) {
                 this.glassDownsample = glassDownsample;
-                glassRadius = blurRadiusForDownsample(dpf2(7), glassDownsample);
-                renderNode.setRenderEffect(RenderEffect.createBlurEffect(
-                        glassRadius, glassRadius, Shader.TileMode.CLAMP));
+                glassRadius = newGlassRadius;
+                renderNode.setRenderEffect(glassRadius > 0
+                        ? RenderEffect.createBlurEffect(glassRadius, glassRadius, Shader.TileMode.CLAMP)
+                        : null);
             }
             if (this.frostedGlassDownsample != frostedGlassDownsample) {
                 this.frostedGlassDownsample = frostedGlassDownsample;
