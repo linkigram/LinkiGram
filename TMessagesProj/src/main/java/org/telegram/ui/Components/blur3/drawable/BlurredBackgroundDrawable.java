@@ -241,7 +241,12 @@ public class BlurredBackgroundDrawable extends GlassDrawable implements Theme.Co
     }
 
     /** Draws the captured scene in the owner's coordinates before the lens and tint. */
-    public void drawBackdrop(@NonNull Canvas canvas, float left, float top, float right, float bottom) {
+    public boolean drawBackdrop(@NonNull Canvas canvas, float left, float top, float right, float bottom) {
+        final GlassSource unwrapped = getUnwrappedSource();
+        if (!(unwrapped instanceof GlassSourceRenderNode)
+                || !((GlassSourceRenderNode) unwrapped).hasRecordedScene()) {
+            return false;
+        }
         final float x = getSourceOffsetX();
         final float y = getSourceOffsetY();
         canvas.save();
@@ -251,6 +256,7 @@ public class BlurredBackgroundDrawable extends GlassDrawable implements Theme.Co
         } finally {
             canvas.restore();
         }
+        return true;
     }
 
     public GlassSource getUnwrappedSource() {

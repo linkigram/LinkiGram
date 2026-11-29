@@ -52,7 +52,10 @@ public final class TabCapsuleLens {
         scene.setRenderEffect(null);
     }
 
-    public void draw(Canvas canvas, float x, float y, float width, float height, float lift, boolean dark) {
+    public boolean draw(Canvas canvas, float x, float y, float width, float height, float lift, boolean dark) {
+        if (!isReady() || !scene.hasDisplayList()) {
+            return false;
+        }
         final int padding = scenePadding();
         shader.setFloatUniform("center", x + padding, y + padding);
         shader.setFloatUniform("half_size", width * 0.5f, height * 0.5f);
@@ -62,5 +65,6 @@ public final class TabCapsuleLens {
         shader.setFloatUniform("dark_theme", dark ? 1f : 0f);
         scene.setRenderEffect(RenderEffect.createRuntimeShaderEffect(shader, "img"));
         canvas.drawRenderNode(scene);
+        return true;
     }
 }

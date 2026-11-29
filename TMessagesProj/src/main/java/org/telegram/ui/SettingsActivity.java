@@ -81,6 +81,7 @@ import org.telegram.messenger.NotificationCenter;
 import org.telegram.messenger.R;
 import org.telegram.messenger.SharedConfig;
 import org.telegram.messenger.SharedPrefsHelper;
+import org.telegram.ui.Components.blur3.capture.IBlur3Capture;
 import org.telegram.utils.glass.BaseFragmentSimpleGlass;
 import org.telegram.ui.Cells.TextCell;
 import org.telegram.ui.Wallet.GramWallet;
@@ -1824,6 +1825,16 @@ public class SettingsActivity extends BaseFragment implements NotificationCenter
 
 
     /* Blur */
+
+    @Override
+    public int getTabGlassBackgroundKey() {
+        return Theme.key_windowBackgroundGray;
+    }
+
+    @Override
+    public IBlur3Capture getTabGlassCapture() {
+        return getBaseSimpleGlass().getCapture();
+    }
 
     @Override
     public GlassSourceRenderNode getGlassSource() {

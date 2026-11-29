@@ -17171,6 +17171,11 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
     }
 
     @Override
+    public int getTabGlassBackgroundKey() {
+        return Theme.key_windowBackgroundGray;
+    }
+
+    @Override
     public IBlur3Capture getTabGlassCapture() {
         return iBlur3Capture;
     }

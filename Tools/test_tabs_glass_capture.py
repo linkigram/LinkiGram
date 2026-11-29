@@ -23,11 +23,23 @@ assert capture.index("onParentGlassCaptured.run();") > capture.index("scrollable
 java = r"""
 public class Check {
     @interface Nullable {}
-    static class RectF {}
+    static class RectF {
+        boolean empty;
+        RectF() { this(false); }
+        RectF(boolean empty) { this.empty = empty; }
+        boolean isEmpty() { return empty; }
+        void setEmpty() { empty = true; }
+        void set(RectF other) { empty = other.empty; }
+        public boolean equals(Object other) {
+            return other instanceof RectF && empty == ((RectF) other).empty;
+        }
+    }
     static class Parent { public void setParentGlass(RectF position, Runnable callback) {} }
     static class Engine { int resets; void invalidate() { resets++; } }
     static class DialogsProbe extends Parent {
         Runnable onParentGlassCaptured;
+        RectF parentGlassCaptureBounds = new RectF(true);
+        boolean parentGlassCaptureBoundsDirty;
         Engine glassEngine = new Engine();
         View fragmentView = new View();
 SUBSCRIPTION
@@ -101,3 +113,13 @@ with tempfile.TemporaryDirectory(prefix="tabs-capture-") as tmp:
     path.write_text(java)
     subprocess.run([javac, str(path)], check=True)
     subprocess.run([runtime, "-cp", tmp, "Check"], check=True)
+
+settings = (root / "TMessagesProj/src/main/java/org/telegram/ui/SettingsActivity.java").read_text()
+profile = (root / "TMessagesProj/src/main/java/org/telegram/ui/ProfileActivity.java").read_text()
+assert "return getBaseSimpleGlass().getCapture();" in settings
+assert "return iBlur3Capture;" in profile
+recording = source.split("private GlassSourceRenderNode createTabSource", 1)[1].split("protected FrameLayout createContentView", 1)[0]
+assert "source.setUnderSource(iBlur3SourceColor);" in recording
+assert recording.index("captureInPage.offset(-fragmentPosition.left") < recording.index("captureInPage.intersect(0, 0, page.getWidth()")
+assert recording.index("canvas.drawColor(fragment.getThemedColor") < recording.index("capture.capture(canvas, captureInPage)")
+print("PASS: Settings and Profile share tab scene recording, with page-space clipping and themed underlay")

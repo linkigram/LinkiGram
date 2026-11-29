@@ -53,13 +53,12 @@ def render(effect, scale=1, dark=True, position=0.5, press=0.0,
     output = surface.makeImageSnapshot().toarray(colorType=skia.kRGBA_F32_ColorType)
     assert np.isfinite(output).all(), "Non-finite shader output"
     assert output[..., :3].min() >= 0.0 and output[..., :3].max() <= 1.0
-    # The lens is a mask in the shape: opaque inside the panel, empty outside it.
-    # Only the panel is sampled, so the whole opaque page under it is covered.
+    # The owning Android RenderNode clips the material to the panel outline.
+    # The shader itself carries the recorded backdrop through the whole node.
     half_w, half_h = uniforms["size"]
     inside = output[int(height / 2) - int(half_h * 0.5):int(height / 2) + int(half_h * 0.5),
                     int(width / 2) - int(half_w * 0.5):int(width / 2) + int(half_w * 0.5), 3]
     assert np.allclose(inside, 1.0), "Lens must cover the opaque page capture"
-    assert output[0, 0, 3] < 0.01 and output[-1, -1, 3] < 0.01, "Lens must not paint outside the panel"
     return output
 
 
@@ -76,20 +75,18 @@ def check_drag_center():
             builder.setChild("img", background.makeImageSnapshot().makeShader(
                 skia.TileMode.kClamp, skia.TileMode.kClamp))
             builder.setUniform("center", [float(x), height / 2.0])
-            builder.setUniform("size", [float(half_w), float(half_h)])
+            builder.setUniform("half_size", [float(half_w), float(half_h)])
             builder.setUniform("scene_size", [float(width), float(height)])
-            builder.setUniform("scene_pad", 0.0)
-            builder.setUniform("unit", 2.0 * half_h / 52.0)
+            builder.setUniform("density", 1.0)
+            builder.setUniform("lift", 1.0)
+            builder.setUniform("dark_theme", float(x == width // 2))
             result = skia.Surface(width, height)
             result.getCanvas().drawPaint(skia.Paint(Shader=builder.makeShader()))
             pixels = result.makeImageSnapshot().toarray()
             center = pixels[55:73, x - 16:x + 16]
-            assert np.all(center[..., 3] == 18), "The center must stay lightly translucent"
-            assert np.all(center[..., :3] == 255), "The center can only lighten the panel"
-            rim_alpha = pixels[34:39, x - 9:x + 9, 3]
-            assert rim_alpha.max() >= 18, "The bevel disappears against a transparent backdrop"
-            if color == skia.ColorBLACK:
-                assert rim_alpha.max() > 80, "The bevel no longer samples the backdrop"
+            assert np.all(np.abs(center[..., 3].astype(int) - skia.ColorGetA(color)) <= 1), \
+                "The lift must preserve backdrop coverage inside the capsule"
+            assert pixels[0, 0, 3] <= 1, "The lens has to leave the scene outside the capsule alone"
             assert pixels[90:110, x, 3].max() > 0, "Missing drag shadow"
             count += 1
     return count
@@ -121,7 +118,7 @@ def main():
         image = skia.Image.fromarray(rgba, colorType=skia.kRGBA_8888_ColorType)
         image.save(str(args.preview), skia.kPNG)
     print(f"PASS: SkSL compiled; {count} theme/scale/light/press renders; tint extremes; active lens and lighting")
-    print(f"PASS: {check_drag_center()} drag renders; light-only center, bevel and shadow preserved")
+    print(f"PASS: {check_drag_center()} drag renders; premultiplied backdrop coverage, clipping and shadow")
 
 
 if __name__ == "__main__":

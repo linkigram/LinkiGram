@@ -150,6 +150,7 @@ public class MainTabsActivity extends ViewPagerActivity implements NotificationC
 
     public MainTabsActivity() {
         super();
+        iBlur3SourceColor = new GlassSourceColor();
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
             iBlur3SourceTabGlass = createTabSource(false);
             iBlur3SourceTabFrosted = createTabSource(true);
@@ -157,8 +158,6 @@ public class MainTabsActivity extends ViewPagerActivity implements NotificationC
             iBlur3SourceTabGlass = null;
             iBlur3SourceTabFrosted = null;
         }
-
-        iBlur3SourceColor = new GlassSourceColor();
 
         Bulletin.Delegate delegate = new Bulletin.Delegate() {
             @Override
@@ -175,13 +174,21 @@ public class MainTabsActivity extends ViewPagerActivity implements NotificationC
     /** The pages under the tabs: an intermediate node over one or two of them, their glass or their frosted glass. */
     @RequiresApi(api = Build.VERSION_CODES.S)
     private GlassSourceRenderNode createTabSource(boolean frosted) {
-        final GlassSourceRenderNode source = new GlassSourceRenderNode(null);
+        final GlassSourceRenderNode source = new GlassSourceRenderNode(iBlur3SourceColor);
+        source.setUnderSource(iBlur3SourceColor);
         source.setupRenderer(new RenderNodeWithHash.Renderer() {
             private final RectF captureInPage = new RectF();
             private final RectF captureInHost = new RectF();
             @Override
             public void renderNodeCalculateHash(IBlur3Hash hash) {
-                hash.add(getThemedColor(Theme.key_windowBackgroundWhite));
+                hash.add(getEstBackgroundColor());
+                if (!frosted && tabsView != null
+                        && ViewPositionWatcher.computeRectInParent(tabsView, contentView, captureInHost)) {
+                    hash.addF(captureInHost.left);
+                    hash.addF(captureInHost.top);
+                    hash.addF(captureInHost.right);
+                    hash.addF(captureInHost.bottom);
+                }
                 hash.add(SharedConfig.chatBlurEnabled());
 
                 for (int a = 0, N = fragmentsArr.size(); a < N; a++) {
@@ -200,7 +207,8 @@ public class MainTabsActivity extends ViewPagerActivity implements NotificationC
                     if (fragment instanceof TabFragmentDelegate) {
                         TabFragmentDelegate delegate = (TabFragmentDelegate) fragment;
                         final GlassSourceRenderNode pageSource = frosted ? delegate.getFrostedGlassSource() : delegate.getGlassSource();
-                        if (pageSource != null) {
+                        if (pageSource != null || !frosted && delegate.getTabGlassCapture() != null) {
+                            hash.add(fragment.getThemedColor(delegate.getTabGlassBackgroundKey()));
                             hash.addF(fragmentPosition.left);
                             hash.addF(fragmentPosition.top);
                             hash.add(fragment.getClassGuid());
@@ -244,6 +252,7 @@ public class MainTabsActivity extends ViewPagerActivity implements NotificationC
                                 try {
                                     canvas.translate(fragmentPosition.left, fragmentPosition.top);
                                     canvas.clipRect(captureInPage);
+                                    canvas.drawColor(fragment.getThemedColor(delegate.getTabGlassBackgroundKey()));
                                     capture.capture(canvas, captureInPage);
                                 } finally {
                                     canvas.restoreToCount(save);
@@ -1259,6 +1268,10 @@ public class MainTabsActivity extends ViewPagerActivity implements NotificationC
             return null;
         }
 
+        default int getTabGlassBackgroundKey() {
+            return Theme.key_windowBackgroundWhite;
+        }
+
         default IBlur3Capture getTabGlassCapture() {
             return null;
         }
@@ -1672,7 +1685,8 @@ public class MainTabsActivity extends ViewPagerActivity implements NotificationC
         if (!settings.isBlurEnabled) {
             return null;
         }
-        return settings.isLiquidGlassEnabled && Build.VERSION.SDK_INT >= 33 ? iBlur3SourceTabGlass : iBlur3SourceTabFrosted;
+        return settings.isLiquidGlassEnabled && app.nimarkogram.messenger.appearance.ClientTheme.glassRefractionEnabled()
+                ? iBlur3SourceTabGlass : iBlur3SourceTabFrosted;
     }
 
     private final RectF fragmentPosition = new RectF();
@@ -1735,6 +1749,7 @@ public class MainTabsActivity extends ViewPagerActivity implements NotificationC
         final int height = fragmentView.getMeasuredHeight();
 
         blur3_updateFragmentsGlass();
+        iBlur3SourceColor.setColor(getEstBackgroundColor());
         final GlassSourceRenderNode source = getActiveTabSource();
         if (source != null) {
             source.setSize(width, height);

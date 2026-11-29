@@ -68,8 +68,8 @@ half4 main(float2 coord) {
     float2 samplePoint = clamp(coord - normal * displacement * refract_intensity, low, high);
     float4 backdrop = float4(img.eval(samplePoint));
     // Preserve the original sample where the warped ray crosses a capture gap.
-    float4 localSample = float4(img.eval(coord));
-    backdrop += localSample * (1.0 - backdrop.a);
+    float4 localSample = float4(img.eval(clamp(coord, low, high)));
+    backdrop += localSample * (max(localSample.a - backdrop.a, 0.0) / max(localSample.a, 0.0001));
     float3 color = backdrop.rgb / max(backdrop.a, 0.0001);
     float rim = abs(dot(normal, normalize(float2(0.5 + (light_position - 0.5) * 0.8, -0.7))));
     float rimFalloff = 1.0 - smoothstep(0.0, bezel * 0.4, depth);

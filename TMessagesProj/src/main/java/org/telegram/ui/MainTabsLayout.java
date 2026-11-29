@@ -24,7 +24,6 @@ import androidx.dynamicanimation.animation.SpringForce;
 
 
 import org.telegram.messenger.AndroidUtilities;
-import org.telegram.messenger.FileLog;
 import org.telegram.messenger.LiteMode;
 import org.telegram.ui.ActionBar.Theme;
 import org.telegram.ui.Components.AnimatedLinearLayout;
@@ -518,23 +517,24 @@ public class MainTabsLayout extends AnimatedLinearLayout {
             return false;
         }
         final Canvas backdrop = capsuleLens.beginScene(width, height);
+        final boolean captured;
         try {
             final int padding = TabCapsuleLens.scenePadding();
-            panel.drawBackdrop(backdrop, -padding, -padding, width + padding, height + padding);
-        } catch (IllegalStateException e) {
-            FileLog.e(e);
-            return false;
+            captured = panel.drawBackdrop(backdrop, -padding, -padding, width + padding, height + padding);
         } finally {
             capsuleLens.endScene();
+        }
+        if (!captured) {
+            capsuleLens.clearScene();
+            return false;
         }
 
         final float lensWidth = (selectorRect.width() + (dragCapsuleWidth - selectorRect.width()) * lift)
                 * selectorStretchX + dp(8) * lift;
         final float lensHeight = (selectorRect.height() + (dragCapsuleHeight - selectorRect.height()) * lift)
                 * selectorStretchY + dp(8) * lift;
-        capsuleLens.draw(canvas, selectorRect.centerX(), selectorRect.centerY() - dp(2) * lift,
+        return capsuleLens.draw(canvas, selectorRect.centerX(), selectorRect.centerY() - dp(2) * lift,
                 lensWidth, lensHeight, lift, Theme.isCurrentThemeDark());
-        return true;
     }
 
     private void layoutSelectorRect() {

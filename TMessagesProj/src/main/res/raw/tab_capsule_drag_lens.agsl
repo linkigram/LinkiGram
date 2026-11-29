@@ -65,9 +65,15 @@ half4 main(float2 coord) {
     float bend = bezel * (0.18 + 0.22 * lift) * edge * edge;
     float2 samplePoint = center + point * (1.0 - 0.12 * lift) - outward * bend;
     float dispersion = min(bend * 0.055, 0.65 * density);
+    // Composite premultiplied taps over the undistorted sample before
+    // splitting channels. Transparent padding cannot darken the fringe.
+    float4 local = backdropAt(coord);
     float4 sceneColor = backdropAt(samplePoint);
+    sceneColor += local * (max(local.a - sceneColor.a, 0.0) / max(local.a, 0.001));
     float4 redSample = backdropAt(samplePoint + outward * dispersion);
+    redSample += sceneColor * (1.0 - redSample.a);
     float4 blueSample = backdropAt(samplePoint - outward * dispersion);
+    blueSample += sceneColor * (1.0 - blueSample.a);
     float3 color = float3(redSample.r / max(redSample.a, 0.001),
         sceneColor.g / max(sceneColor.a, 0.001), blueSample.b / max(blueSample.a, 0.001));
 
@@ -78,6 +84,7 @@ half4 main(float2 coord) {
         + backdropAt(samplePoint - float2(soft, 0.0))
         + backdropAt(samplePoint + float2(0.0, soft))
         + backdropAt(samplePoint - float2(0.0, soft))) * 0.25;
+    surroundings += sceneColor * (1.0 - surroundings.a);
     color = mix(color, surroundings.rgb / max(surroundings.a, 0.001), 0.23);
 
     // Round-slab normal and Schlick Fresnel reflectance. The bevel responds
