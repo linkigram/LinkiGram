@@ -335,6 +335,11 @@ public class BlurredBackgroundDrawable extends GlassDrawable implements Theme.Co
         }
 
         backgroundColor = colorProvider.getBackgroundColor();
+        if (liquidGlassEffectAllowed && getGlassSettings().isLiquidGlassEnabled
+                && getGlassSettings().isBlurEnabled) {
+            // Keep the capture visible even when this device uses the frosted fallback.
+            backgroundColor = limitGlassTint(backgroundColor);
+        }
         shadowColor = colorProvider.getShadowColor();
         strokeColorTop = colorProvider.getStrokeColorTop();
         strokeColorBottom = colorProvider.getStrokeColorBottom();
@@ -780,6 +785,11 @@ public class BlurredBackgroundDrawable extends GlassDrawable implements Theme.Co
         if (renderNodeImpl != null) {
             renderNodeImpl.onGlassLightChanged();
         }
+    }
+
+    private static int limitGlassTint(int color) {
+        final int limit = Theme.isCurrentThemeDark() ? 140 : 115;
+        return Color.alpha(color) > limit ? (color & 0x00FFFFFF) | (limit << 24) : color;
     }
 
     private boolean isLiquidGlassEffectEnabled() {
@@ -1373,11 +1383,6 @@ public class BlurredBackgroundDrawable extends GlassDrawable implements Theme.Co
                 }
                 // The captured image carries the material. Keep enough theme tint for
                 // foreground contrast, while leaving the backdrop visible through the lens.
-                final int tintAlpha = Color.alpha(backgroundColor);
-                final int tintLimit = Theme.isCurrentThemeDark() ? 140 : 115;
-                final int lensTint = tintAlpha > tintLimit
-                        ? (backgroundColor & 0x00FFFFFF) | (tintLimit << 24)
-                        : backgroundColor;
                 liquidGlassEffect.update(
                     body.width(), body.height(),
                     body.left - b.left, body.top - b.top,
@@ -1385,7 +1390,7 @@ public class BlurredBackgroundDrawable extends GlassDrawable implements Theme.Co
                     thickness,
                     boundProps.liquidIntensity,
                     boundProps.liquidIndex,
-                    lensTint,
+                    limitGlassTint(backgroundColor),
                     originX - sL, originY - sT,
                     downsample
                 );

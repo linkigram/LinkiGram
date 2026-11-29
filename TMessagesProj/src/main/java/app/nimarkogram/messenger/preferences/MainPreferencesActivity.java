@@ -2,7 +2,12 @@ package app.nimarkogram.messenger.preferences;
 
 import android.content.Context;
 import android.content.res.ColorStateList;
+import android.graphics.Canvas;
 import android.graphics.Color;
+import android.graphics.Paint;
+import android.graphics.RadialGradient;
+import android.graphics.Rect;
+import android.graphics.Shader;
 import android.graphics.drawable.GradientDrawable;
 import android.graphics.drawable.RippleDrawable;
 import android.text.Editable;
@@ -425,26 +430,63 @@ public class MainPreferencesActivity extends BasePreferencesActivity {
         final boolean dark = Theme.isCurrentThemeDark();
         final float radius = AndroidUtilities.dp(26);
         final GradientDrawable background = new GradientDrawable(GradientDrawable.Orientation.TL_BR,
-                dark ? new int[] {0xFF392C59, 0xFF222341, 0xFF1B324A}
-                        : new int[] {0xFFEDE6FC, 0xFFE3E5FF, 0xFFD9EEFB});
+                dark ? new int[] {0xFF14152C, 0xFF100E21}
+                        : new int[] {0xFF24204A, 0xFF142C55}) {
+            private final Paint paint = new Paint(Paint.ANTI_ALIAS_FLAG);
+            private final Shader arc = new RadialGradient(0f, 0f, 1f,
+                    new int[] {0xFF17162E, 0xFF191731, 0xFF5240A0, 0xFF927FFF, 0xFFC4BEFF, 0x007C6DE9},
+                    new float[] {0f, 0.72f, 0.88f, 0.96f, 0.975f, 1f}, Shader.TileMode.CLAMP);
+            private final Shader glow = new RadialGradient(0f, 0f, 1f,
+                    new int[] {dark ? 0xFF4567CD : 0xFF587BE2, 0x004F83EF}, null, Shader.TileMode.CLAMP);
+
+            @Override
+            public void draw(Canvas canvas) {
+                super.draw(canvas);
+                final Rect bounds = getBounds();
+                final float width = bounds.width();
+                final float height = bounds.height();
+                canvas.save();
+                canvas.clipRect(bounds);
+                canvas.translate(bounds.left + width * 0.91f, bounds.top + height * 0.68f);
+                canvas.scale(width * 0.57f, height * 0.8f);
+                paint.setShader(glow);
+                canvas.drawCircle(0, 0, 1f, paint);
+                canvas.restore();
+
+                canvas.save();
+                canvas.translate(bounds.left + width * 0.24f, bounds.top + height * 0.39f);
+                canvas.rotate(-34);
+                canvas.scale(width * 0.65f, height * 0.76f);
+                paint.setShader(arc);
+                canvas.drawCircle(0, 0, 1f, paint);
+                canvas.restore();
+            }
+        };
         background.setCornerRadius(radius);
-        background.setStroke(AndroidUtilities.dp(1), dark ? 0x22FFFFFF : 0x191D2262);
 
         final LinearLayout card = new LinearLayout(context);
         card.setOrientation(LinearLayout.VERTICAL);
         card.setGravity(Gravity.CENTER);
         card.setBackground(new RippleDrawable(ColorStateList.valueOf(dark ? 0x28FFFFFF : 0x241E2875),
                 background, rounded(context, radius, Color.WHITE)));
-        card.setPadding(AndroidUtilities.dp(20), AndroidUtilities.dp(25),
-                AndroidUtilities.dp(20), AndroidUtilities.dp(21));
+        card.setOutlineProvider(new android.view.ViewOutlineProvider() {
+            @Override
+            public void getOutline(View view, android.graphics.Outline outline) {
+                outline.setRoundRect(0, 0, view.getWidth(), view.getHeight(), radius);
+            }
+        });
+        card.setClipToOutline(true);
+        card.setMinimumHeight(AndroidUtilities.dp(226));
+        card.setPadding(AndroidUtilities.dp(20), AndroidUtilities.dp(32),
+                AndroidUtilities.dp(20), AndroidUtilities.dp(24));
         card.setOnClickListener(v -> handleItemClick(ID_ABOUT));
         card.setFocusable(true);
 
         final TextView name = new TextView(context);
         name.setText(LocaleController.getString(R.string.AppName));
-        name.setTextColor(dark ? 0xFFF5F1FF : 0xFF212043);
+        name.setTextColor(0xFFF9F7FF);
         name.setTextSize(TypedValue.COMPLEX_UNIT_SP, 46);
-        name.setTypeface(AndroidUtilities.bold());
+        name.setTypeface(android.graphics.Typeface.create("sans-serif-medium", android.graphics.Typeface.NORMAL));
         name.setLetterSpacing(-0.05f);
         name.setGravity(Gravity.CENTER);
         card.addView(name, LayoutHelper.createLinear(LayoutHelper.MATCH_PARENT, LayoutHelper.WRAP_CONTENT));
@@ -453,7 +495,7 @@ public class MainPreferencesActivity extends BasePreferencesActivity {
         final TextView version = new TextView(context);
         version.setText(LocaleController.formatString(R.string.LUS_CurrentVersionShort,
                 TextUtils.isEmpty(versionName) ? BuildVars.BUILD_VERSION_STRING : versionName));
-        version.setTextColor(dark ? 0xFFE1DDF4 : 0xFF353761);
+        version.setTextColor(0xFFE8E2FF);
         version.setTextSize(TypedValue.COMPLEX_UNIT_SP, 15);
         version.setGravity(Gravity.CENTER);
         card.addView(version, LayoutHelper.createLinear(LayoutHelper.MATCH_PARENT, LayoutHelper.WRAP_CONTENT,
@@ -461,12 +503,12 @@ public class MainPreferencesActivity extends BasePreferencesActivity {
 
         final TextView about = new TextView(context);
         about.setText(LocaleController.getString(R.string.LinkiAboutTitle));
-        about.setTextColor(dark ? 0xFFC7C5E6 : 0xFF494D79);
+        about.setTextColor(0xFFD9D8F2);
         about.setTextSize(TypedValue.COMPLEX_UNIT_SP, 14);
         about.setTypeface(AndroidUtilities.getTypeface("fonts/rmedium.ttf"));
         about.setGravity(Gravity.CENTER);
         card.addView(about, LayoutHelper.createLinear(LayoutHelper.MATCH_PARENT, LayoutHelper.WRAP_CONTENT,
-                0, 16, 0, 0));
+                0, 28, 0, 0));
         return card;
     }
 

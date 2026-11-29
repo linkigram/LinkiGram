@@ -206,8 +206,12 @@ public class GlassFadeBlurredDrawable extends GlassDrawable {
             } else {
                 shaderDirty = true;
             }
-            invalidateSelf();
         }
+        if (impl == blurredImpl) {
+            impl.discard();
+            shaderDirty = true;
+        }
+        invalidateSelf();
     }
 
     @Override
@@ -236,6 +240,13 @@ public class GlassFadeBlurredDrawable extends GlassDrawable {
         }
         shaderDirty = true;
         overlayOnlyDirty = true;
+    }
+
+    private int getCaptureUnderlayColor() {
+        // A capture can have gaps. Keep those pixels translucent in Linki Glass
+        // so the real content beneath the fade shows through.
+        return getGlassSettings().isLiquidGlassEnabled
+                ? overlayColor : 0xFF000000 | (overlayColor & 0x00FFFFFF);
     }
 
     private final RectF boundsRelativeRoot = new RectF();
@@ -433,7 +444,7 @@ public class GlassFadeBlurredDrawable extends GlassDrawable {
                     0f, 0f, layerWidth, layerHeight, layerPaint);
 
             if (drawContent) {
-                canvas.drawColor(0xFF000000 | (overlayColor & 0x00FFFFFF));
+                canvas.drawColor(getCaptureUnderlayColor());
                 canvas.save();
                 canvas.scale(1f / LEGACY_DOWNSAMPLE, 1f / LEGACY_DOWNSAMPLE);
                 final float left = bounds.left + getSourceOffsetX();
@@ -563,7 +574,7 @@ public class GlassFadeBlurredDrawable extends GlassDrawable {
 
             final RecordingCanvas canvas = contentNode.beginRecording();
             canvas.saveLayer(0f, 0f, width, height, null);
-            canvas.drawColor(0xFF000000 | (overlayColor & 0x00FFFFFF));
+            canvas.drawColor(getCaptureUnderlayColor());
             if (useDownsampledSource) {
                 downsampledSource.drawDownsampled(
                         canvas, boundsRelativeRoot, downsample, originX, originY);
