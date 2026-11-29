@@ -1822,7 +1822,12 @@ public class MainTabsActivity extends ViewPagerActivity implements NotificationC
         }
         if (tabsView != null) {
             if (app.nimarkogram.messenger.appearance.ColorOs17Theme.isEnabled()) {
-                tabsView.setBackgroundColor(0x00000000);
+                final android.graphics.drawable.Drawable glassTabs = glassTabsBackground();
+                if (glassTabs != null) {
+                    tabsView.setBackground(glassTabs);
+                } else {
+                    tabsView.setBackgroundColor(0x00000000);
+                }
                 applyTabsWrapperBackground();
             } else if (tabsDocked && app.nimarkogram.messenger.appearance.LinkiGramYouTheme.isEnabled()) {
                 if (app.nimarkogram.messenger.appearance.ClientTheme.glassEnabled() && tabsViewBackground != null) {
