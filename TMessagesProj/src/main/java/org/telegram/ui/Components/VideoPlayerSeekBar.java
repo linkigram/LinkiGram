@@ -375,6 +375,31 @@ public class VideoPlayerSeekBar {
         }
 
         // background
+        final boolean expressive = app.nimarkogram.messenger.appearance.LinkiGramYouTheme.isEnabled()
+                && transitionProgress < 0.01f && (timestamps == null || timestamps.isEmpty());
+        if (expressive) {
+            final float left = rect.left;
+            final float right = horizontalPadding + width - thumbWidth / 2f;
+            final float handle = Math.max(left, Math.min(right, left + (pressed ? draggingThumbX : currentThumbX)));
+            final float y = rect.centerY();
+            final float gap = AndroidUtilities.dp(6);
+            rect.left = Math.min(right, handle + gap);
+            rect.right = right;
+            setPaintColor(selected ? backgroundSelectedColor : backgroundColor, 1f);
+            if (rect.width() > 0) drawProgressBar(canvas, rect, paint);
+            rect.left = left;
+            rect.right = handle - gap;
+            setPaintColor(progressColor, 1f);
+            drawWavyProgress(canvas, rect);
+            setPaintColor(circleColor, 1f);
+            final float halfWidth = AndroidUtilities.dpf2(pressed ? 1 : 2);
+            final float halfHeight = AndroidUtilities.dp(9);
+            canvas.drawRoundRect(handle - halfWidth, y - halfHeight, handle + halfWidth,
+                    y + halfHeight, halfWidth, halfWidth, paint);
+            drawTimestampLabel(canvas);
+            return;
+        }
+
         rect.right = horizontalPadding + AndroidUtilities.lerp(width - thumbWidth / 2f, parentView.getWidth() - horizontalPadding * 2f, transitionProgress);
         setPaintColor(selected ? backgroundSelectedColor : backgroundColor, 1f - transitionProgress);
         drawProgressBar(canvas, rect, paint);
@@ -461,12 +486,7 @@ public class VideoPlayerSeekBar {
             drawProgressBar(canvas, rect, strokePaint);
         }
         setPaintColor(ColorUtils.blendARGB(progressColor, smallLineColor, transitionProgress), 1f);
-        if (app.nimarkogram.messenger.appearance.LinkiGramYouTheme.isEnabled()
-                && transitionProgress < 0.01f && (timestamps == null || timestamps.isEmpty())) {
-            drawWavyProgress(canvas, rect);
-        } else {
-            drawProgressBar(canvas, rect, paint);
-        }
+        drawProgressBar(canvas, rect, paint);
 
         // circle
         setPaintColor(ColorUtils.blendARGB(circleColor, getProgress() == 0 ? Color.TRANSPARENT : smallLineColor, transitionProgress), 1f - transitionProgress);
@@ -492,14 +512,14 @@ public class VideoPlayerSeekBar {
         final float target = wavePlaying && org.telegram.messenger.SharedConfig.animationsEnabled() ? 1f : 0f;
         waveAmplitude += (target - waveAmplitude) * (1f - (float) Math.exp(-delta * 9f));
         if (Math.abs(target - waveAmplitude) < 0.001f) waveAmplitude = target;
-        if (target > 0f) wavePhase = (wavePhase + delta * AndroidUtilities.dp(24)) % AndroidUtilities.dp(14);
+        if (target > 0f) wavePhase = (wavePhase + delta * AndroidUtilities.dp(24)) % AndroidUtilities.dp(24);
         if (parentView != null && parentView.isAttachedToWindow() && (target > 0f || waveAmplitude > 0f)) {
             parentView.postInvalidateOnAnimation();
         } else {
             waveLastFrame = 0;
         }
         final float amplitude = Math.min(AndroidUtilities.dp(2), length / 3f) * waveAmplitude;
-        final float wavelength = AndroidUtilities.dp(14);
+        final float wavelength = AndroidUtilities.dp(24);
         final float step = Math.max(1f, AndroidUtilities.dp(2));
         wavePath.rewind();
         wavePath.moveTo(bounds.left, bounds.centerY());

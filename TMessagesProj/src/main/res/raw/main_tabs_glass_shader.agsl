@@ -51,26 +51,15 @@ float distanceToEdge(float2 p) {
     return length(max(q, 0.0)) + min(max(q.x, q.y), 0.0) - r;
 }
 
-float surfaceHeight(float t) {
-    float s = 1.0 - t;
-    return pow(max(1.0 - s * s * s * s, 0.0), 0.25);
-}
-
 half4 main(float2 coord) {
     float2 p = coord - center;
     float distance = distanceToEdge(p);
     float depth = max(-distance, 0.0);
     float bezel = max(thickness, 0.5);
-    float t = clamp(depth / bezel, 0.0, 1.0);
-    // The surface has an infinite derivative at the exact silhouette.
-    // Sample the slope away from zero so zero height cannot multiply infinity.
-    float h = surfaceHeight(t);
-    float slopeT = max(t, 0.001);
-    float derivative = (surfaceHeight(min(slopeT + 0.001, 1.0)) - surfaceHeight(slopeT)) / 0.001;
-    float opticalThickness = bezel * 0.83;
-    float slope = derivative * opticalThickness / bezel;
-    float angle = asin(sin(atan(slope)) / max(refract_index, 1.0));
-    float displacement = min(h * opticalThickness * (slope - tan(angle)), bezel * 1.5);
+    float edge = 1.0 - clamp(depth / bezel, 0.0, 1.0);
+    // Sample toward the centre. The bounded displacement cannot fold the input
+    // back across the edge as the slope of the old bevel approached infinity.
+    float displacement = bezel * (1.0 - 1.0 / max(refract_index, 1.0)) * edge * edge;
     float2 gradient = float2(distanceToEdge(p + float2(0.5, 0.0)) - distance,
                              distanceToEdge(p + float2(0.0, 0.5)) - distance);
     float2 normal = gradient / max(length(gradient), 0.0001);
@@ -78,6 +67,9 @@ half4 main(float2 coord) {
     float2 high = max(low, resolution - 0.5);
     float2 samplePoint = clamp(coord - normal * displacement * refract_intensity, low, high);
     float4 backdrop = float4(img.eval(samplePoint));
+    // Preserve the original sample where the warped ray crosses a capture gap.
+    float4 localSample = float4(img.eval(coord));
+    backdrop += localSample * (1.0 - backdrop.a);
     float3 color = backdrop.rgb / max(backdrop.a, 0.0001);
     float rim = abs(dot(normal, normalize(float2(0.5 + (light_position - 0.5) * 0.8, -0.7))));
     float rimFalloff = 1.0 - smoothstep(0.0, bezel * 0.4, depth);
