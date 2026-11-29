@@ -17,7 +17,7 @@ DRAG_SHADER = SHADER.with_name("tab_capsule_drag_lens.agsl")
 
 
 def render(effect, scale=1, dark=True, position=0.5, press=0.0,
-           intensity=1.0, asymmetric=False, tint_override=None):
+           intensity=1.0, asymmetric=False, tint_override=None, flat=None, material=SHADER):
     width, height = 384 // scale, 128 // scale
     y, x = np.mgrid[:height, :width]
     grid = ((x * scale // 12) % 2) ^ ((y * scale // 12) % 2)
@@ -25,6 +25,8 @@ def render(effect, scale=1, dark=True, position=0.5, press=0.0,
     pixels[..., 0] = np.where(grid, 235, 45)
     pixels[..., 1] = np.where(grid, 100, 165)
     pixels[..., 2] = np.where(grid, 60, 230)
+    if flat is not None:
+        pixels[..., :3] = flat
     pixels[..., 3] = 255
     image = skia.Image.fromarray(pixels, colorType=skia.kRGBA_8888_ColorType)
     builder = skia.RuntimeShaderBuilder(effect)
@@ -43,6 +45,11 @@ def render(effect, scale=1, dark=True, position=0.5, press=0.0,
         "light_position": float(position),
         "press_progress": float(press),
     }
+    if material != SHADER:
+        for name in ("resolution", "light_position", "press_progress"):
+            del uniforms[name]
+    if material.stem == "liquid_glass_arrow_shader":
+        uniforms.update(arrow=[8.0, 2.0, 2.0, 24.0], arrow_axis=[0.0, -36.0, 0.0, -1.0])
     if tint_override is not None:
         uniforms["foreground_color_premultiplied"] = tint_override
     for name, value in uniforms.items():
@@ -88,6 +95,8 @@ def check_drag_center():
                 "The lift must preserve backdrop coverage inside the capsule"
             assert pixels[0, 0, 3] <= 1, "The lens has to leave the scene outside the capsule alone"
             assert pixels[90:110, x, 3].max() > 0, "Missing drag shadow"
+            if color in (skia.ColorWHITE, skia.ColorBLACK):
+                assert int(pixels[49, x, 0]) - int(pixels[79, x, 0]) >= 8, "Flat lifted face"
             count += 1
     return count
 
@@ -140,6 +149,16 @@ def main():
                 for press in (0.0, 1.0):
                     render(effect, scale, dark, position, press, asymmetric=True)
                     count += 1
+    for material in (SHADER, SHADER.with_name("liquid_glass_shader.agsl"),
+                     SHADER.with_name("liquid_glass_arrow_shader.agsl")):
+        shader = skia.RuntimeEffect.MakeForShader(material.read_text())
+        for dark, gray in ((True, 20), (False, 238)):
+            panel = render(shader, dark=dark, flat=gray, material=material)
+            # Probe inside the bevel. A constant tint on a uniform capture has zero contrast.
+            assert panel[47, 192, 0] - panel[81, 192, 0] > 0.035, material.name
+            warped = render(shader, dark=dark, material=material)
+            straight = render(shader, dark=dark, intensity=0.0, material=material)
+            assert np.abs(warped[44:55, 120:260] - straight[44:55, 120:260]).max() > 0.05
     idle = render(effect)
     pressed = render(effect, press=1.0)
     moved = render(effect, position=0.0)

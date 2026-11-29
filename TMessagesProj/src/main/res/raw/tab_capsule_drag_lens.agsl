@@ -89,8 +89,10 @@ half4 main(float2 coord) {
 
     // Round-slab normal and Schlick Fresnel reflectance. The bevel responds
     // to the light direction and to the captured scene's luminance.
-    float normalZ = sqrt(max(1.0 - edge * edge, 0.0));
-    float3 surfaceNormal = float3(outward * edge, normalZ);
+    float2 face = clamp(point / max(half_size, float2(1.0)), -1.0, 1.0) * 0.54;
+    float2 slope = mix(face, outward * 0.98, edge * edge);
+    float normalZ = sqrt(max(0.001, 1.0 - dot(slope, slope)));
+    float3 surfaceNormal = float3(slope, normalZ);
     float grazing = 1.0 - normalZ;
     float grazing2 = grazing * grazing;
     float fresnel = 0.04 + 0.96 * grazing2 * grazing2 * grazing;
@@ -106,6 +108,12 @@ half4 main(float2 coord) {
     float3 tint = mix(float3(1.0), float3(0.12, 0.13, 0.15), dark_theme);
     float tintWeight = mix(0.06 + 0.08 * (1.0 - luminance), 0.08 + 0.12 * luminance, dark_theme);
     color = mix(color, tint, tintWeight);
+    // Reflect a broad overhead source. Even a uniform backdrop has a
+    // light-facing and a shaded side, while transmitted detail remains visible.
+    float3 reflected = reflect(float3(0.0, 0.0, -1.0), surfaceNormal);
+    float sky = smoothstep(-0.55, 0.7, dot(reflected.xy, light.xy));
+    float incidence = 1.0 - normalZ;
+    color = mix(color, float3(sky), 0.105 + 0.16 * incidence * incidence);
     color *= 1.0 - fresnel * (0.07 + 0.13 * luminance);
     color += (1.0 - color) * specular * (0.20 + 0.13 * lift) * edge;
 
