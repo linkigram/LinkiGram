@@ -92,6 +92,42 @@ def check_drag_center():
     return count
 
 
+def check_drag_warp_and_gap():
+    effect = skia.RuntimeEffect.MakeForShader(DRAG_SHADER.read_text())
+    width, height = 256, 112
+
+    def render_scene(stripes, dark, lift):
+        image = skia.Image.fromarray(stripes, colorType=skia.kRGBA_8888_ColorType)
+        builder = skia.RuntimeShaderBuilder(effect)
+        builder.setChild("img", image.makeShader(skia.TileMode.kClamp, skia.TileMode.kClamp))
+        for name, value in {
+            "center": [128.0, 56.0], "half_size": [72.0, 32.0],
+            "scene_size": [float(width), float(height)], "density": 1.0,
+            "lift": lift, "dark_theme": float(dark),
+        }.items():
+            builder.setUniform(name, value)
+        info = skia.ImageInfo.Make(width, height, skia.kRGBA_F32_ColorType, skia.kPremul_AlphaType)
+        surface = skia.Surface.MakeRaster(info)
+        surface.getCanvas().drawPaint(skia.Paint(Shader=builder.makeShader()))
+        return surface.makeImageSnapshot().toarray(colorType=skia.kRGBA_F32_ColorType)
+
+    pixels = np.empty((height, width, 4), dtype=np.uint8)
+    pixels[:, :] = (219, 51, 45, 255)
+    pixels[:, 150:] = (39, 108, 228, 255)
+    for dark in (False, True):
+        output = render_scene(pixels, dark, 1.0)
+        # The convex centre samples inward, moving the blue boundary to the right.
+        assert output[56, 151, 0] > output[56, 151, 2], "Lifted lens does not move the colour boundary"
+        assert output[56, 158, 2] > output[56, 158, 0], "Lifted lens no longer samples both sides"
+        assert render_scene(pixels, dark, 0.0)[56, 151, 3] == 0.0, "Released lens still covers the scene"
+
+        with_gap = pixels.copy()
+        with_gap[:, 146:151] = 0
+        output = render_scene(with_gap, dark, 1.0)
+        assert output[56, 152, 3] > 0.99, "An empty warped tap lost coverage despite a valid local pixel"
+        assert output[56, 152, 2] > output[56, 152, 0], "An empty warped tap did not recover the local colour"
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--preview", type=Path, help="Optional PNG of the actual Skia render")
@@ -118,6 +154,8 @@ def main():
         image = skia.Image.fromarray(rgba, colorType=skia.kRGBA_8888_ColorType)
         image.save(str(args.preview), skia.kPNG)
     print(f"PASS: SkSL compiled; {count} theme/scale/light/press renders; tint extremes; active lens and lighting")
+    check_drag_warp_and_gap()
+    print("PASS: displaced colour boundary, transparent tap recovery and release in both themes")
     print(f"PASS: {check_drag_center()} drag renders; premultiplied backdrop coverage, clipping and shadow")
 
 

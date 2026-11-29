@@ -91,10 +91,17 @@ half4 main(float2 coord) {
     // to the light direction and to the captured scene's luminance.
     float normalZ = sqrt(max(1.0 - edge * edge, 0.0));
     float3 surfaceNormal = float3(outward * edge, normalZ);
-    float fresnel = 0.04 + 0.96 * pow(1.0 - normalZ, 5.0);
+    float grazing = 1.0 - normalZ;
+    float grazing2 = grazing * grazing;
+    float fresnel = 0.04 + 0.96 * grazing2 * grazing2 * grazing;
     float3 light = normalize(float3(-0.57, -0.74, 0.37));
     float3 halfVector = normalize(light + float3(0.0, 0.0, 1.0));
-    float specular = pow(max(dot(surfaceNormal, halfVector), 0.0), 18.0);
+    float alignment = max(dot(surfaceNormal, halfVector), 0.0);
+    float alignment2 = alignment * alignment;
+    float alignment4 = alignment2 * alignment2;
+    float alignment8 = alignment4 * alignment4;
+    float alignment9 = alignment8 * alignment;
+    float specular = alignment9 * alignment9;
     float luminance = dot(color, float3(0.2126, 0.7152, 0.0722));
     float3 tint = mix(float3(1.0), float3(0.12, 0.13, 0.15), dark_theme);
     float tintWeight = mix(0.06 + 0.08 * (1.0 - luminance), 0.08 + 0.12 * luminance, dark_theme);

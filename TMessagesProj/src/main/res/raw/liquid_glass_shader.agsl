@@ -63,7 +63,9 @@ half4 main(float2 coord) {
     float innerShadow = 1.0 - smoothstep(0.0, bezel * 0.6, depth);
     float innerRim = smoothstep(0.0, bezel * 0.08, depth)
         * (1.0 - smoothstep(bezel * 0.08, bezel * 0.20, depth));
-    color += pow(rim * rimFalloff, 1.5) * (0.55);
+    // x^(3/2) without the GPU pow path that blackens the unlit centre on Mali.
+    float rimLight = rim * rimFalloff;
+    color += rimLight * sqrt(rimLight) * (0.55);
     color *= 1.0 - innerShadow * 0.09;
     color += innerRim * 0.0825;
     color = mix(color, float3(1.0), 0.08);
