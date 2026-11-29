@@ -521,6 +521,11 @@ public class MainTabsLayout extends AnimatedLinearLayout {
         try {
             final int padding = TabCapsuleLens.scenePadding();
             captured = panel.drawBackdrop(backdrop, -padding, -padding, width + padding, height + padding);
+            if (captured) {
+                // The raised selector sits above the panel. Record only its material;
+                // the view's selector, labels and icons are drawn separately below.
+                panel.draw(backdrop);
+            }
         } finally {
             capsuleLens.endScene();
         }
