@@ -672,6 +672,17 @@ public class MainTabsLayout extends AnimatedLinearLayout {
     private float touchDownY;
     private boolean isDraggingSelector;
     private View dragOriginalTab;
+    private Runnable pendingTabLongClick;
+
+    boolean deferLongClickForGlassDrag(View tab, Runnable action) {
+        if (selectorPointerId == -1 || findTabUnder(touchDownX, touchDownY) != tab || !canLiftSelector()) {
+            return false;
+        }
+        // The account menu must not take the pointer before a held press becomes a drag.
+        pendingTabLongClick = action;
+        return true;
+    }
+
 
     private void updateDragSelector(float x) {
         final boolean reference = liftFromDrag;
@@ -742,6 +753,7 @@ public class MainTabsLayout extends AnimatedLinearLayout {
             selectorPressAnimation.animateToFinalPosition(0f);
         }
         if (action == MotionEvent.ACTION_DOWN) {
+            pendingTabLongClick = null;
             final View under = findTabUnder(event.getX(), event.getY());
             selectorPointerId = under != null ? event.getPointerId(0) : -1;
             liftFromDrag = false;
@@ -761,6 +773,7 @@ public class MainTabsLayout extends AnimatedLinearLayout {
             final float x = pointerIndex >= 0 ? event.getX(pointerIndex) : touchDownX;
             final float y = pointerIndex >= 0 ? event.getY(pointerIndex) : touchDownY;
             if (pointerLost || action == MotionEvent.ACTION_CANCEL) {
+                pendingTabLongClick = null;
                 if (isDraggingSelector) {
                     finishSelectorDrag(true, x);
                     return true;
@@ -777,8 +790,12 @@ public class MainTabsLayout extends AnimatedLinearLayout {
                     return true;
                 }
             } else if (action == MotionEvent.ACTION_MOVE) {
+                if (Math.abs(y - touchDownY) > touchSlop) {
+                    pendingTabLongClick = null;
+                }
                 if (!isDraggingSelector && Math.abs(x - touchDownX) > touchSlop
                         && Math.abs(x - touchDownX) > Math.abs(y - touchDownY)) {
+                    pendingTabLongClick = null;
                     dragOriginalTab = findSelectedTab();
                     isDraggingSelector = true;
                     selectorFollowsPager = false;
@@ -812,6 +829,13 @@ public class MainTabsLayout extends AnimatedLinearLayout {
                 if (getParent() != null) {
                     getParent().requestDisallowInterceptTouchEvent(false);
                 }
+                final Runnable longClick = pendingTabLongClick;
+                pendingTabLongClick = null;
+                if (longClick != null) {
+                    super.dispatchTouchEvent(event);
+                    longClick.run();
+                    return true;
+                }
             }
         }
         return super.dispatchTouchEvent(event);
@@ -830,6 +854,7 @@ public class MainTabsLayout extends AnimatedLinearLayout {
 
     @Override
     protected void onDetachedFromWindow() {
+        pendingTabLongClick = null;
         if (isDraggingSelector) {
             isDraggingSelector = false;
             if (dragOriginalTab != null) {

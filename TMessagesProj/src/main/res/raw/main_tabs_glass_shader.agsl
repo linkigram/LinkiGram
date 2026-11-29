@@ -65,7 +65,12 @@ half4 main(float2 coord) {
     float2 normal = gradient / max(length(gradient), 0.0001);
     float2 low = float2(0.5);
     float2 high = max(low, resolution - 0.5);
-    float2 samplePoint = clamp(coord - normal * displacement * refract_intensity, low, high);
+    // The broad cylindrical surface bends rays through the interior as well as the bevel.
+    float crossSection = clamp(p.y / max(size.y, 1.0), -1.0, 1.0);
+    float centreBend = p.y * (1.0 - crossSection * crossSection)
+        * 0.48 * (1.0 - 1.0 / max(refract_index, 1.0));
+    float2 bend = normal * displacement + float2(0.0, centreBend);
+    float2 samplePoint = clamp(coord - bend * refract_intensity, low, high);
     float4 backdrop = float4(img.eval(samplePoint));
     // Preserve the original sample where the warped ray crosses a capture gap.
     float4 localSample = float4(img.eval(clamp(coord, low, high)));

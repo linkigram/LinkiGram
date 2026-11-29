@@ -147,6 +147,8 @@ def main():
     assert np.abs(idle - pressed).max() > 0.005, "Press light is inactive"
     assert np.abs(idle - moved).max() > 0.005, "Moving light is inactive"
     assert np.abs(idle - plain).max() > 0.05, "Lens distortion is inactive"
+    assert np.abs(idle[44:55, 120:260] - plain[44:55, 120:260]).max() > 0.05, \
+        "Only the bevel refracts; the centre still samples an unwarped scene"
     for tint in ([0.0, 0.0, 0.0, 0.0], [0.0, 0.0, 0.0, 1.0], [1.0, 1.0, 1.0, 1.0]):
         render(effect, tint_override=tint)
     if args.preview:

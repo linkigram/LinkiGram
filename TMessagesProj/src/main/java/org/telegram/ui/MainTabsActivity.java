@@ -507,7 +507,9 @@ public class MainTabsActivity extends ViewPagerActivity implements NotificationC
             tabs[INDEX_CONTACTS].setOnLongClickListener(this::openContactsSelector);
             tabs[INDEX_CALLS].setOnLongClickListener(this::openCallsSelector);
         }
-        tabs[INDEX_PROFILE].setOnLongClickListener(this::openAccountSelector);
+        tabs[INDEX_PROFILE].setOnLongClickListener(view ->
+                tabsView.deferLongClickForGlassDrag(view, () -> openAccountSelector(view))
+                        || openAccountSelector(view));
 
         final int[] tabOrder = youPagerOrder
                 ? new int[]{INDEX_CONTACTS, INDEX_CHATS, INDEX_SETTINGS, INDEX_CALLS, INDEX_PROFILE}
