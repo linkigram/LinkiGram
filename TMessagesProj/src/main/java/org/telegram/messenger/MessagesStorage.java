@@ -8048,59 +8048,52 @@ public class MessagesStorage extends BaseController {
         return new Pair<>(0, 0);
     }
 
-    public ArrayList<Long> getDialogIdsToUpdate(long dialogId, ArrayList<Integer> messages) {
-        SQLiteCursor cursor = null;
-        try {
-            String ids = TextUtils.join(",", messages);
-            HashSet<Long> dialogsToUpdate = new HashSet<>();
-            if (dialogId != 0) {
-                cursor = database.queryFinalized(String.format(Locale.US, "SELECT uid, mid FROM messages_v2 WHERE mid IN(%s) AND uid = %d", ids, dialogId));
-            } else {
-                cursor = database.queryFinalized(String.format(Locale.US, "SELECT uid, mid FROM messages_v2 WHERE mid IN(%s) AND is_channel = 0", ids));
-            }
-            while (cursor.next()) {
-                long did = cursor.longValue(0);
-                dialogsToUpdate.add(did);
-            }
-            cursor.dispose();
-            return new ArrayList<>(dialogsToUpdate);
-        } catch (Exception e) {
-            FileLog.e(e);
-        } finally {
-            if (cursor != null) {
-                cursor.dispose();
-            }
-        }
-        return null;
-    }
-
+    // Read the deletion snapshot on the storage queue before Telegram removes it.
     public ArrayList<TLRPC.Message> getMessagesStorageMessages(long dialogId, ArrayList<Integer> messageIds) {
-        ArrayList<TLRPC.Message> messages = null;
-        SQLiteCursor cursor = null;
-        try {
-            String ids = TextUtils.join(",", messageIds);
-            cursor = database.queryFinalized(String.format(Locale.US, "SELECT data FROM messages_v2 WHERE uid = %d AND mid IN (%s)", dialogId, ids));
-            while (cursor.next()) {
-                NativeByteBuffer data = cursor.byteBufferValue(0);
-                if (data != null) {
-                    TLRPC.Message message = TLRPC.Message.TLdeserialize(data, data.readInt32(false), false);
-                    if (message != null) {
-                        message.readAttachPath(data, getUserConfig().clientUserId);
-                        if (messages == null) {
-                            messages = new ArrayList<>();
-                        }
-                        messages.add(message);
+        ArrayList<TLRPC.Message> messages = new ArrayList<>();
+        if (messageIds.isEmpty()) {
+            return messages;
+        }
+        String ids = TextUtils.join(",", messageIds);
+        String filter = "mid IN (" + ids + ")" + (dialogId == 0 ? " AND is_channel = 0" : " AND uid = " + dialogId);
+        LongSparseArray<HashSet<Integer>> seen = new LongSparseArray<>();
+        for (String table : new String[]{"messages_v2", "messages_topics"}) {
+            SQLiteCursor cursor = null;
+            try {
+                cursor = database.queryFinalized("SELECT uid, mid, data FROM " + table + " WHERE " + filter);
+                while (cursor.next()) {
+                    long uid = cursor.longValue(0);
+                    int mid = cursor.intValue(1);
+                    HashSet<Integer> dialogMessages = seen.get(uid);
+                    if (dialogMessages != null && dialogMessages.contains(mid)) {
+                        continue;
                     }
-                    data.reuse();
+                    NativeByteBuffer data = cursor.byteBufferValue(2);
+                    if (data == null) {
+                        continue;
+                    }
+                    try {
+                        TLRPC.Message message = TLRPC.Message.TLdeserialize(data, data.readInt32(false), false);
+                        if (message != null) {
+                            message.readAttachPath(data, getUserConfig().clientUserId);
+                            message.dialog_id = uid;
+                            messages.add(message);
+                            if (dialogMessages == null) {
+                                dialogMessages = new HashSet<>();
+                                seen.put(uid, dialogMessages);
+                            }
+                            dialogMessages.add(mid);
+                        }
+                    } finally {
+                        data.reuse();
+                    }
                 }
-            }
-            cursor.dispose();
-            cursor = null;
-        } catch (Exception e) {
-            FileLog.e(e);
-        } finally {
-            if (cursor != null) {
-                cursor.dispose();
+            } catch (Exception e) {
+                FileLog.e(e);
+            } finally {
+                if (cursor != null) {
+                    cursor.dispose();
+                }
             }
         }
         return messages;

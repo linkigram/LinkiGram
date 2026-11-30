@@ -287,27 +287,20 @@ public class AyuGhostUtils {
     }
 
     private static RequestDelegate handleOfflineAfterSend(int account, TLObject object, RequestDelegate onCompleteOrig) {
-        if ((NimarkoConfig.ghostOnline || NimarkoConfig.ghostOfflineAfterSend) && isMessageSendRequest(object)) {
-            TLRPC.InputPeer peer = extractPeerFromSendObject(object);
-            if (!NimarkoConfig.ghostOnline && peer != null && AyuGhostPreferences.isTypingExcluded(account, getDialogId(peer))) {
-                return onCompleteOrig;
-            }
-            FileLog.d("GhostMode: Wrapping callback for offline-after-send.");
-
-            return (response, error) -> {
-                if (onCompleteOrig != null) {
-                    Utilities.stageQueue.postRunnable(() -> onCompleteOrig.run(response, error));
-                }
-
-                FileLog.d("GhostMode: Scheduling delayed offline status update.");
-                Utilities.globalQueue.postRunnable(() -> {
-                    if (NimarkoConfig.ghostOnline || NimarkoConfig.ghostOfflineAfterSend) {
-                        performStatusRequest(account, true);
-                    }
-                }, OFFLINE_DELAY_MS);
-            };
+        if ((!NimarkoConfig.ghostOnline && !NimarkoConfig.ghostOfflineAfterSend) || !isMessageSendRequest(object)) {
+            return onCompleteOrig;
         }
-        return onCompleteOrig;
+        final long ownerId = UserConfig.getInstance(account).getClientUserId();
+        return (response, error) -> {
+            if (error == null && response != null && ownerId != 0
+                    && UserConfig.getInstance(account).getClientUserId() == ownerId
+                    && (NimarkoConfig.ghostOnline || NimarkoConfig.ghostOfflineAfterSend)) {
+                performStatusRequest(account, true);
+            }
+            if (onCompleteOrig != null) {
+                onCompleteOrig.run(response, error);
+            }
+        };
     }
 
     private static Long extractDialogId(TLObject object) {

@@ -403,6 +403,9 @@ public class MessagesController extends BaseController implements NotificationCe
     private long lastStatusUpdateTime;
     private int statusRequest;
     private int statusSettingState;
+    private boolean ghostOnlineStatus;
+    private long retryOnlineStatusAfter;
+    private int statusRequestGeneration;
     private boolean offlineSent;
     private String uploadingAvatar;
     private final LongSparseArray<ArrayList<MessageObject>> welcomeMessages = new LongSparseArray<>();
@@ -6646,6 +6649,8 @@ public class MessagesController extends BaseController implements NotificationCe
         updatingState = false;
         resetingDialogs = false;
         lastStatusUpdateTime = 0;
+        retryOnlineStatusAfter = 0;
+        statusRequestGeneration++;
         offlineSent = false;
         registeringForPush = false;
         getDifferenceFirstSync = true;
@@ -10649,45 +10654,56 @@ public class MessagesController extends BaseController implements NotificationCe
         checkReadTasks();
 
         if (getUserConfig().isClientActivated()) {
+            boolean hideOnline = app.nimarkogram.messenger.NimarkoConfig.ghostOnline;
+            if (hideOnline != ghostOnlineStatus) {
+                ghostOnlineStatus = hideOnline;
+                lastStatusUpdateTime = 0;
+                retryOnlineStatusAfter = 0;
+            }
+            boolean onlineUpdateDue = lastStatusUpdateTime == 0
+                    || currentTime - lastStatusUpdateTime >= 55000 || offlineSent || statusSettingState == 2;
             if (!ignoreSetOnline && getConnectionsManager().getPauseTime() == 0 && ApplicationLoader.isScreenOn && !ApplicationLoader.mainInterfacePausedStageQueue) {
-                if (ApplicationLoader.mainInterfacePausedStageQueueTime != 0 && Math.abs(ApplicationLoader.mainInterfacePausedStageQueueTime - System.currentTimeMillis()) > 1000) {
-                    if (statusSettingState != 1 && (lastStatusUpdateTime == 0 || Math.abs(System.currentTimeMillis() - lastStatusUpdateTime) >= 55000 || offlineSent)) {
-                        statusSettingState = 1;
+                if (!hideOnline && currentTime >= retryOnlineStatusAfter
+                        && ApplicationLoader.mainInterfacePausedStageQueueTime != 0
+                        && currentTime - ApplicationLoader.mainInterfacePausedStageQueueTime > 1000
+                        && statusSettingState != 1 && onlineUpdateDue) {
+                    statusSettingState = 1;
 
-                        if (statusRequest != 0) {
-                            getConnectionsManager().cancelRequest(statusRequest, true);
-                        }
-
-                        TL_account.updateStatus req = new TL_account.updateStatus();
-                        req.offline = false;
-                        statusRequest = getConnectionsManager().sendRequest(req, (response, error) -> {
-                            if (error == null) {
-                                lastStatusUpdateTime = System.currentTimeMillis();
-                                offlineSent = false;
-                                statusSettingState = 0;
-                            } else {
-                                if (lastStatusUpdateTime != 0) {
-                                    lastStatusUpdateTime += 5000;
-                                }
-                            }
-                            statusRequest = 0;
-                        });
+                    if (statusRequest != 0) {
+                        getConnectionsManager().cancelRequest(statusRequest, true);
                     }
+
+                    TL_account.updateStatus req = new TL_account.updateStatus();
+                    req.offline = false;
+                    int generation = ++statusRequestGeneration;
+                    statusRequest = getConnectionsManager().sendRequest(req, (response, error) -> {
+                        if (generation != statusRequestGeneration) {
+                            return;
+                        }
+                        if (error == null) {
+                            offlineSent = req.offline;
+                            lastStatusUpdateTime = offlineSent ? 0 : System.currentTimeMillis();
+                        } else {
+                            retryOnlineStatusAfter = System.currentTimeMillis() + 5000;
+                        }
+                        statusSettingState = 0;
+                        statusRequest = 0;
+                    });
                 }
-            } else if (statusSettingState != 2 && !offlineSent && Math.abs(System.currentTimeMillis() - getConnectionsManager().getPauseTime()) >= 2000) {
+            } else if (statusSettingState != 2 && !offlineSent && Math.abs(currentTime - getConnectionsManager().getPauseTime()) >= 2000) {
                 statusSettingState = 2;
                 if (statusRequest != 0) {
                     getConnectionsManager().cancelRequest(statusRequest, true);
                 }
                 TL_account.updateStatus req = new TL_account.updateStatus();
                 req.offline = true;
+                int generation = ++statusRequestGeneration;
                 statusRequest = getConnectionsManager().sendRequest(req, (response, error) -> {
+                    if (generation != statusRequestGeneration) {
+                        return;
+                    }
                     if (error == null) {
                         offlineSent = true;
-                    } else {
-                        if (lastStatusUpdateTime != 0) {
-                            lastStatusUpdateTime += 5000;
-                        }
                     }
                     statusRequest = 0;
                 });
@@ -21267,58 +21283,33 @@ public class MessagesController extends BaseController implements NotificationCe
             }
         });
 
-        // --- AyuGram request hook (save deleted messages; exteraless port) ---
         if (app.nimarkogram.messenger.NimarkoConfig.saveDeletedMessages && deletedMessages != null) {
-            final com.radolyn.ayugram.messages.AyuMessagesController ayuMessagesController = com.radolyn.ayugram.messages.AyuMessagesController.getInstance();
-            final LongSparseArray<ArrayList<Integer>> deletedMessagesForAyu = deletedMessages.clone();
-            final int accountForAyu = currentAccount;
-            android.util.Log.i("AyuDebug", "save hook: enter, dialogs=" + deletedMessagesForAyu.size());
+            final LongSparseArray<ArrayList<Integer>> deletions = deletedMessages;
+            final int deletionTime = getConnectionsManager().getCurrentTime();
             getMessagesStorage().getStorageQueue().postRunnable(() -> {
-                LongSparseArray<ArrayList<Integer>> notificationsToSend = new LongSparseArray<>();
-                for (int a = 0, size = deletedMessagesForAyu.size(); a < size; a++) {
-                    long possibleDialogId = deletedMessagesForAyu.keyAt(a);
-                    ArrayList<Integer> messageIds = deletedMessagesForAyu.valueAt(a);
-                    ArrayList<Long> dialogIds = new ArrayList<>();
-                    if (possibleDialogId == 0) {
-                        // Telegram sometimes won't give us dialog id directly...
-                        ArrayList<Long> possibleIds = getMessagesStorage().getDialogIdsToUpdate(possibleDialogId, messageIds);
-                        if (possibleIds != null && !possibleIds.isEmpty()) {
-                            dialogIds = possibleIds;
-                        }
+                var archive = com.radolyn.ayugram.messages.AyuMessagesController.getInstance();
+                HashSet<Long> affectedDialogs = new HashSet<>();
+                for (int i = 0; i < deletions.size(); i++) {
+                    ArrayList<Integer> ids = deletions.valueAt(i);
+                    if (ids == null) {
+                        continue;
                     }
-                    if (dialogIds.isEmpty()) {
-                        dialogIds.add(possibleDialogId);
-                    }
-                    android.util.Log.i("AyuDebug", "save hook: key=" + possibleDialogId + " -> resolved=" + dialogIds + " ids=" + messageIds);
-                    for (long dialogId : dialogIds) {
-                        ArrayList<TLRPC.Message> messagesToSave = getMessagesStorage().getMessagesStorageMessages(dialogId, messageIds);
-                        android.util.Log.i("AyuDebug", "save hook: dialog=" + dialogId + " storageMsgs=" + (messagesToSave == null ? "null" : messagesToSave.size()));
-                        if (messagesToSave != null && !messagesToSave.isEmpty()) {
-                            for (TLRPC.Message msg : messagesToSave) {
-                                long topicId = MessageObject.getTopicId(accountForAyu, msg, isForum(dialogId));
-                                com.radolyn.ayugram.messages.AyuSavePreferences prefs = new com.radolyn.ayugram.messages.AyuSavePreferences(msg, accountForAyu, dialogId, topicId, msg.id, (int) (getConnectionsManager().getCurrentTime()));
-                                // Commit the archive before the queued Telegram DB deletion.
-                                ayuMessagesController.onMessageDeleted(prefs, false);
-                            }
-                        }
-                        notificationsToSend.put(dialogId, messageIds);
-                        AndroidUtilities.runOnUIThread(() ->
-                                com.radolyn.ayugram.messages.AyuDeletedDialogs.onDialogEmptied(accountForAyu, dialogId));
+                    for (TLRPC.Message message : getMessagesStorage().getMessagesStorageMessages(deletions.keyAt(i), ids)) {
+                        long dialogId = message.dialog_id;
+                        long topicId = MessageObject.getTopicId(currentAccount, message, isForum(dialogId));
+                        var snapshot = new com.radolyn.ayugram.messages.AyuSavePreferences(
+                                message, currentAccount, dialogId, topicId, message.id, deletionTime);
+                        archive.onMessageDeleted(snapshot, false);
+                        affectedDialogs.add(dialogId);
                     }
                 }
-                if (!notificationsToSend.isEmpty()) {
-                    final LongSparseArray<ArrayList<Integer>> notificationsToSendFinal = notificationsToSend;
-                    AndroidUtilities.runOnUIThread(() -> {
-                        for (int i = 0, n = notificationsToSendFinal.size(); i < n; i++) {
-                            long dialogId = notificationsToSendFinal.keyAt(i);
-                            ArrayList<Integer> messageIds = notificationsToSendFinal.valueAt(i);
-                            getNotificationCenter().postNotificationName(com.radolyn.ayugram.AyuConstants.MESSAGES_DELETED_NOTIFICATION, dialogId, messageIds);
-                        }
-                    });
-                }
+                AndroidUtilities.runOnUIThread(() -> {
+                    for (long dialogId : affectedDialogs) {
+                        com.radolyn.ayugram.messages.AyuDeletedDialogs.onDialogEmptied(currentAccount, dialogId);
+                    }
+                });
             });
         }
-        // --- AyuGram request hook ---
 
         LongSparseIntArray markAsReadMessagesInboxFinal = markAsReadMessagesInbox;
         LongSparseIntArray markAsReadMessagesOutboxFinal = markAsReadMessagesOutbox;
