@@ -4708,7 +4708,7 @@ public class ChatActivityEnterView extends FrameLayout implements
             messageTextTranslationX = offset;
             updateMessageTextParams();
         }
-        attachButton.setTranslationX(attachLayoutPaddingTranslationX + attachLayoutTranslationX + offset);
+        attachButton.setTranslationX(youLeadingAttachment ? 0 : attachLayoutPaddingTranslationX + attachLayoutTranslationX + offset);
         audioVideoSendButton.setTranslationX(offset);
         if (botButton != null) {
             botButton.setTranslationX(offset);
@@ -14931,6 +14931,8 @@ public class ChatActivityEnterView extends FrameLayout implements
         return recordCircle;
     }
 
+    private boolean youLeadingAttachment;
+
     int botCommandLastPosition = -1;
     int botCommandLastTop;
 
@@ -14974,23 +14976,34 @@ public class ChatActivityEnterView extends FrameLayout implements
                 ((MarginLayoutParams) richDraftPreview.getLayoutParams()).leftMargin = dp(50);
             }
         }
-        if (isChat && attachButton != null && app.nimarkogram.messenger.appearance.LinkiGramYouTheme.isEnabled()
+        final boolean leadingAttachment = isChat && attachButton != null
+                && app.nimarkogram.messenger.appearance.LinkiGramYouTheme.isEnabled()
+                && MeasureSpec.getSize(widthMeasureSpec) >= dp(340)
                 && (botCommandsMenuButton == null || botCommandsMenuButton.getTag() == null)
-                && (senderSelectView == null || senderSelectView.getVisibility() != View.VISIBLE)) {
+                && (senderSelectView == null || senderSelectView.getVisibility() != View.VISIBLE);
+        if (attachButton != null) {
             FrameLayout.LayoutParams attachParams = (FrameLayout.LayoutParams) attachButton.getLayoutParams();
-            attachParams.gravity = Gravity.BOTTOM | Gravity.LEFT;
-            attachParams.leftMargin = dp(3);
-            FrameLayout.LayoutParams emojiParams = (FrameLayout.LayoutParams) emojiButton.getLayoutParams();
-            emojiParams.gravity = Gravity.BOTTOM | Gravity.RIGHT;
-            emojiParams.leftMargin = 0;
-            emojiParams.rightMargin = 0;
-        } else if (attachButton != null) {
-            FrameLayout.LayoutParams attachParams = (FrameLayout.LayoutParams) attachButton.getLayoutParams();
-            attachParams.gravity = Gravity.BOTTOM | Gravity.RIGHT;
-            attachParams.leftMargin = 0;
-            FrameLayout.LayoutParams emojiParams = (FrameLayout.LayoutParams) emojiButton.getLayoutParams();
-            emojiParams.gravity = Gravity.BOTTOM | Gravity.LEFT;
-            emojiParams.rightMargin = 0;
+            attachParams.gravity = Gravity.BOTTOM | (leadingAttachment ? Gravity.LEFT : Gravity.RIGHT);
+            attachParams.leftMargin = leadingAttachment ? dp(3) : 0;
+        }
+        if (leadingAttachment && attachButton.getVisibility() == VISIBLE) {
+            // The emoji and rich-draft controls share one slot. Keep that slot
+            // clear of both the leading attachment and the trailing actions.
+            final int slot = dp(DEFAULT_HEIGHT);
+            ((MarginLayoutParams) emojiButton.getLayoutParams()).leftMargin += slot;
+            if (deleteRichDraftButton != null) {
+                ((MarginLayoutParams) deleteRichDraftButton.getLayoutParams()).leftMargin += slot;
+            }
+            if (messageEditText != null) {
+                ((MarginLayoutParams) messageEditText.getLayoutParams()).leftMargin += slot;
+            }
+            if (richDraftPreview != null) {
+                ((MarginLayoutParams) richDraftPreview.getLayoutParams()).leftMargin += slot;
+            }
+        }
+        if (youLeadingAttachment != leadingAttachment) {
+            youLeadingAttachment = leadingAttachment;
+            updateAttachButtonTranslationX();
         }
         updateBotCommandsMenuContainerTopPadding();
         super.onMeasure(widthMeasureSpec, heightMeasureSpec);
@@ -15240,7 +15253,7 @@ public class ChatActivityEnterView extends FrameLayout implements
 
     private void updateAttachButtonTranslationX() {
         if (attachButton == null) return;
-        attachButton.setTranslationX(attachLayoutPaddingTranslationX + attachLayoutTranslationX + (sendButton != null ? (
+        attachButton.setTranslationX(youLeadingAttachment ? 0 : attachLayoutPaddingTranslationX + attachLayoutTranslationX + (sendButton != null ? (
             -Math.max(0, sendButton.width() - dp(DEFAULT_HEIGHT + 12)) * sendButton.getAlpha()
         ) : 0));
     }

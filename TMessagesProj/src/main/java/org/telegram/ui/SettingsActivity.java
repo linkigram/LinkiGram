@@ -803,7 +803,7 @@ public class SettingsActivity extends BaseFragment implements NotificationCenter
         // LinkiGram settings hub. Sits above the standard Telegram entries, as it did
         // before the 12.10.2 update, so the fork features stay one tap away after login.
         // The login screen has its own button for the pre-authorization case.
-        items.add(SettingCell.Factory.of(900, IconBackgroundColors.PURPLE.top, IconBackgroundColors.PURPLE.bottom, R.drawable.msg_settings_solar, getString(R.string.NimarkoGramSettings), getString(R.string.NimarkoGramSettingsInfo)));
+        items.add(SettingCell.Factory.of(900, IconBackgroundColors.PURPLE.top, IconBackgroundColors.PURPLE.bottom, R.drawable.linkigram_settings_plane, getString(R.string.NimarkoGramSettings), getString(R.string.NimarkoGramSettingsInfo)));
         items.add(UItem.asShadow(null));
         final boolean walletAbove = getConnectionsManager().getCurrentTime() - 1791538462 < 4 * 7 * 24 * 60 * 60;
         if (walletAbove && getMessagesController().config.walletAvailable.get()) {

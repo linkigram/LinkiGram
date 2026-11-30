@@ -4040,6 +4040,7 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
         fragmentView = contentView;
 
         final PointF tmpPoint = new PointF();
+        final RectF topicsBackdrop = new RectF();
         iBlur3Capture = (canvas, position) -> {
             final int searchViewAlpha = searchViewPager != null ? (int) (searchViewPager.getAlpha() * 255) : 0;
 
@@ -4059,6 +4060,19 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
                     } else {
                         Blur3Utils.captureRelativeParent(viewPage.listView, canvas, position, viewPage.listView, contentView, 255 - searchViewAlpha);
                     }
+                }
+            }
+            if (rightSlidingDialogContainer != null && rightSlidingDialogContainer.getFragment() instanceof TopicsFragment) {
+                final TopicsFragment topics = (TopicsFragment) rightSlidingDialogContainer.getFragment();
+                final View topicsView = topics.getFragmentView();
+                if (topicsView != null && topicsView.isShown()
+                        && ViewPositionWatcher.computeRectInParent(topicsView, contentView, topicsBackdrop)
+                        && topicsBackdrop.intersect(position)) {
+                    final int save = canvas.save();
+                    canvas.clipRect(topicsBackdrop);
+                    canvas.drawColor(getThemedColor(Theme.key_windowBackgroundWhite));
+                    topics.captureInDialogs(canvas, topicsBackdrop);
+                    canvas.restoreToCount(save);
                 }
             }
             if (searchViewPager != null && searchViewPager.getVisibility() == View.VISIBLE && searchViewPager.getAlpha() > 0f) {

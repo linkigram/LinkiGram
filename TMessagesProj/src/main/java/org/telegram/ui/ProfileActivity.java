@@ -1417,7 +1417,7 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
                     app.nimarkogram.messenger.banners.NimarkoBannerRenderer.getInstance()
                             .drawImageBanner(canvas, getMeasuredWidth(), y1, extraHeight, getDialogId());
                 }
-                if (hasEmoji && !capturing) {
+                if (hasEmoji && (!capturing || app.nimarkogram.messenger.appearance.ClientTheme.glassRefractionEnabled())) {
                     final float loadedScale = emojiLoadedT.set(isEmojiLoaded());
                     boolean shoudIgnore = openAnimationInProgress && playProfileAnimation == 2;
                     if (!shoudIgnore && loadedScale > 0 && avatarContainer != null) {
@@ -1462,7 +1462,7 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
         private final Paint gapPaint = new Paint();
         private final RectF previousMenuRect = new RectF();
 
-        /** Drawn into the glass capture: without the pattern of the gift, it barely shows through the blur. */
+        /** Records the profile background without scheduling another capture. */
         private boolean capturing;
 
         private void drawForCapture(Canvas canvas) {

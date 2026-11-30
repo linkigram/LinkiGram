@@ -97,7 +97,7 @@ public class MainPreferencesActivity extends BasePreferencesActivity {
     private EditText searchField;
     private LinearLayout cardsContainer;
     private String searchQuery = "";
-    private boolean fillingItems;
+    private View hubView;
 
     /** One hub entry: a grid card, or a full-width row when {@code subtitle} is 0. */
     private static final class CardDef {
@@ -127,11 +127,19 @@ public class MainPreferencesActivity extends BasePreferencesActivity {
     }
 
     @Override
+    public View createView(Context context) {
+        hubView = null;
+        final View content = super.createView(context);
+        listView.setOverScrollMode(View.OVER_SCROLL_NEVER);
+        return content;
+    }
+
+    @Override
     public void fillItems(ArrayList<UItem> arrayList, UniversalAdapter universalAdapter) {
-        fillingItems = true;
-        // The hub paints its own tiles; a white section behind the whole view hides them.
-        arrayList.add(UItem.asFullyCustom(createHub(getContext())).setTransparent(true));
-        fillingItems = false;
+        if (hubView == null) {
+            hubView = createHub(getContext());
+        }
+        arrayList.add(UItem.asFullyCustom(hubView).setTransparent(true));
     }
 
     private static String normalize(String value) {
@@ -381,7 +389,6 @@ public class MainPreferencesActivity extends BasePreferencesActivity {
             @Override public void beforeTextChanged(CharSequence s, int start, int count, int after) { }
             @Override public void onTextChanged(CharSequence s, int start, int before, int count) { }
             @Override public void afterTextChanged(Editable s) {
-                if (fillingItems) return;
                 searchQuery = s == null ? "" : s.toString();
                 rebuildCards(getContext());
             }
