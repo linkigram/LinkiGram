@@ -369,7 +369,6 @@ final class LinkiSettingsEnglishCatalog {
         labels.put(R.string.NM_SendOriginalPhoto, "Send photos without compression");
         labels.put(R.string.NM_SettingsSectionConnection, "Connection");
         labels.put(R.string.NM_SnowEverywhere, "Snow everywhere");
-        labels.put(R.string.NM_SoundBlowPlayer, "SoundBlow player");
         labels.put(R.string.NM_Stickers_Header, "Stickers");
         labels.put(R.string.NM_Style_ChatHeader, "Chat header");
         labels.put(R.string.NM_Style_IOS, "iOS Design");

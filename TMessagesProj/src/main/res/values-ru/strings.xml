@@ -1252,7 +1252,6 @@
     <string name="NM_CAM_RoundCamera">Камера для кружков</string>
     <string name="NM_CAM_FrontCamera">Передняя камера</string>
     <string name="NM_CAM_RearCamera">Задняя камера</string>
-    <string name="NM_CAM_LensSwitch">Модуль камеры</string>
     <string name="NM_CAM_VideoFps">Частота кадров видео</string>
     <string name="NM_CAM_VideoFps_Auto">Авто (30 к/с)</string>
     <string name="NM_CAM_VideoFps_High">60 к/с (если поддерживается)</string>
@@ -1833,8 +1832,6 @@
     <string name="SessionTransferAlreadyAdded">Этот аккаунт или авторизация уже добавлены.</string>
     <string name="SessionTransferExportError">Не удалось экспортировать сессию. Проверьте место сохранения и свободную память. По выбранному пути мог остаться неполный файл.</string>
     <string name="SessionTransferExported">Сессия экспортирована</string>
-    <string name="NM_SoundBlowPlayer">Плеер SoundBlow</string>
-    <string name="NM_SoundBlowPlayer_Desc">Воспроизводить скачанные треки через SoundBlow, пока открыт его плеер.</string>
     <string name="NM_HUB_Card_AI">Провайдеры, модели и автоответы</string>
     <string name="NM_HUB_Card_Background">Фон приложения и Linki Glass</string>
     <string name="NM_HUB_Card_Folders">Вкладки папок и оформление</string>
