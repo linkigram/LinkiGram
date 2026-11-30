@@ -11699,8 +11699,6 @@
 <string name="NM_SwitchStyle">Switch style</string>
     <string name="NM_Style_Material">Material Design</string>
     <string name="NM_Style_IOS">iOS Design</string>
-    <string name="NM_Style_ProfileV2">Profile v2</string>
-    <string name="NM_Style_ProfileV2_Desc">Round action buttons and floating pinned gifts in profiles.</string>
     <string name="NM_Style_Loaders">MD3 loading indicators</string>
     <string name="NM_Style_Sliders">MD3 sliders</string>
     <string name="NM_Style_Switches">MD3 switches</string>

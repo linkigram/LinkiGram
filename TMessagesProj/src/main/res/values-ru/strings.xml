@@ -844,8 +844,6 @@
 <string name="NM_SwitchStyle">Стиль переключателей</string>
     <string name="NM_Style_Material">Material Design</string>
     <string name="NM_Style_IOS">iOS Design</string>
-    <string name="NM_Style_ProfileV2">Профиль v2</string>
-    <string name="NM_Style_ProfileV2_Desc">Круглые кнопки действий и плавающие закреплённые подарки в профиле.</string>
     <string name="NM_Style_Loaders">Загрузчики MD3</string>
     <string name="NM_Style_Sliders">Слайдеры MD3</string>
     <string name="NM_Style_Switches">Переключатели MD3</string>

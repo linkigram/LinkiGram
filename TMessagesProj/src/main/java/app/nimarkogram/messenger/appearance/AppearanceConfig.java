@@ -13,8 +13,6 @@ import app.nimarkogram.messenger.NimarkoConfig;
  */
 public final class AppearanceConfig {
 
-    public static final String PROFILE_V2 = "profileV2";
-
     private AppearanceConfig() {
     }
 

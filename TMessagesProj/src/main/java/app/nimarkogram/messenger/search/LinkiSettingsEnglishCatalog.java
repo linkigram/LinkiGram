@@ -376,7 +376,6 @@ final class LinkiSettingsEnglishCatalog {
         labels.put(R.string.NM_Style_Loaders, "MD3 loading indicators");
         labels.put(R.string.NM_Style_Material, "Material Design");
         labels.put(R.string.NM_Style_Navigation, "Navigation bar");
-        labels.put(R.string.NM_Style_ProfileV2, "Profile v2");
         labels.put(R.string.NM_Style_Sliders, "MD3 sliders");
         labels.put(R.string.NM_Style_Switches, "MD3 switches");
         labels.put(R.string.NM_SwitchStyle, "Switch style");

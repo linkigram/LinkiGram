@@ -3869,9 +3869,7 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
                 return true;
             });
 
-            actionsView = new ProfileActionsView(context, dp(74),
-                    app.nimarkogram.messenger.appearance.AppearanceConfig.enabled(
-                            app.nimarkogram.messenger.appearance.AppearanceConfig.PROFILE_V2));
+            actionsView = new ProfileActionsView(context, dp(74));
             setActionsMode();
             updateNotifications(false);
 
