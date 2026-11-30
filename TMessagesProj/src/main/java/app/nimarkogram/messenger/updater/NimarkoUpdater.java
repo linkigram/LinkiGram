@@ -1447,8 +1447,14 @@ public class NimarkoUpdater {
     private static int compareVersions(String a, String b) {
         String[] left = a.replaceFirst("^v", "").split("-", 2);
         String[] right = b.replaceFirst("^v", "").split("-", 2);
-        String[] pa = left[0].split("\\.");
-        String[] pb = right[0].split("\\.");
+        // A letter appended to the release number is a revision (2.10.3a).
+        final java.util.regex.Pattern revision = java.util.regex.Pattern.compile("(?<=[0-9])[a-zA-Z]+$");
+        final java.util.regex.Matcher leftRevision = revision.matcher(left[0]);
+        final java.util.regex.Matcher rightRevision = revision.matcher(right[0]);
+        final String leftSuffix = leftRevision.find() ? leftRevision.group() : "";
+        final String rightSuffix = rightRevision.find() ? rightRevision.group() : "";
+        String[] pa = left[0].substring(0, left[0].length() - leftSuffix.length()).split("\\.");
+        String[] pb = right[0].substring(0, right[0].length() - rightSuffix.length()).split("\\.");
         for (int i = 0; i < Math.max(pa.length, pb.length); i++) {
             String na = i < pa.length ? pa[i] : "0";
             String nb = i < pb.length ? pb[i] : "0";
@@ -1456,6 +1462,8 @@ public class NimarkoUpdater {
             int order = new java.math.BigInteger(na).compareTo(new java.math.BigInteger(nb));
             if (order != 0) return order;
         }
+        final int revisionOrder = leftSuffix.compareToIgnoreCase(rightSuffix);
+        if (revisionOrder != 0) return revisionOrder;
         if (left.length != right.length) return left.length == 1 ? 1 : -1;
         if (left.length == 1) return 0;
         String la = left[1].toLowerCase(Locale.ROOT), lb = right[1].toLowerCase(Locale.ROOT);
