@@ -108,6 +108,29 @@ test('rejecting a replacement keeps the last approved banner and private bytes a
   await assert.rejects(fs.stat(path.join(f.dir, 'pending', id)), {code: 'ENOENT'});
 });
 
+test('approval is reported after publication even if preview cleanup fails', async t => {
+  const f = await fixture(t);
+  const token = await f.auth(200);
+  const submission = await f.submit(token, 200, await image());
+  const id = submission.body.submission_id;
+  await f.card(id);
+
+  const unlink = fs.unlink;
+  const preview = path.join(f.dir, 'previews', id + '.jpg');
+  t.mock.method(fs, 'unlink', async filename => {
+    if (filename === preview) throw Object.assign(new Error('Preview cleanup failed'), {code: 'EIO'});
+    return unlink(filename);
+  });
+  const errors = t.mock.method(console, 'error', () => {});
+
+  await f.decide(id, 'approve');
+  assert.equal((await f.call('/get/200')).body.version, id);
+  assert.equal(errors.mock.callCount(), 1);
+  const notices = f.calls.filter(call => call.method === 'sendMessage').map(call => call.payload.text);
+  assert.ok(notices.some(text => text.includes('Одобрено и опубликовано')));
+  assert.ok(!notices.some(text => text.includes('Не удалось обработать заявку')));
+});
+
 test('SVG, invalid bytes and files over 8 MB never enter moderation', async t => {
   const f = await fixture(t); const token = await f.auth(200);
   for (const data of [Buffer.from('<svg xmlns="http://www.w3.org/2000/svg" width="100" height="100"/>'), Buffer.from('not an image')]) {
