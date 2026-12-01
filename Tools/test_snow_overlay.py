@@ -31,8 +31,8 @@ appearance = read(APPEARANCE)
 launch = read(LAUNCH)
 
 check(
-    "config key exists with disabled default",
-    'getBoolean("drawSnowEverywhere", false)' in config,
+    "config key exists with enabled default",
+    'getBoolean("drawSnowEverywhere", true)' in config,
 )
 check(
     "config toggle persists the same key",
@@ -44,9 +44,13 @@ check(
     and "if (registered) {" in overlay,
 )
 check(
-    "overlay is skipped in power saver and without canvas support",
-    "LiteMode.isPowerSaverApplied()" in overlay
-    and "LiteMode.isEnabled(LiteMode.FLAG_CHAT_BACKGROUND)" in overlay,
+    "overlay follows its own setting only, without LiteMode gates",
+    "if (!NimarkoConfig.drawSnowEverywhere) {" in overlay
+    and "LiteMode" not in overlay,
+)
+check(
+    "drawing stops while the view is not shown",
+    re.search(r"if \(!isShown\(\)\) \{\s*attached = false;", overlay) is not None,
 )
 check(
     "overlay is removed when the activity pauses",

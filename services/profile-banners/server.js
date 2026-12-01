@@ -26,10 +26,7 @@ async function main() {
     try {
       const offset = Number(service.store.get("SELECT value FROM state WHERE key='offset'")?.value || 0);
       const updates = await telegram.call('getUpdates', {offset, timeout: 30, allowed_updates: ['message', 'inline_query', 'callback_query']});
-      for (const update of updates) {
-        await service.handleUpdate(update);
-        service.store.run("INSERT INTO state(key,value) VALUES('offset',?) ON CONFLICT(key) DO UPDATE SET value=excluded.value", String(update.update_id + 1));
-      }
+      await service.handleUpdates(updates);
     } catch (error) { service.log(error); await new Promise(resolve => setTimeout(resolve, 3000)); }
   }
 }

@@ -50,7 +50,7 @@ async function fixture(t) {
     await service.handleUpdate({callback_query: {id: 'callback', from: {id: actor}, data: action + ':' + id,
       message: {message_id: row.admin_message, chat: {id: 100}}}});
   }
-  return {dir, service, call, auth, submit, card, decide, origin, calls};
+  return {dir, service, telegram, call, auth, submit, card, decide, origin, calls};
 }
 async function image(format = 'png') {
   return sharp({create: {width: 1300, height: 500, channels: 3, background: '#4581bc'}}).toFormat(format).toBuffer();
@@ -154,4 +154,25 @@ test('animated source is reduced to its first frame, not published as animation'
   assert.equal(metadata.pages || 1, 1);
   const color = await sharp(output).resize(1, 1).raw().toBuffer();
   assert.ok(color[0] > 200 && color[2] < 30, 'The published image must use the first (red) frame');
+});
+
+test('an update whose handler fails is confirmed instead of blocking later updates', async t => {
+  const f = await fixture(t);
+  const reg = await f.call('/auth/register?user_id=300', {method: 'POST'});
+  const offset = () => f.service.store.get("SELECT value FROM state WHERE key='offset'")?.value;
+  const originalError = console.error; const logged = [];
+  console.error = message => logged.push(message); t.after(() => { console.error = originalError; });
+  // Telegram rejects answers to inline queries that waited too long, e.g. while the service was restarting.
+  const telegramCall = f.telegram.call;
+  f.telegram.call = async (method, payload) => {
+    if (method === 'answerInlineQuery' && payload.inline_query_id === 'expired') throw new Error('Telegram answerInlineQuery failed: 400');
+    return telegramCall(method, payload);
+  };
+  await f.service.handleUpdates([
+    {update_id: 41, inline_query: {id: 'expired', from: {id: 999}, query: 'not-a-code'}},
+    {update_id: 42, inline_query: {id: 'fresh', from: {id: 300}, query: reg.body.code}},
+  ]);
+  assert.equal(offset(), '43');
+  assert.equal(logged.length, 1); assert.match(logged[0], /answerInlineQuery failed/);
+  assert.ok((await f.call('/auth/poll?user_id=300&code=' + reg.body.code, {method: 'POST'})).body.token);
 });

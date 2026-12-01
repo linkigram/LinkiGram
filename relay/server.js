@@ -152,11 +152,12 @@ function encodeClose(code, reason) {
  * and its payload can arrive split across reads.
  */
 class FrameReader {
-  constructor(onMessage, onClose, onError) {
+  constructor(onMessage, onClose, onError, onPing) {
     this.buffer = Buffer.alloc(0);
     this.onMessage = onMessage;
     this.onClose = onClose;
     this.onError = onError;
+    this.onPing = onPing;
     this.fragments = [];
     this.fragmentOpcode = 0;
     this.closed = false;
@@ -239,7 +240,8 @@ class FrameReader {
         this.closed = true;
         this.onClose();
         break;
-      case 0x9: // ping -> pong
+      case 0x9: // ping -> pong, echoing the application data (RFC 6455, 5.5.3)
+        if (this.onPing) this.onPing(frame.payload);
         break;
       case 0xa: // pong
         break;
@@ -262,6 +264,7 @@ class Session {
     this.down = null;    // DC -> client
     this.tcp = null;
     this.headerReady = false;
+    this.established = false;
     this.closed = false;
     this.lastActivity = Date.now();
     this.idleTimer = null;
@@ -293,6 +296,11 @@ class Session {
   send(payload) {
     if (this.closed || this.socket.destroyed) return;
     this.socket.write(encodeFrame(payload));
+  }
+
+  pong(payload) {
+    if (this.closed || this.socket.destroyed) return;
+    this.socket.write(encodeFrame(payload, 0xa));
   }
 
   onMessage(opcode, payload) {
@@ -328,6 +336,8 @@ class Session {
     this.tcp.setNoDelay(true);
 
     this.tcp.on('connect', () => {
+      if (this.closed) return;
+      this.established = true;
       stats.established++;
       stats.live++;
       log('session', this.id, 'established to DC', this.dc, target);
@@ -356,7 +366,12 @@ class Session {
   close(code, reason) {
     if (this.closed) return;
     this.closed = true;
-    stats.live = Math.max(0, stats.live - 1);
+    // Only sessions that reached a DC were counted as live; a rejected or
+    // failed session must not take a live one off the gauge.
+    if (this.established) {
+      this.established = false;
+      stats.live = Math.max(0, stats.live - 1);
+    }
     if (this.idleTimer) clearTimeout(this.idleTimer);
     try { if (this.tcp) this.tcp.destroy(); } catch (err) { /* ignore */ }
     try {
@@ -411,7 +426,8 @@ function onUpgrade(req, socket, head) {
     (err) => {
       debug('session', id, 'protocol error:', err.message);
       session.close(1002, 'protocol error');
-    }
+    },
+    (payload) => session.pong(payload)
   );
 
   socket.on('data', (chunk) => reader.push(chunk));
@@ -465,11 +481,14 @@ function start() {
   for (const signal of ['SIGINT', 'SIGTERM']) {
     process.on(signal, () => {
       log('shutting down');
-      stats.established = stats.established; // keep the summary intact
       log('stats', statusJson());
       process.exit(0);
     });
   }
 }
 
-start();
+if (require.main === module) {
+  start();
+} else {
+  module.exports = { FrameReader, Session, encodeFrame, stats };
+}

@@ -64,7 +64,12 @@ class PluginSettingsMigrationTest(unittest.TestCase):
         self.temp = tempfile.TemporaryDirectory()
 
     def tearDown(self):
-        self.temp.cleanup()
+        # The settings writer runs on its own thread; stop it before the
+        # directory it writes into is removed.
+        try:
+            self.settings.shutdown(timeout=2.0)
+        finally:
+            self.temp.cleanup()
 
     def _plugin(self, plugin_id, key):
         with open(os.path.join(self.temp.name, plugin_id + '.py'), 'w', encoding='utf-8') as stream:

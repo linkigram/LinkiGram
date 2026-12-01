@@ -66,8 +66,10 @@ public class Main {
   typing.action=new TLRPC.TL_sendMessageCancelAction(); if(interceptRequest(2,typing,null).blockRequest()) throw new AssertionError("cancel blocked");
   typing.action=null; AyuGhostPreferences.exclude=true; if(interceptRequest(2,typing,null).blockRequest()) throw new AssertionError("exception blocked"); AyuGhostPreferences.exclude=false;
   TL_account.updateStatus status=new TL_account.updateStatus(); interceptRequest(2,status,null); if(!status.offline) throw new AssertionError("online leaked");
-  InterceptResult sent=interceptRequest(3,new TLRPC.TL_messages_forwardMessages(),(r,e)->calls[0]++); sent.effectiveOnComplete().run(null,null); Utilities.stageQueue.flush(); Utilities.globalQueue.flush(); if(offlineAccount!=3 || calls[0]!=2) throw new AssertionError("wrong account or callback");
-  offlineAccount=-1; sent=interceptRequest(4,new TLRPC.TL_messages_sendEncrypted(),null); sent.effectiveOnComplete().run(null,null); NimarkoConfig.ghostOnline=false; Utilities.globalQueue.flush(); if(offlineAccount!=-1) throw new AssertionError("offline after disabling");
+  TLObject ok=new TLRPC.TL_boolTrue();
+  InterceptResult sent=interceptRequest(3,new TLRPC.TL_messages_forwardMessages(),(r,e)->calls[0]++); sent.effectiveOnComplete().run(ok,null); Utilities.stageQueue.flush(); Utilities.globalQueue.flush(); if(offlineAccount!=3 || calls[0]!=2) throw new AssertionError("wrong account or callback");
+  offlineAccount=-1; sent=interceptRequest(5,new TLRPC.TL_messages_sendMessage(),(r,e)->calls[0]++); sent.effectiveOnComplete().run(null,new Error()); if(offlineAccount!=-1 || calls[0]!=3) throw new AssertionError("offline after a failed send, or callback lost");
+  sent=interceptRequest(4,new TLRPC.TL_messages_sendEncrypted(),null); NimarkoConfig.ghostOnline=false; sent.effectiveOnComplete().run(ok,null); Utilities.globalQueue.flush(); if(offlineAccount!=-1) throw new AssertionError("offline after disabling");
  }
 }'''
         with tempfile.TemporaryDirectory() as directory:

@@ -12,7 +12,6 @@ import android.view.ViewGroup;
 
 import org.telegram.messenger.AndroidUtilities;
 import org.telegram.messenger.ApplicationLoader;
-import org.telegram.messenger.LiteMode;
 import org.telegram.messenger.Utilities;
 import org.telegram.ui.ActionBar.Theme;
 
@@ -103,8 +102,6 @@ public final class SnowOverlay implements Application.ActivityLifecycleCallbacks
         final SnowView view = new SnowView(activity);
         content.addView(view, new ViewGroup.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
-        android.util.Log.d("LinkiGramSnow", "attached to " + activity.getClass().getSimpleName()
-                + " size=" + content.getWidth() + "x" + content.getHeight());
         if (!activities.contains(activity)) {
             activities.add(activity);
         }
