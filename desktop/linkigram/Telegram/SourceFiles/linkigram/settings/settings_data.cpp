@@ -17,7 +17,6 @@ const std::vector<ScreenData> &ScreensData() {
 			{ u"NimarkoGramSettings"_q, u"LinkiGram Settings"_q, EntryKind::Header },
 		} },
 		{ u"General"_q, {
-			{ u"AP_Header_General"_q, u"General"_q, EntryKind::Header },
 			{ u"OEAiTitle"_q, u"AI Assistant"_q, EntryKind::Button },
 			{ u"LinkiRelativeLastSeen"_q, u"Relative last seen"_q, EntryKind::Toggle },
 			{ u"LinkiHidePhone"_q, u"Hide my phone number locally"_q, EntryKind::Toggle },
@@ -60,7 +59,6 @@ const std::vector<ScreenData> &ScreensData() {
 			{ u"NM_Config_Import"_q, u"Import settings"_q, EntryKind::Button },
 		} },
 		{ u"Appearance"_q, {
-			{ u"AP_Header_Appearance"_q, u"Appearance"_q, EntryKind::Header },
 			{ u"NM_LinkiGramYou"_q, u"LinkiGram You"_q, EntryKind::Toggle },
 			{ u"NM_ColorOS17"_q, u"ColorOS 17"_q, EntryKind::Toggle },
 			{ u"LinkiYouCustomize"_q, u"LinkiGram You customization"_q, EntryKind::Button },
@@ -114,7 +112,6 @@ const std::vector<ScreenData> &ScreensData() {
 			{ u"OEAppearanceMd3MiniPlayer"_q, u"Mini player"_q, EntryKind::Toggle },
 		} },
 		{ u"Chats"_q, {
-			{ u"FilterChats"_q, u"Chats"_q, EntryKind::Header },
 			{ u"LX_Title"_q, u"Chat tools"_q, EntryKind::Button },
 			{ u"CP_Header_DialogList"_q, u"Dialog list"_q, EntryKind::Header },
 			{ u"CP_SortByUnread"_q, u"Sort by unread"_q, EntryKind::Toggle },
@@ -170,7 +167,6 @@ const std::vector<ScreenData> &ScreensData() {
 			{ u"CP_Message_Filtering"_q, u"Message filtering"_q, EntryKind::Button },
 		} },
 		{ u"Camera"_q, {
-			{ u"CP_Category_Camera"_q, u"Camera"_q, EntryKind::Header },
 			{ u"CP_CameraType"_q, u"Camera Type"_q, EntryKind::Header },
 			{ u"CP_CenterCameraControlButtons"_q, u"Center control buttons"_q, EntryKind::Toggle },
 			{ u"CP_DisableCam"_q, u"Camera button at bottom"_q, EntryKind::Toggle },
@@ -247,7 +243,6 @@ const std::vector<ScreenData> &ScreensData() {
 			{ u"NM_Ayu_DbClear"_q, u"Clear database"_q, EntryKind::Button },
 		} },
 		{ u"Messages"_q, {
-			{ u"MessagesSettings"_q, u"Messages"_q, EntryKind::Toggle },
 			{ u"AP_Header_Appearance"_q, u"Appearance"_q, EntryKind::Header },
 			{ u"CP_MessageMenu"_q, u"Message menu"_q, EntryKind::Button },
 			{ u"CP_Messages_Size"_q, u"Messages bubble size"_q, EntryKind::Button },
@@ -379,14 +374,12 @@ const std::vector<ScreenData> &ScreensData() {
 			{ u"NM_MI_Details"_q, u"Details"_q, EntryKind::Toggle },
 		} },
 		{ u"Side menu"_q, {
-			{ u"LF_Menu"_q, u"Side menu settings"_q, EntryKind::Button },
 			{ u"NM_Drawer_NavigationDrawer"_q, u"Side menu (drawer)"_q, EntryKind::Toggle },
 			{ u"LF_DrawerStyle"_q, u"Side menu appearance"_q, EntryKind::Button },
 			{ u"Reset"_q, u"Reset"_q, EntryKind::Button },
 			{ u"CP_Filters_Header"_q, u"Folders"_q, EntryKind::Header },
 		} },
 		{ u"Side menu appearance"_q, {
-			{ u"LF_DrawerStyle"_q, u"Side menu appearance"_q, EntryKind::Button },
 			{ u"LF_Compact"_q, u"Compact spacing"_q, EntryKind::Toggle },
 			{ u"LF_Labels"_q, u"Show labels and details"_q, EntryKind::Toggle },
 			{ u"LF_Accent"_q, u"Accent color"_q, EntryKind::Button },
