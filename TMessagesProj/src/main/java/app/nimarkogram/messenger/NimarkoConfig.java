@@ -195,13 +195,14 @@ public final class NimarkoConfig {
         getEditor().putBoolean("OEAppearanceMd3MiniPlayer", value).apply();
     }
 
-    // Online lyrics providers (LRCLIB/lrcmux) opt-in; the track name leaves the device.
+    // Opt-in to sending track metadata to online lyrics providers.
     public static boolean lrclibAllowed() {
         return getPreferences().getBoolean("OEPlayerLrclibAllowed", false);
     }
 
     public static void setLrclibAllowed(boolean value) {
         getEditor().putBoolean("OEPlayerLrclibAllowed", value).commit();
+        if (!value) app.exteraless.player.OnlineLyrics.cancelAll();
     }
 
     public static boolean pluginsEngine = getPreferences().getBoolean("pluginsEngine", true);

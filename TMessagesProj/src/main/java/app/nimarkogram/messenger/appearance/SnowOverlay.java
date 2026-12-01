@@ -12,7 +12,7 @@ import android.view.ViewGroup;
 
 import org.telegram.messenger.AndroidUtilities;
 import org.telegram.messenger.ApplicationLoader;
-import org.telegram.messenger.LiteMode;
+import androidx.core.view.OneShotPreDrawListener;
 import org.telegram.messenger.Utilities;
 import org.telegram.ui.ActionBar.Theme;
 
@@ -63,7 +63,16 @@ public final class SnowOverlay implements Application.ActivityLifecycleCallbacks
         ensureRegistered();
         final Activity activity = resumed.get();
         if (activity != null) {
-            attach(activity);
+            final ViewGroup content = activity.findViewById(android.R.id.content);
+            if (content != null && content.getChildCount() == 0) {
+                OneShotPreDrawListener.add(content, () -> {
+                    if (resumed.get() == activity && NimarkoConfig.drawSnowEverywhere) {
+                        attach(activity);
+                    }
+                });
+            } else {
+                attach(activity);
+            }
         }
     }
 
@@ -90,15 +99,6 @@ public final class SnowOverlay implements Application.ActivityLifecycleCallbacks
                 }
                 return;
             }
-        }
-        if (content.getChildCount() == 0) {
-            // LaunchActivity installs its own layout a bit later; retry once the content exists.
-            content.post(() -> {
-                if (resumed.get() == activity) {
-                    attach(activity);
-                }
-            });
-            return;
         }
         final SnowView view = new SnowView(activity);
         content.addView(view, new ViewGroup.LayoutParams(

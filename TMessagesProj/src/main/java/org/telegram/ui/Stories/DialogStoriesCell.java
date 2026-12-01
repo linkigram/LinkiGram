@@ -964,7 +964,7 @@ public class DialogStoriesCell extends FrameLayout implements NotificationCenter
             lastViewRight += -cellWidth + getAvatarRight(cellWidth, collapsedProgress) + dp(12);
             final boolean materialNav = app.nimarkogram.messenger.appearance.LinkiGramYouTheme.isEnabled();
             final View backButton = actionBar.getBackButton();
-            final float titleX = lastViewRight;
+            final float titleX = lastViewRight + titleLeftOffset;
             final float safeTitleX = materialNav && backButton != null && backButton.getVisibility() == View.VISIBLE
                     ? Math.max(titleX, backButton.getX() + backButton.getWidth() + dp(8)) : titleX;
             titleView.setTranslationX(safeTitleX);
@@ -1337,6 +1337,13 @@ public class DialogStoriesCell extends FrameLayout implements NotificationCenter
     }
 
     EllipsizeSpanAnimator ellipsizeSpanAnimator = new EllipsizeSpanAnimator(this);
+
+    public float titleLeftOffset = 0f;
+
+    public void setTitleLeftOffset(float offset) {
+        titleLeftOffset = offset;
+        invalidate();
+    }
 
     public void setTitleOverlayText(String titleOverlayText, int textId) {
         final CharSequence subtitleToSet;

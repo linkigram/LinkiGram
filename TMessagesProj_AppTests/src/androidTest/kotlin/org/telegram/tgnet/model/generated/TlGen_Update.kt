@@ -1784,7 +1784,7 @@ public sealed class TlGen_Update : TlGen_Object {
   ) : TlGen_Update() {
     public override fun serializeToStream(stream: OutputSerializedData) {
       stream.writeInt32(MAGIC.toInt())
-      private.serializeToStream(stream)
+      `private`.serializeToStream(stream)
     }
 
     public companion object {
