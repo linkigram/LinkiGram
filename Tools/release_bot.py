@@ -15,7 +15,7 @@ Usage
     python release_bot.py --token TOKEN --channel @serostgram --dry-run
     python release_bot.py --token TOKEN --channel @serostgram
     python release_bot.py --token TOKEN --channel @serostgram \
-        --version 2.5.1 --notes notes.md
+        --version 2.5.1 --notes-file notes.md
 """
 
 import argparse
@@ -27,6 +27,11 @@ import urllib.request
 
 TELEGRAM_API = "https://api.telegram.org/bot{token}/{method}"
 USER_AGENT = "LinkiGram-release-bot/1.0"
+
+# Bot API limits, counted on the text that is left once the markup is parsed.
+MESSAGE_LIMIT = 4096
+CAPTION_LIMIT = 1024
+DOWNLOAD_LABEL = "Скачать"
 
 
 class TelegramError(RuntimeError):
@@ -61,10 +66,41 @@ def escape(text):
                 .replace(">", "&gt;"))
 
 
+def utf16_length(text):
+    """Telegram measures text in UTF-16 code units, not code points."""
+    return len(text.encode("utf-16-le")) // 2
+
+
+def visible_length(version, notes, url=None):
+    """Length of format_message() as Telegram counts it, markup excluded."""
+    length = utf16_length("LinkiGram " + version)
+    if url:
+        length += 1 + utf16_length(DOWNLOAD_LABEL)
+    if notes:
+        length += 1 + utf16_length(notes)
+    return length
+
+
+def trim_notes(version, notes, url, limit):
+    """Shortens the changelog so the whole message fits in `limit`."""
+    room = limit - visible_length(version, "", url) - 1
+    if utf16_length(notes) <= room:
+        return notes
+    kept = []
+    used = 1  # the ellipsis
+    for char in notes:
+        used += utf16_length(char)
+        if used > room:
+            break
+        kept.append(char)
+    return "".join(kept).rstrip() + "…"
+
+
 def format_message(version, notes, url=None):
     parts = ["<b>LinkiGram {0}</b>".format(escape(version))]
     if url:
-        parts.append('<a href="{0}">Скачать</a>'.format(url))
+        parts.append('<a href="{0}">{1}</a>'.format(
+            escape(url).replace('"', "&quot;"), DOWNLOAD_LABEL))
     if notes:
         # The changelog is the payload, so it goes in a collapsed quote instead of
         # pushing the download link off the first screen.
@@ -84,8 +120,13 @@ def read_release(repo, token):
         with urllib.request.urlopen(request, timeout=30) as response:
             release = json.loads(response.read().decode("utf-8"))
     except urllib.error.HTTPError as error:
+        if error.code == 404:
+            return None
         raise TelegramError("GitHub release lookup failed: HTTP {0} {1}".format(
             error.code, error))
+    except urllib.error.URLError as error:
+        raise TelegramError("GitHub release lookup failed: {0}".format(
+            error.reason))
     return {
         "version": release.get("tag_name") or release.get("name") or "",
         "notes": release.get("body") or "",
@@ -138,6 +179,8 @@ def send_document(token, channel, path, caption=None):
         detail = error.read().decode("utf-8", "replace")
         raise TelegramError("sendDocument failed: HTTP {0} {1}".format(
             error.code, detail))
+    except urllib.error.URLError as error:
+        raise TelegramError("sendDocument failed: {0}".format(error.reason))
     if not data.get("ok"):
         raise TelegramError("sendDocument failed: {0}".format(
             data.get("description")))
@@ -171,22 +214,50 @@ def main():
 
     version = args.version
     notes = args.notes or ""
-    url = ""
-    if not version or not notes:
-        release = read_release(args.repo, args.github_token)
-        version = version or release["version"]
-        notes = notes or release["notes"]
-        url = release["url"]
-
     if args.notes_file:
         with open(args.notes_file, "r", encoding="utf-8") as handle:
             notes = handle.read()
+
+    # A draft supplied in full is posted as written. Looking the release up
+    # anyway would fail before the first release exists and would otherwise
+    # attach the download link of the previous one.
+    url = ""
+    if not version or not notes:
+        release = read_release(args.repo, args.github_token)
+        if release is None:
+            print("no published release in {0}: pass --version and --notes "
+                  "or --notes-file".format(args.repo), file=sys.stderr)
+            return 1
+        version = version or release["version"]
+        notes = notes or release["notes"]
+        url = release["url"]
 
     if not version:
         print("no version to announce", file=sys.stderr)
         return 1
 
-    text = format_message(version.strip(), notes.strip(), url or None)
+    version = version.strip()
+    notes = notes.strip()
+    url = url or None
+
+    # A caption is limited to a quarter of a message. When the changelog does
+    # not fit, the file goes out under the title and the text follows it.
+    separate_text = bool(args.file) and (
+        visible_length(version, notes, url) > CAPTION_LIMIT)
+    trimmed = trim_notes(version, notes, url, MESSAGE_LIMIT)
+    if trimmed != notes:
+        print("changelog shortened to fit the {0} character limit".format(
+            MESSAGE_LIMIT), file=sys.stderr)
+        notes = trimmed
+
+    text = format_message(version, notes, url)
+    message = {
+        "chat_id": args.channel,
+        "text": text,
+        "parse_mode": "HTML",
+        "link_preview_options": {"is_disabled": True},
+        "disable_web_page_preview": True,
+    }
 
     if args.dry_run:
         print("--- would send to {0} ---".format(args.channel or "<channel>"))
@@ -207,18 +278,17 @@ def main():
         return 0
 
     if args.file:
-        send_document(args.token, args.channel, args.file, caption=text)
+        if separate_text:
+            send_document(args.token, args.channel, args.file,
+                          caption=format_message(version, "", url))
+            call_api(args.token, "sendMessage", message)
+        else:
+            send_document(args.token, args.channel, args.file, caption=text)
         print("posted {0} to {1} with {2}".format(
             version, args.channel, os.path.basename(args.file)))
         return 0
 
-    call_api(args.token, "sendMessage", {
-        "chat_id": args.channel,
-        "text": text,
-        "parse_mode": "HTML",
-        "link_preview_options": {"is_disabled": True},
-        "disable_web_page_preview": True,
-    })
+    call_api(args.token, "sendMessage", message)
     print("posted {0} to {1}".format(version, args.channel))
     return 0
 
