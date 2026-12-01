@@ -207,6 +207,15 @@ function createService(config, telegram, botUsername) {
       await tell(message.chat.id, summary.map(row => row.status + ': ' + row.count).join('\n') || 'Пока нет заявок');
     }
   }
+  // getUpdates redelivers everything from the stored offset, so the offset must advance even when a handler
+  // fails: otherwise one update that can never succeed (an expired inline query, a missing file) is retried
+  // forever and every later update, including moderation callbacks, waits behind it.
+  async function handleUpdates(updates) {
+    for (const update of updates) {
+      try { await handleUpdate(update); } catch (error) { log(error); }
+      store.run("INSERT INTO state(key,value) VALUES('offset',?) ON CONFLICT(key) DO UPDATE SET value=excluded.value", String(update.update_id + 1));
+    }
+  }
   async function handle(request, response) {
     try {
       const url = new URL(request.url, 'http://local');
@@ -327,6 +336,6 @@ function createService(config, telegram, botUsername) {
       }
     }
   }
-  return {handle, handleUpdate, notifyPending, maintenance, recoverFiles, store, log};
+  return {handle, handleUpdate, handleUpdates, notifyPending, maintenance, recoverFiles, store, log};
 }
 module.exports = {createService};
