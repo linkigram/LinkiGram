@@ -311,6 +311,9 @@ export class Relay extends DurableObject {
   }
 
   async saveState(patch) {
+    // close() clears the stored session; a write that lands after it would put
+    // the key material back for good.
+    if (this.closed) return;
     this.restored = { ...(this.restored || {}), ...patch };
     this.restoring = null;
     await this.ctx.storage.put('session', this.restored);
@@ -545,6 +548,12 @@ export class Relay extends DurableObject {
     // The reason goes into the close frame so a failing session explains
     // itself to the client instead of just vanishing.
     try { this.client?.close(1011, String(reason).slice(0, 120)); } catch (err) { /* gone */ }
+    // Every connection gets an object of its own, so nothing ever reads this
+    // state again. Left in place it accumulates one stored session per
+    // connection, each holding the header the client's key and IV came from.
+    try {
+      this.ctx.waitUntil(this.ctx.storage.deleteAll().catch(() => {}));
+    } catch (err) { /* storage already gone */ }
   }
 }
 
