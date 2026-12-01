@@ -140,7 +140,7 @@ public class AyuHistoryHook {
 # The production entity uses messageId, whereas the lightweight TL fixture uses id.
 fixture = fixture.replace("full.message.messageId", "full.message.id")
 
-with tempfile.TemporaryDirectory(prefix="history-tests-", dir="/tmp/opencode") as tmp:
+with tempfile.TemporaryDirectory(prefix="history-tests-") as tmp:
     tmp = pathlib.Path(tmp)
     (tmp / "AyuHistoryHook.java").write_text(fixture)
     stub = tmp / "com/radolyn/ayugram/messages/AyuDeletedDialogs.java"

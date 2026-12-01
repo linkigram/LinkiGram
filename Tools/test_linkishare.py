@@ -80,7 +80,7 @@ public class CheckNfc {
 }
 '''
 
-with tempfile.TemporaryDirectory(prefix="linkishare-test-", dir="/tmp/opencode") as tmp:
+with tempfile.TemporaryDirectory(prefix="linkishare-test-") as tmp:
     tmp = Path(tmp)
     sources = []
     for name, text in STUBS.items():
