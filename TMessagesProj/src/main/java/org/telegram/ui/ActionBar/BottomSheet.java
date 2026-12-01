@@ -1128,7 +1128,15 @@ public class BottomSheet extends Dialog implements BaseFragment.AttachedSheet {
      * the rows dismissing it pour it back into the button. Without the button laid out, as a popup.
      */
     public void showSimpleMenu(View button, ItemOptions options) {
-        if (!(options.getLayout() instanceof ActionBarPopupWindow.ActionBarPopupWindowLayout) || !button.isLaidOut() || !container.isAttachedToWindow()) {
+        showSimpleMenu(button, options, false);
+    }
+
+    /**
+     * As {@link #showSimpleMenu(View, ItemOptions)}; with {@code down} the menu always grows down out of the button
+     * and rises over it only as far as it has to, staying on the screen.
+     */
+    public void showSimpleMenu(View button, ItemOptions options, boolean down) {
+        if (!(options.getLayout() instanceof ActionBarPopupWindow.ActionBarPopupWindowLayout) || !button.isAttachedToWindow() || button.getWidth() <= 0 || !container.isAttachedToWindow()) { // not isLaidOut(): reset when the sheet's screen comes back
             options.show();
             return;
         }
@@ -1140,6 +1148,7 @@ public class BottomSheet extends Dialog implements BaseFragment.AttachedSheet {
             simpleButtonMenuHost = new SimpleButtonMenuHost(overlay, simpleMenuGlass, resourcesProvider);
         }
         simpleButtonMenuHost.setButton(button);
+        simpleButtonMenuHost.setMenuDown(down);
         // without a popup window ItemOptions#dismiss only runs this
         options.setOnDismiss(() -> overlay.close(true));
         overlay.open(simpleButtonMenuHost, (ActionBarPopupWindow.ActionBarPopupWindowLayout) options.getLayout());
@@ -1354,7 +1363,6 @@ public class BottomSheet extends Dialog implements BaseFragment.AttachedSheet {
 
         Rect padding = new Rect();
         shadowDrawable = new FilterTrackingDrawable(context.getResources().getDrawable(R.drawable.sheet_shadow_round).mutate());
-        shadowDrawable = app.nimarkogram.messenger.appearance.ClientTheme.surfaceDrawable(shadowDrawable, getThemedColor(Theme.key_dialogBackground), true);
         shadowDrawable.setColorFilter(themedBackgroundFilter = new PorterDuffColorFilter(internalBackgroundColor = getThemedColor(Theme.key_dialogBackground), PorterDuff.Mode.MULTIPLY));
         shadowDrawable.getPadding(padding);
         backgroundPaddingLeft = padding.left;
@@ -1817,21 +1825,6 @@ public class BottomSheet extends Dialog implements BaseFragment.AttachedSheet {
 
     public void setCanDismissWithSwipe(boolean value) {
         canDismissWithSwipe = value;
-    }
-
-    // Predictive-back hooks used by the ported exteraless MD3 player sheet. LinkiGram's
-    // BottomSheet has no OnBackInvoked callback plumbing, so these are inert defaults:
-    // the sheet still closes (and PlayerSheet still runs its morph-close) via dismiss().
-    protected boolean onCustomBackStarted(int swipeDirection) {
-        return false;
-    }
-
-    protected void onCustomBackProgressed(float progress) {
-
-    }
-
-    protected void onCustomBackCancelled() {
-
     }
 
     protected boolean onContainerTouchEvent(MotionEvent event) {
