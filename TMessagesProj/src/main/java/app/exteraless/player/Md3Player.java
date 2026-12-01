@@ -53,11 +53,13 @@ public final class Md3Player {
         if (messageObject == null) {
             return;
         }
-        if (messageObject.isVoice() || messageObject.isRoundVideo()) {
+        if (messageObject.isRoundVideo()) {
             openPlayingMessage(fragment, messageObject);
             return;
         }
-        BottomSheet sheet = create(fragment.getParentActivity(), fragment.getResourceProvider());
+        BottomSheet sheet = messageObject.isVoice()
+                ? new VoicePlayerSheet(fragment.getParentActivity(), fragment, messageObject)
+                : create(fragment.getParentActivity(), fragment.getResourceProvider());
         if (sheet instanceof PlayerSheet && source != null && source.canTransition()) {
             ((PlayerSheet) sheet).setTransitionSource(source);
         }

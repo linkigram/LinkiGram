@@ -17,7 +17,6 @@ import android.animation.Animator;
 import android.animation.AnimatorListenerAdapter;
 import android.animation.AnimatorSet;
 import android.animation.ObjectAnimator;
-import android.app.Activity;
 import android.app.Dialog;
 import android.content.Context;
 import android.content.DialogInterface;
@@ -765,19 +764,7 @@ public class FragmentContextView extends FrameLayout implements NotificationCent
                     lastFragment.getOrCreateStoryViewer(player.currentAccount).open(player.currentAccount, getContext(), story, null);
                 }
             } else if (currentStyle == STYLE_AUDIO_PLAYER) {
-                MessageObject messageObject = MediaController.getInstance().getPlayingMessageObject();
-                if (fragment != null && messageObject != null) {
-                    if (messageObject.isMusic()) {
-                        final Activity activity = AndroidUtilities.findActivity(getContext());
-                        if (activity instanceof LaunchActivity) {
-                            app.exteraless.player.Md3Player.create(activity, resourcesProvider).show();
-                        } else if (AndroidUtilities.isContextSafe(LaunchActivity.instance)) {
-                            app.exteraless.player.Md3Player.create(LaunchActivity.instance, resourcesProvider).show();
-                        }
-                    } else {
-                        app.exteraless.player.Md3Player.openPlayingMessage(fragment, messageObject);
-                    }
-                }
+                app.exteraless.player.Md3Player.open(fragment, null);
             } else if (currentStyle == STYLE_CONNECTING_GROUP_CALL) {
                 Intent intent = new Intent(getContext(), LaunchActivity.class).setAction("voip");
                 getContext().startActivity(intent);

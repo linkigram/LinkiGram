@@ -3172,10 +3172,7 @@ public class LaunchActivity extends BasePermissionsActivity implements INavigati
                 pushOpened = false;
                 isNew = false;
             } else if (showPlayer) {
-                if (!actionBarLayout.getFragmentStack().isEmpty()) {
-                    BaseFragment fragment = actionBarLayout.getFragmentStack().get(0);
-                    app.exteraless.player.Md3Player.open(fragment, null);
-                }
+                app.exteraless.player.Md3Player.open(getSafeLastFragment(), null);
                 pushOpened = false;
             } else if (showLocations) {
                 if (!actionBarLayout.getFragmentStack().isEmpty()) {
