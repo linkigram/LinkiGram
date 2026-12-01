@@ -1120,6 +1120,9 @@ public class ChatActivityEnterView extends FrameLayout implements
 
     private boolean recordAudioVideoRunnableStarted;
     private boolean calledRecordRunnable;
+    private boolean roundCameraChosen;
+    private boolean roundCameraDialogOpen;
+
     private Runnable recordAudioVideoRunnable = new Runnable() {
         @Override
         public void run() {
@@ -7937,6 +7940,79 @@ public class ChatActivityEnterView extends FrameLayout implements
 
         CanvasButton canvasButton;
 
+        private String mathHint;
+        private int mathHintInsertAt = -1;
+
+        void setMathHint(String value, int insertAt) {
+            boolean changed = value == null
+                    ? mathHint != null
+                    : (!value.equals(mathHint) || insertAt != mathHintInsertAt);
+            mathHint = value;
+            mathHintInsertAt = value == null ? -1 : insertAt;
+            if (changed) {
+                invalidate();
+            }
+        }
+
+        private boolean acceptMathHint() {
+            if (mathHint == null || mathHintInsertAt < 0) {
+                return false;
+            }
+            Editable editable = getText();
+            if (editable == null || mathHintInsertAt > editable.length()) {
+                setMathHint(null, -1);
+                return false;
+            }
+            final String value = mathHint;
+            final int at = mathHintInsertAt;
+            setMathHint(null, -1);
+            editable.insert(at, value);
+            setSelection(Math.min(at + value.length(), editable.length()));
+            return true;
+        }
+
+        private boolean acceptsMathHintFor(CharSequence text) {
+            return mathHint != null && text != null && text.length() == 1 && text.charAt(0) == ' ';
+        }
+
+        @Override
+        protected void onDraw(Canvas canvas) {
+            super.onDraw(canvas);
+            if (mathHint == null || mathHintInsertAt < 0) {
+                return;
+            }
+            final Layout layout = getLayout();
+            if (layout == null) {
+                return;
+            }
+            final int offset = Math.min(mathHintInsertAt, length());
+            final int line = layout.getLineForOffset(offset);
+            if (line < 0 || line >= layout.getLineCount()) {
+                return;
+            }
+            final Paint paint = getPaint();
+            float x = layout.getPrimaryHorizontal(offset);
+            float y = layout.getLineBaseline(line);
+            final float hintWidth = paint.measureText(mathHint);
+            final int contentWidth = layout.getWidth();
+            if (x + hintWidth > contentWidth) {
+                final int lineHeight = layout.getLineBottom(line) - layout.getLineTop(line);
+                if (y + lineHeight <= layout.getHeight()) {
+                    x = 0;
+                    y += lineHeight;
+                }
+            }
+            final int oldColor = paint.getColor();
+            canvas.save();
+            canvas.clipRect(getCompoundPaddingLeft(), getExtendedPaddingTop(),
+                    getWidth() - getCompoundPaddingRight(), getHeight() - getCompoundPaddingBottom());
+            canvas.translate(getCompoundPaddingLeft(), getExtendedPaddingTop());
+            paint.setColor(ColorUtils.setAlphaComponent(getCurrentTextColor(), 0x78));
+            canvas.drawText(mathHint, x, y, paint);
+            paint.setColor(oldColor);
+            canvas.restore();
+        }
+
         @Override
         protected void onScrollChanged(int horiz, int vert, int oldHoriz, int oldVert) {
             super.onScrollChanged(horiz, vert, oldHoriz, oldVert);
@@ -8013,7 +8089,15 @@ public class ChatActivityEnterView extends FrameLayout implements
                     }
                     return true;
                 };
-                return InputConnectionCompat.createWrapper(ic, editorInfo, callback);
+                return new InputConnectionWrapper(InputConnectionCompat.createWrapper(ic, editorInfo, callback), true) {
+                    @Override
+                    public boolean commitText(CharSequence text, int newCursorPosition) {
+                        if (acceptsMathHintFor(text)) {
+                            acceptMathHint();
+                        }
+                        return super.commitText(text, newCursorPosition);
+                    }
+                };
             } catch (Throwable e) {
                 FileLog.e(e);
             }
@@ -8066,6 +8150,10 @@ public class ChatActivityEnterView extends FrameLayout implements
         public boolean dispatchKeyEvent(KeyEvent event) {
             if (preventInput) {
                 return false;
+            }
+            if (event.getAction() == KeyEvent.ACTION_DOWN && event.getKeyCode() == KeyEvent.KEYCODE_SPACE
+                    && mathHint != null) {
+                acceptMathHint();
             }
             if (event.getAction() == KeyEvent.ACTION_DOWN && event.isCtrlPressed() && !event.isAltPressed() && handleFormattingShortcut(event)) {
                 return true;

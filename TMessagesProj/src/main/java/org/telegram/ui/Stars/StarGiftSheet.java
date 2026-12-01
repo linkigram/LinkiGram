@@ -1173,7 +1173,7 @@ public class StarGiftSheet extends BottomSheetWithRecyclerListView implements No
             .addIf(link != null, R.drawable.msg_share, getString(R.string.ShareFile), () -> {
                 onSharePressed(null);
             })
-            .addIf(canOfferOnchain(), R.drawable.input_suggest_paid_24, getString(R.string.GiftOfferToBuyMenu), this::showOnchainOfferSheet)
+            .addIf(walletTransaction == null && OnchainGiftOffers.canOffer(currentAccount, giftUnique, isInMyWallet(giftUnique)), R.drawable.input_suggest_paid_24, getString(R.string.GiftOfferToBuyMenu), this::showOnchainOfferSheet)
             .addIf(walletTransaction == null && OnchainGiftOffers.canOfferOffchain(giftUnique), R.drawable.input_suggest_paid_24, getString(R.string.GiftOfferToBuyMenu), this::showGiftOfferSheet)
             .addIf(canSetAsTheme(), R.drawable.msg_colors, getString(R.string.GiftThemesSetIn), this::openSetAsTheme)
             .addIf(walletCollectible == null && myProfile && savedStarGift != null && isMine(currentAccount, dialogId), savedStarGift != null && !savedStarGift.unsaved ? R.drawable.menu_hide_from_profile : R.drawable.menu_show_on_profile, getString(savedStarGift != null && !savedStarGift.unsaved ? R.string.Gift2HideFromProfile : R.string.Gift2ShowOnProfile), this::toggleShow)
@@ -1191,6 +1191,19 @@ public class StarGiftSheet extends BottomSheetWithRecyclerListView implements No
             .setDimAlpha(0)
             .translate(containerLocation[0] + backgroundPaddingLeft, -dp(2));
         showSimpleMenu(btn, options);
+    }
+
+    private void showOnchainOfferSheet() {
+        final TL_stars.TL_starGiftUnique gift = getUniqueGift();
+        if (walletTransaction != null || !OnchainGiftOffers.canOffer(currentAccount, gift, isInMyWallet(gift))) {
+            return;
+        }
+        new OnchainOfferSheet(getContext(), currentAccount, gift, DialogObject.getPeerDialogId(gift.owner_id), resourcesProvider, () -> {
+            if (closeParentSheet != null) {
+                closeParentSheet.run(false);
+            }
+            dismiss();
+        }).show();
     }
 
     private void showGiftOfferSheet() {

@@ -1132,10 +1132,9 @@ public class BottomSheet extends Dialog implements BaseFragment.AttachedSheet {
     }
 
     /**
-     * As {@link #showSimpleMenu(View, ItemOptions)}; with {@code down} the menu always grows down out of the button
-     * and rises over it only as far as it has to, staying on the screen.
+     * As {@link #showSimpleMenu(View, ItemOptions)}; with {@code centered} the menu is centered on the anchor and kept inside the screen.
      */
-    public void showSimpleMenu(View button, ItemOptions options, boolean down) {
+    public void showSimpleMenu(View button, ItemOptions options, boolean centered) {
         if (!(options.getLayout() instanceof ActionBarPopupWindow.ActionBarPopupWindowLayout) || !button.isAttachedToWindow() || button.getWidth() <= 0 || !container.isAttachedToWindow()) { // not isLaidOut(): reset when the sheet's screen comes back
             options.show();
             return;
@@ -1148,7 +1147,7 @@ public class BottomSheet extends Dialog implements BaseFragment.AttachedSheet {
             simpleButtonMenuHost = new SimpleButtonMenuHost(overlay, simpleMenuGlass, resourcesProvider);
         }
         simpleButtonMenuHost.setButton(button);
-        simpleButtonMenuHost.setMenuDown(down);
+        simpleButtonMenuHost.setCentered(centered);
         // without a popup window ItemOptions#dismiss only runs this
         options.setOnDismiss(() -> overlay.close(true));
         overlay.open(simpleButtonMenuHost, (ActionBarPopupWindow.ActionBarPopupWindowLayout) options.getLayout());
@@ -1817,6 +1816,21 @@ public class BottomSheet extends Dialog implements BaseFragment.AttachedSheet {
 
     public int getBackgroundPaddingTop() {
         return backgroundPaddingTop ;
+    }
+
+    // Predictive-back hooks used by the ported exteraless MD3 player sheet. LinkiGram's
+    // BottomSheet has no OnBackInvoked callback plumbing, so these are inert defaults:
+    // the sheet still closes (and PlayerSheet still runs its morph-close) via dismiss().
+    protected boolean onCustomBackStarted(int swipeDirection) {
+        return false;
+    }
+
+    protected void onCustomBackProgressed(float progress) {
+
+    }
+
+    protected void onCustomBackCancelled() {
+
     }
 
     protected boolean canDismissWithSwipe() {

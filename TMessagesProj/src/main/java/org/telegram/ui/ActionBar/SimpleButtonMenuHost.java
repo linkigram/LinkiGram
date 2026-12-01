@@ -26,6 +26,7 @@ public class SimpleButtonMenuHost implements MenuOverlayHost {
 
     private View button;
     private boolean shown;
+    private boolean centered;
     private int buttonVisibility = View.VISIBLE;
 
     public SimpleButtonMenuHost(SimpleActionBarMenuOverlay overlay, BaseFragmentSimpleGlass glass, Theme.ResourcesProvider resourcesProvider) {
@@ -40,6 +41,15 @@ public class SimpleButtonMenuHost implements MenuOverlayHost {
         if (!shown) {
             this.button = button;
         }
+    }
+
+    public void setCentered(boolean centered) {
+        this.centered = centered;
+    }
+
+    @Override
+    public boolean isMenuCentered() {
+        return centered;
     }
 
     public boolean isShown() {
