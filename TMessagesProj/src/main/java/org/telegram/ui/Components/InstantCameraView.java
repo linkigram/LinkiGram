@@ -1612,9 +1612,7 @@ public class InstantCameraView extends InstantCameraViewBase implements Notifica
 
     private Camera2Session nmCreateRoundSession(boolean front) {
         
-        final MessagesController mc = MessagesController.getInstance(UserConfig.selectedAccount);
-        mc.roundVideoSize = app.nimarkogram.messenger.NimarkoConfig.getVideoMessagesResolutionPx(512);
-        final int size = mc.roundVideoSize;
+        final int size = app.nimarkogram.messenger.NimarkoConfig.getVideoMessagesResolutionPx(512);
         final int capH = nmRoundCaptureHeight(size);
         final boolean preferLogical = !app.nimarkogram.messenger.NimarkoConfig.roundCamLogicalDisabled && !nmRoundLogicalSlowThisSession;
         Camera2Session s = Camera2Session.create(front, size, size, preferLogical, capH, true);   
@@ -1910,7 +1908,7 @@ public class InstantCameraView extends InstantCameraViewBase implements Notifica
                     return;
                 }
                 try {
-                    final int reopenSize = MessagesController.getInstance(UserConfig.selectedAccount).roundVideoSize;
+                    final int reopenSize = app.nimarkogram.messenger.NimarkoConfig.getVideoMessagesResolutionPx(512);
                     final Camera2Session replacement = Camera2Session.create(targetFront,
                             reopenSize, reopenSize, false, nmRoundCaptureHeight(reopenSize), true);
                     if (replacement == null) {
@@ -4293,12 +4291,8 @@ public class InstantCameraView extends InstantCameraViewBase implements Notifica
 
             started = true;
             
-            MessagesController mc = MessagesController.getInstance(currentAccount);
-            mc.roundVideoSize = app.nimarkogram.messenger.NimarkoConfig.getVideoMessagesResolutionPx(512);
-            mc.roundVideoBitrate = app.nimarkogram.messenger.NimarkoConfig.videoMessagesBitrateKbps;
-            mc.roundAudioBitrate = app.nimarkogram.messenger.NimarkoConfig.videoMessagesAudioBitrateKbps;
-            int resolution = mc.roundVideoSize;
-            int bitrate = mc.roundVideoBitrate * 1024;
+            int resolution = app.nimarkogram.messenger.NimarkoConfig.getVideoMessagesResolutionPx(512);
+            int bitrate = app.nimarkogram.messenger.NimarkoConfig.videoMessagesBitrateKbps * 1024;
             AndroidUtilities.runOnUIThread(() -> {
                 NotificationCenter.getGlobalInstance().postNotificationName(NotificationCenter.stopAllHeavyOperations, 512);
             });
@@ -5546,7 +5540,7 @@ public class InstantCameraView extends InstantCameraViewBase implements Notifica
                 audioFormat.setString(MediaFormat.KEY_MIME, AUDIO_MIME_TYPE);
                 audioFormat.setInteger(MediaFormat.KEY_SAMPLE_RATE, audioSampleRate);
                 audioFormat.setInteger(MediaFormat.KEY_CHANNEL_COUNT, 1);
-                audioFormat.setInteger(MediaFormat.KEY_BIT_RATE, MessagesController.getInstance(currentAccount).roundAudioBitrate * 1024);
+                audioFormat.setInteger(MediaFormat.KEY_BIT_RATE, app.nimarkogram.messenger.NimarkoConfig.videoMessagesAudioBitrateKbps * 1024);
                 audioFormat.setInteger(MediaFormat.KEY_MAX_INPUT_SIZE, 2048 * AudioBufferInfo.MAX_SAMPLES);
 
                 audioEncoder = MediaCodec.createEncoderByType(AUDIO_MIME_TYPE);
@@ -5961,7 +5955,7 @@ public class InstantCameraView extends InstantCameraViewBase implements Notifica
     }
 
     private String createFragmentShader(Size previewSize) {
-        if (SharedConfig.deviceIsLow() || !allowBigSizeCamera() || previewSize != null && Math.max(previewSize.getHeight(), previewSize.getWidth()) * 0.7f < MessagesController.getInstance(currentAccount).roundVideoSize) {
+        if (SharedConfig.deviceIsLow() || !allowBigSizeCamera() || previewSize != null && Math.max(previewSize.getHeight(), previewSize.getWidth()) * 0.7f < app.nimarkogram.messenger.NimarkoConfig.getVideoMessagesResolutionPx(512)) {
             return "#extension GL_OES_EGL_image_external : require\n" +
                     "precision highp float;\n" +
                     "varying vec2 vTextureCoord;\n" +
@@ -6017,7 +6011,7 @@ public class InstantCameraView extends InstantCameraViewBase implements Notifica
     }
 
     private String createFragmentShaderV2(Size previewSize, boolean cameraXTransition) {
-        if (SharedConfig.deviceIsLow() || !allowBigSizeCamera() || previewSize != null && Math.max(previewSize.getHeight(), previewSize.getWidth()) * 0.7f < MessagesController.getInstance(currentAccount).roundVideoSize) {
+        if (SharedConfig.deviceIsLow() || !allowBigSizeCamera() || previewSize != null && Math.max(previewSize.getHeight(), previewSize.getWidth()) * 0.7f < app.nimarkogram.messenger.NimarkoConfig.getVideoMessagesResolutionPx(512)) {
             if (!cameraXTransition) {
                 return "#extension GL_OES_EGL_image_external : require\n" +
                         "precision highp float;\n" +
