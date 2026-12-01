@@ -15744,9 +15744,15 @@ public class ChatMessageCell extends BaseCell implements SeekBar.SeekBarDelegate
             }
         }
         if (currentMessageObject.isAyuDeleted() && !currentMessageObject.notime) {
-            currentTimeString = TextUtils.concat("\uD83D\uDDD1\uFE0E ", currentTimeString);
+            SpannableStringBuilder timeWithIcon = new SpannableStringBuilder("\uFFFC ");
+            timeWithIcon.append(currentTimeString);
+            ColoredImageSpan deletedIcon = new ColoredImageSpan(R.drawable.msg_delete_solar, ColoredImageSpan.ALIGN_CENTER);
+            deletedIcon.setSize(dp(11));
+            timeWithIcon.setSpan(deletedIcon, 0, 1, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
+            currentTimeString = timeWithIcon;
         }
-        timeTextWidth = timeWidth = (int) Math.ceil(Theme.chat_timePaint.measureText(currentTimeString, 0, currentTimeString == null ? 0 : currentTimeString.length()));
+        timeTextWidth = timeWidth = currentTimeString == null ? 0
+                : (int) Math.ceil(Layout.getDesiredWidth(currentTimeString, Theme.chat_timePaint));
         if (currentMessageObject.scheduled && currentMessageObject.messageOwner.date == 0x7FFFFFFE || currentMessageObject.notime) {
             timeWidth -= dp(8);
         }

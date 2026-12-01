@@ -123,6 +123,7 @@ import java.util.HashMap;
 import java.util.HashSet;
 import java.util.Iterator;
 import java.util.List;
+import java.util.Locale;
 import java.util.TreeSet;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicReference;
@@ -10722,13 +10723,14 @@ public class MessageObject {
                     return !attribute.voice;
                 }
             }
-            if (!TextUtils.isEmpty(document.mime_type)) {
-                String mime = document.mime_type.toLowerCase();
-                if (mime.equals("audio/flac") || mime.equals("audio/ogg") || mime.equals("audio/opus") || mime.equals("audio/x-opus+ogg")) {
-                    return true;
-                } else if (mime.equals("application/octet-stream") && FileLoader.getDocumentFileName(document).endsWith(".opus")) {
-                    return true;
-                }
+            String mime = document.mime_type == null ? "" : document.mime_type.toLowerCase(Locale.ROOT);
+            if (mime.equals("audio/flac") || mime.equals("audio/ogg") || mime.equals("audio/opus")
+                    || mime.equals("audio/x-opus+ogg") || mime.equals("audio/vorbis")) {
+                return true;
+            }
+            if (mime.isEmpty() || mime.equals("application/ogg") || mime.equals("application/octet-stream")) {
+                String filename = FileLoader.getDocumentFileName(document).toLowerCase(Locale.ROOT);
+                return filename.endsWith(".ogg") || filename.endsWith(".oga") || filename.endsWith(".opus");
             }
         }
         return false;

@@ -2701,7 +2701,8 @@ public class MediaController implements AudioManager.OnAudioFocusChangeListener,
     }
 
     private boolean isSamePlayingMessage(MessageObject messageObject) {
-        return playingMessageObject != null && playingMessageObject.getDialogId() == messageObject.getDialogId() && playingMessageObject.getId() == messageObject.getId() && ((playingMessageObject.eventId == 0) == (messageObject.eventId == 0));
+        return playingMessageObject != null && playingMessageObject.currentAccount == messageObject.currentAccount
+                && playingMessageObject.getDialogId() == messageObject.getDialogId() && playingMessageObject.getId() == messageObject.getId() && ((playingMessageObject.eventId == 0) == (messageObject.eventId == 0));
     }
 
     public boolean seekToProgress(MessageObject messageObject, float progress) {
@@ -4010,7 +4011,12 @@ public class MediaController implements AudioManager.OnAudioFocusChangeListener,
 
                     @Override
                     public void onError(VideoPlayer player, Exception e) {
-
+                        FileLog.e(e);
+                        AndroidUtilities.runOnUIThread(() -> {
+                            if (tag == playerNum && audioPlayer == player) {
+                                cleanupPlayer(true, true);
+                            }
+                        });
                     }
 
                     @Override
@@ -4553,7 +4559,8 @@ public class MediaController implements AudioManager.OnAudioFocusChangeListener,
         if (audioPlayer == null && videoPlayer == null || messageObject == null || playingMessageObject == null) {
             return false;
         }
-        if (playingMessageObject.eventId != 0 && playingMessageObject.eventId == messageObject.eventId) {
+        if (playingMessageObject.currentAccount == messageObject.currentAccount
+                && playingMessageObject.eventId != 0 && playingMessageObject.eventId == messageObject.eventId) {
             return !downloadingCurrentMessage;
         }
         if (isSamePlayingMessage(messageObject)) {
