@@ -1,200 +1,16 @@
 #!/usr/bin/env python3
-"""Check the LRC.RED / Binimum / Unison / BetterLyrics providers in OnlineLyrics.
+"""Run production lyrics providers, cache, and playback-search lifecycle on host Java."""
 
-Part 1 is a source contract (wiring, latch count, cache version, priorities).
-Part 2 compiles the production request methods with Java fakes and feeds them
-offline fixtures, so URL building and candidate matching are exercised without
-a device, an Android SDK or a network.
-"""
 import argparse
 import os
-import re
+from pathlib import Path
 import shutil
 import subprocess
 import tempfile
-from pathlib import Path
 
 root = Path(__file__).resolve().parents[1]
-source_path = root / 'TMessagesProj/src/main/java/app/exteraless/player/OnlineLyrics.java'
-source = source_path.read_text(encoding='utf-8')
+player = root / 'TMessagesProj/src/main/java/app/exteraless/player'
 
-
-def fail(message):
-    raise AssertionError(message)
-
-
-# --- part 1: wiring -------------------------------------------------------
-fetch_start = source.index('private static FetchOutcome fetchAllSources(')
-fetch_end = source.index('private static java.util.concurrent.Future<?> collectProvider(', fetch_start)
-fetch = source[fetch_start:fetch_end]
-latch = re.search(r'new CountDownLatch\((\d+)\)', fetch)
-if not latch:
-    fail('CountDownLatch not found')
-providers = re.findall(r'collectProvider\(\(\) -> (request\w+)\(query(?:, [^)]*)?\)', fetch)
-if int(latch.group(1)) != len(providers):
-    fail('latch %s != %d providers' % (latch.group(1), len(providers)))
-for name in ('requestLrcRed', 'requestBinimum', 'requestUnison', 'requestBetterLyrics'):
-    if name not in providers:
-        fail('%s is not fetched' % name)
-    if ('private static Found %s(Query q)' % name) not in source:
-        fail('%s is not implemented' % name)
-version = re.search(r'CACHE_VERSION = (\d+);', source)
-if not version or int(version.group(1)) < 12:
-    fail('CACHE_VERSION must invalidate caches written before the new providers')
-priority = source[source.index('private static int providerPriority('):source.index('private static void dedupeIdentical(')]
-for name in ('LRC_RED_NAME', 'BINIMUM_NAME', 'UNISON_NAME', 'BETTER_LYRICS_NAME'):
-    if ('startsWith(%s)' % name) not in priority:
-        fail('%s missing from providerPriority' % name)
-print('source contract: %d providers, latch %s, cache v%s' % (len(providers), latch.group(1), version.group(1)))
-workers = (root / 'TMessagesProj/src/main/java/app/exteraless/player/LyricsWorkers.java').read_text(encoding='utf-8')
-pool = re.search(r'create\((\d+), "lyrics-provider"\)', workers)
-if not pool or int(pool.group(1)) < len(providers):
-    fail('LyricsWorkers pool is smaller than one provider batch; tasks would be rejected')
-print('worker pool: %s threads for %d providers' % (pool.group(1), len(providers)))
-
-# --- part 2: production methods against fixtures --------------------------
-start = source.index('    private static Found requestLrcRed(')
-end = source.index('    private static String wordKey(', start)
-methods = source[start:end]
-
-parser = argparse.ArgumentParser()
-parser.add_argument('--json-jar', type=Path, required=True)
-parser.add_argument('--live-dir', type=Path, help='optional directory of real .ttml responses to structure-check')
-args = parser.parse_args()
-jar = args.json_jar.resolve()
-javac = shutil.which('javac')
-java = os.environ.get('JAVA') or (str(Path(javac).with_name('java.exe' if os.name == 'nt' else 'java')) if javac else 'java')
-
-harness = r'''import java.util.*; import org.json.*;
-import java.util.regex.Pattern;
-class LyricProvidersCheck {
- static final String LRC_RED_SEARCH="https://lrc.red/search.json?q=", LRC_RED_TRACK="https://lrc.red/s/";
- static final String BINIMUM="https://lyrics-api.binimum.org/getLyrics", UNISON="https://unison.betterlyrics.org/lyrics", BETTER_LYRICS="https://api.betterlyrics.org/getLyrics";
- static final String LRC_RED_NAME="LRC.RED", BINIMUM_NAME="Binimum", UNISON_NAME="Unison", BETTER_LYRICS_NAME="BetterLyrics";
- static final String LINKIGRAM_UA="LinkiGram/test";
- static final int MAX_DURATION_DIFF=3, MAX_FALLBACK_DURATION_DIFF=5;
- static final Pattern NOT_WORD = Pattern.compile("[^\\p{L}\\p{N}]+");
- static class TextUtils { static boolean isEmpty(String s) { return s==null||s.trim().isEmpty(); } }
- static class Query {
-  String title, artist, album, originalTitle; int duration;
-  Query(String a,String t,String al,int d){artist=a;title=t;album=al;originalTitle=t;duration=d;}
- }
- static class Found { Lyrics lyrics; Found(Lyrics l){lyrics=l;} }
- static class Lyrics {
-  static final int SOURCE_ONLINE=1;
-  ArrayList<Line> lines=new ArrayList<>(); String provider; static String lastRaw, lastProvider;
-  static class Word { long time;int start,end; }
-  static class Line { long time;String text; Line(long t,String s){time=t;text=s;} }
-  static Lyrics parse(String raw,int source,String provider){
-   if(raw==null) return null;
-   lastRaw=raw; lastProvider=provider;
-   Lyrics l=new Lyrics(); l.provider=provider; l.lines.add(new Line(1000,"line"));
-   return l;
-  }
- }
- static final HashMap<String,String> responses = new HashMap<>();
- static String lastUserAgent, lastReferer;
- static String get(String url){ return get(url,null,null); }
- static String get(String url,String referer,String userAgent){
-  lastUserAgent=userAgent; lastReferer=referer;
-  String body=responses.get(url);
-  if(body==null) throw new IllegalStateException("lyrics http 404 "+url);
-  return body;
- }
- static String optString(JSONObject o,String key){
-  if(o==null||o.isNull(key)) return null;
-  String value=o.optString(key,null);
-  return value==null||value.isEmpty()?null:value;
- }
-''' + methods + r'''
- static String enc(String s) throws Exception { return java.net.URLEncoder.encode(s,"UTF-8").replace("+","%20"); }
- public static void main(String[] args) throws Exception {
-  Query q=new Query("Rick Astley","Never Gonna Give You Up","Whenever You Need Somebody",213);
-  String search=LRC_RED_SEARCH+enc("Rick Astley Never Gonna Give You Up");
-  responses.put(search,"{\"hits\":[" +
-    "{\"isrc\":\"WRONG\",\"title\":\"Another Song\",\"artist\":\"Rick Astley\",\"duration\":213}," +
-    "{\"isrc\":\"FAR\",\"title\":\"Never Gonna Give You Up (Live)\",\"artist\":\"Rick Astley\",\"duration\":400}," +
-    "{\"isrc\":\"GOOD\",\"title\":\"Never Gonna Give You Up (2022 Remaster)\",\"artist\":\"Rick Astley\",\"duration\":213}]}");
-  String ttml=LRC_RED_TRACK+"GOOD.ttml";
-  responses.put(ttml,"<tt><body><p begin=\"1s\"><span begin=\"1s\">hi</span></p></body></tt>");
-  Found found=requestLrcRed(q);
-  if(found==null) throw new AssertionError("lrc.red should match the duration-compatible hit");
-  if(!ttml.equals("https://lrc.red/s/GOOD.ttml") || Lyrics.lastProvider==null || !Lyrics.lastProvider.equals(LRC_RED_NAME)) throw new AssertionError("lrc.red provider");
-  if(!Lyrics.lastRaw.equals("<tt><body><p begin=\"1s\"><span begin=\"1s\">hi</span></p></body></tt>")) throw new AssertionError("lrc.red ttml body");
-  if(lastUserAgent==null || !lastUserAgent.equals(LINKIGRAM_UA)) throw new AssertionError("lrc.red must identify LinkiGram");
-  if(found.lyrics==null || found.lyrics.provider==null || !found.lyrics.provider.equals(LRC_RED_NAME)) throw new AssertionError("lrc.red wrapper");
-
-  responses.clear();
-  responses.put(search,"{\"hits\":[{\"isrc\":\"FAR\",\"title\":\"Never Gonna Give You Up\",\"artist\":\"Rick Astley\",\"duration\":400}]}");
-  if(requestLrcRed(q)!=null) throw new AssertionError("lrc.red must reject a far duration");
-  responses.clear();
-  responses.put(search,"{\"hits\":[{\"isrc\":\"GOOD\",\"title\":\"Never Gonna Give You Up\",\"artist\":\"Rick Astley\",\"duration\":213}]}");
-  if(requestLrcRed(q)!=null) throw new AssertionError("lrc.red must fail closed when the ttml is missing");
-
-  Query bin=new Query("Rammstein","Sonne",null,273);
-  String binUrl=BINIMUM+"?track="+enc("Sonne")+"&artist="+enc("Rammstein");
-  responses.clear();
-  responses.put(binUrl,"{\"results\":[" +
-    "{\"track_name\":\"Sonne (Single Version)\",\"artist_name\":\"Rammstein\",\"duration\":273,\"lyricsUrl\":\"https://lrc.red/s/A.ttml\"}," +
-    "{\"track_name\":\"Sonne\",\"artist_name\":\"Rammstein\",\"duration\":240,\"lyricsUrl\":\"https://lrc.red/s/B.ttml\"}]}");
-  responses.put("https://lrc.red/s/A.ttml","<tt/>");
-  Found b=requestBinimum(bin);
-  if(b==null||!BINIMUM_NAME.equals(b.lyrics.provider)) throw new AssertionError("binimum match");
-  if(!b.lyrics.provider.equals(Lyrics.lastProvider)) throw new AssertionError("binimum provider passthrough");
-  responses.clear();
-  responses.put(binUrl,"{\"results\":[]}");
-  if(requestBinimum(bin)!=null) throw new AssertionError("binimum empty results");
-  if(requestBinimum(new Query(null,"Sonne",null,273))!=null) throw new AssertionError("binimum needs an artist");
-
-  Query uni=new Query("Radiohead","Creep","Pablo Honey",238);
-  String uniUrl=UNISON+"?song="+enc("Creep")+"&artist="+enc("Radiohead")+"&album="+enc("Pablo Honey");
-  responses.clear();
-  responses.put(uniUrl,"{\"success\":false,\"code\":\"NOT_FOUND\"}");
-  if(requestUnison(uni)!=null) throw new AssertionError("unison not found");
-  responses.clear();
-  responses.put(uniUrl,"{\"success\":true,\"data\":{\"song\":\"Creep\",\"artist\":\"Radiohead\",\"lyrics\":\"<tt/>\",\"format\":\"ttml\"}}");
-  Found u=requestUnison(uni);
-  if(u==null||!UNISON_NAME.equals(u.lyrics.provider)) throw new AssertionError("unison match");
-  responses.clear();
-  responses.put(uniUrl,"{\"success\":true,\"data\":{\"song\":\"Creep\",\"artist\":\"Stone Temple Pilots\",\"lyrics\":\"<tt/>\"}}");
-  if(requestUnison(uni)!=null) throw new AssertionError("unison must reject a different artist");
-
-  Query bl=new Query("Radiohead","Creep","Pablo Honey",238);
-  String blUrl=BETTER_LYRICS+"?s="+enc("Creep")+"&a="+enc("Radiohead")+"&al="+enc("Pablo Honey")+"&d=238";
-  responses.clear();
-  if(requestBetterLyrics(bl)!=null) throw new AssertionError("betterlyrics 401 must not throw");
-  responses.put(blUrl,"{\"ttml\":\"<tt/>\"}");
-  Found better=requestBetterLyrics(bl);
-  if(better==null||!BETTER_LYRICS_NAME.equals(better.lyrics.provider)) throw new AssertionError("betterlyrics match");
-
-  Query noAlbum=new Query("Queen","Bohemian Rhapsody",null,354);
-  String noAlbumUrl=BETTER_LYRICS+"?s="+enc("Bohemian Rhapsody")+"&a="+enc("Queen")+"&d=354";
-  responses.clear();
-  responses.put(noAlbumUrl,"{\"ttml\":\"<tt/>\"}");
-  if(requestBetterLyrics(noAlbum)==null) throw new AssertionError("betterlyrics optional album/duration params");
-
-  if(candidateScore("Creep","Radiohead",238,uni)<0) throw new AssertionError("creep score");
-  if(candidateScore("Creep","Radiohead",238,uni)<=candidateScore("Creep (Acoustic)","Radiohead",238,uni)) throw new AssertionError("exact title must win");
-  if(candidateScore("Creep","Other Artist",238,uni)>=0) throw new AssertionError("artist mismatch");
-  if(candidateScore("Creep","Radiohead",400,uni)>=0) throw new AssertionError("duration reject");
-  if(candidateScore("Creep","Radiohead",238,uni)<=candidateScore("Creep","Radiohead",236,uni)) throw new AssertionError("closer duration must win");
-  if(!normalize("Rick Astley - Never Gonna Give You Up!").equals("rick astley never gonna give you up")) throw new AssertionError("normalize");
-  if(getOptional("missing",null,null)!=null) throw new AssertionError("getOptional swallows 4xx");
-  System.out.println("lyrics provider fixtures passed");
- }
-}'''
-
-with tempfile.TemporaryDirectory() as tmp:
-    path = Path(tmp) / 'LyricProvidersCheck.java'
-    path.write_text(harness, encoding='utf-8')
-    subprocess.run([javac, '-cp', str(jar), '-d', tmp, str(path)], check=True)
-    subprocess.run([java, '-cp', os.pathsep.join([str(jar), tmp]), 'LyricProvidersCheck'], check=True)
-
-# --- part 3: real Lyrics/WordLyricsParser over TTML shapes ----------------
-# A tiny StAX-backed stand-in for android.util.Xml, so the production TTML
-# parser runs unmodified without an Android SDK or a pull-parser dependency.
-# Fixtures copy the structural shapes observed from the live providers; the
-# words are synthetic, no lyrics text is stored in the repository.
 xml_fake = r'''package org.xmlpull.v1;
 public interface XmlPullParser {
  int START_TAG=2, END_TAG=3, TEXT=4, END_DOCUMENT=1, DOCDECL=10;
@@ -338,32 +154,377 @@ unison_fixture = (
     '<p end="0:27.000"><span begin="0:24.500" end="0:25.000">no</span>'
     '<span begin="0:25.000" end="0:25.400">begin</span></p></div></body></tt>')
 
-with tempfile.TemporaryDirectory() as tmp:
-    src = Path(tmp) / 'src'
-    out = src / 'out'
-    out.mkdir(parents=True)
-    files = {
+
+ANDROID_FAKES = {
+    'android/os/SystemClock.java': '''
+package android.os;
+public final class SystemClock {
+ public static long elapsedRealtime() { return System.nanoTime() / 1_000_000; }
+}''',
+    'android/util/Base64.java': '''
+package android.util;
+public final class Base64 {
+ public static final int DEFAULT = 0;
+ public static byte[] decode(String value, int flags) { return java.util.Base64.getMimeDecoder().decode(value); }
+}''',
+    'android/util/LruCache.java': '''
+package android.util;
+public final class LruCache<K,V> {
+ private final java.util.Map<K,V> map = new java.util.HashMap<>();
+ public LruCache(int capacity) {}
+ public synchronized V get(K key) { return map.get(key); }
+ public synchronized V put(K key, V value) { return map.put(key, value); }
+ public synchronized void evictAll() { map.clear(); }
+}''',
+    'android/util/AtomicFile.java': '''
+package android.util;
+import java.io.*;
+import java.nio.file.*;
+public final class AtomicFile {
+ private final File file, pending;
+ public AtomicFile(File file) { this.file = file; pending = new File(file + ".new"); }
+ public FileInputStream openRead() throws IOException { return new FileInputStream(file); }
+ public FileOutputStream startWrite() throws IOException { return new FileOutputStream(pending); }
+ public void finishWrite(FileOutputStream out) throws IOException {
+  out.close();
+  Files.move(pending.toPath(), file.toPath(), StandardCopyOption.REPLACE_EXISTING);
+ }
+ public void failWrite(FileOutputStream out) {
+  try { out.close(); } catch (IOException ignored) { }
+  pending.delete();
+ }
+}''',
+    'app/nimarkogram/messenger/NimarkoConfig.java': '''
+package app.nimarkogram.messenger;
+public final class NimarkoConfig {
+ public static volatile boolean allowed = true;
+ public static boolean lrclibAllowed() { return allowed; }
+}''',
+    'org/telegram/messenger/AndroidUtilities.java': '''
+package org.telegram.messenger;
+public final class AndroidUtilities {
+ public static final java.util.concurrent.BlockingQueue<Runnable> ui = new java.util.concurrent.LinkedBlockingQueue<>();
+ public static void runOnUIThread(Runnable runnable) { ui.add(runnable); }
+}''',
+    'org/telegram/messenger/ApplicationLoader.java': '''
+package org.telegram.messenger;
+public final class ApplicationLoader {
+ public static final ApplicationLoader applicationContext = new ApplicationLoader();
+ public java.io.File getCacheDir() { return new java.io.File(System.getProperty("fixture.cache")); }
+}''',
+    'org/telegram/messenger/BuildVars.java': '''
+package org.telegram.messenger;
+public final class BuildVars { public static final String BUILD_VERSION_STRING = "fixture"; }
+''',
+    'org/telegram/messenger/DispatchQueue.java': '''
+package org.telegram.messenger;
+public final class DispatchQueue {
+ public DispatchQueue(String name) {}
+ public void postRunnable(Runnable runnable) { runnable.run(); }
+}''',
+    'org/telegram/messenger/FileLog.java': '''
+package org.telegram.messenger;
+public final class FileLog {
+ public static final java.util.List<String> logs = new java.util.concurrent.CopyOnWriteArrayList<>();
+ public static void d(String value) { logs.add(value); }
+}''',
+    'org/telegram/messenger/Utilities.java': '''
+package org.telegram.messenger;
+public final class Utilities { public static String MD5(String key) { return Integer.toHexString(key.hashCode()); } }
+''',
+}
+
+REFLECTION_HELPERS = '''
+ static Object invoke(String name, Class<?>[] types, Object... args) throws Exception {
+  java.lang.reflect.Method method = OnlineLyrics.class.getDeclaredMethod(name, types);
+  method.setAccessible(true);
+  try {
+   return method.invoke(null, args);
+  } catch (java.lang.reflect.InvocationTargetException error) {
+   throw (Exception) error.getCause();
+  }
+ }
+ static Lyrics found(Object result) throws Exception {
+  if (result == null) return null;
+  java.lang.reflect.Field field = result.getClass().getDeclaredField("lyrics");
+  field.setAccessible(true);
+  return (Lyrics) field.get(result);
+ }
+ static void check(boolean condition, String reason) {
+  if (!condition) throw new AssertionError(reason);
+ }
+'''
+
+NETWORK_FAKE = '''
+ static final class Reply {
+  final int code;
+  final String body, retryAfter;
+  Reply(int code, String body, String retryAfter) {
+   this.code = code;
+   this.body = body;
+   this.retryAfter = retryAfter;
+  }
+ }
+
+ static final Map<String, Reply> replies = new java.util.concurrent.ConcurrentHashMap<>();
+ static final List<String> requests = new java.util.concurrent.CopyOnWriteArrayList<>();
+ static volatile java.util.function.Function<URL, Reply> hook = url -> null;
+ static void reply(String url, int code, String body) {
+  replies.put(url, new Reply(code, body, null));
+ }
+ static void installNetwork() {
+  java.net.URL.setURLStreamHandlerFactory(protocol -> new URLStreamHandler() {
+   @Override protected URLConnection openConnection(URL url) {
+    return new HttpURLConnection(url) {
+     private Reply result;
+     public void connect() {}
+     public void disconnect() {}
+     public boolean usingProxy() { return false; }
+     public int getResponseCode() {
+      requests.add(url.toString());
+      result = hook.apply(url);
+      if (result == null) result = replies.getOrDefault(url.toString(), new Reply(404, "", null));
+      return result.code;
+     }
+     public String getHeaderField(String name) { return result.retryAfter; }
+     public InputStream getInputStream() {
+      return new ByteArrayInputStream(result.body.getBytes(java.nio.charset.StandardCharsets.UTF_8));
+     }
+    };
+   }
+  });
+ }
+'''
+
+PROVIDER_MAIN = r'''
+package app.exteraless.player;
+
+import app.nimarkogram.messenger.NimarkoConfig;
+import java.io.*;
+import java.net.*;
+import java.util.*;
+import java.util.concurrent.*;
+import org.json.*;
+import org.telegram.messenger.AndroidUtilities;
+import org.telegram.messenger.FileLog;
+
+public class ProviderCheck {
+''' + REFLECTION_HELPERS + NETWORK_FAKE + r'''
+ static final Class<?> Q = OnlineLyrics.Query.class;
+ static final OnlineLyrics.Query query = new OnlineLyrics.Query("Fixture Artist", "Paper Moon", "Fixture Album", 180);
+ static final String LRCLIB = "https://lrclib.net/api/get?artist_name=Fixture%20Artist&track_name=Paper%20Moon&album_name=Fixture%20Album&duration=180";
+ static final String LIRIQO = "https://api.liriqo-alfarrizi.my.id/v1/lyrics?title=Paper%20Moon&artist=Fixture%20Artist&duration=180";
+ static final String METADATA = "{\"title\":\"Paper Moon\",\"artist\":\"Fixture Artist\",\"duration\":180}";
+ static final String LRCLIB_FIXTURE = "{\"trackName\":\"Paper Moon\",\"artistName\":\"Fixture Artist\",\"duration\":180,\"syncedLyrics\":\"[00:01.237]Paper sky\"}";
+ static final String LIRIQO_FIXTURE = String.format("{\"metadata\":%s,\"tracks\":[\n   {\"provider\":\"apple_music_liriqo\",\"upstreamProvider\":\"Apple Music\",\"syncLevel\":\"syllable\",\"nativeWordTiming\":true,\n    \"timed\":[{\"start\":4030,\"end\":5000,\"text\":\"after\"},\n             {\"start\":1237,\"end\":2300,\"text\":\"月 月 🌙\\nsky\",\"words\":[\n                {\"start\":1237,\"end\":1351,\"text\":\"月\"},{\"start\":1500,\"end\":1600,\"text\":\"月\"},{\"start\":1650,\"end\":2000,\"text\":\"🌙\"}]}]},\n   {\"provider\":\"lrclib\",\"syncLevel\":\"line\",\"timed\":[{\"start\":1550,\"text\":\"Other paper sky\"}]},\n   {\"provider\":\"kuwo\",\"nativeWordTiming\":true,\"plain\":\"Unverified adapter\"},\n   {\"provider\":\"migu\",\"plain\":\"Unverified adapter\"},\n   {\"provider\":\"petitlyrics\",\"plain\":\"Unverified adapter\"}\n ],\"primary\":{\"provider\":\"apple_music_liriqo\",\"plain\":\"Already listed\"}}", METADATA);
+
+ static void matching() throws Exception {
+  Class<?>[] signature = {String.class, String.class, double.class, Q};
+  check((int) invoke("candidateScore", signature, "Paper Moon", "Fixture Artist", 180.0, query) >= 0, "exact");
+  check((int) invoke("candidateScore", signature, "Paper Moon", "Other Artist", 181.0, query) < 0, "different artist");
+  check((int) invoke("candidateScore", signature, "Paper Moon", "Fixture Artist", 186.0, query) < 0, "different track length");
+  for (String variant : Arrays.asList("Live", "Cover", "Remix", "Instrumental", "Official Audio Live")) {
+   check((int) invoke("candidateScore", signature, "Paper Moon (" + variant + ")", "Fixture Artist", 180.0, query) < 0,
+         "different version: " + variant);
+  }
+  check(!query.key().equals(new OnlineLyrics.Query(query.artist, query.title, "Other Album", 180).key()), "album key");
+  check(!query.key().equals(new OnlineLyrics.Query(query.artist, query.title + " (Official Audio)", query.album, 180).key()), "original title key");
+  check((long) invoke("retryDelay", new Class<?>[]{String.class}, "12") == 12_000L, "Retry-After seconds");
+ }
+
+ @SuppressWarnings("unchecked")
+ static void newProviderAndCache() throws Exception {
+  reply(LIRIQO, 200, LIRIQO_FIXTURE);
+  ArrayList<Lyrics> lyrics = (ArrayList<Lyrics>) invoke("requestLiriqo", new Class<?>[]{Q}, query);
+  check(lyrics.size() == 2, "LiriQo primary and unconfirmed providers");
+  Lyrics apple = lyrics.get(0);
+  Lyrics.Line line = apple.lines.get(0);
+  check(apple.hasWords() && apple.timing.equals("syllable") && apple.upstreamProvider.equals("Apple Music"), "native timing and attribution");
+  check(!apple.cacheable && line.time == 1237 && line.endTime == 2300 && line.text.contains("\n"), "line ordering, bounds and newline");
+  check(line.words.get(1).start == 2 && line.words.get(2).end == 6 && line.words.get(0).endTime == 1351, "Unicode, repeated words, segment end");
+
+  JSONObject noNative = new JSONObject(LIRIQO_FIXTURE);
+  noNative.getJSONArray("tracks").getJSONObject(0).put("nativeWordTiming", false);
+  ArrayList<Lyrics> lineOnly = (ArrayList<Lyrics>) invoke("parseLiriqo", new Class<?>[]{JSONObject.class, Q}, noNative, query);
+  check(lineOnly.get(0).synced && !lineOnly.get(0).hasWords(), "native flag required");
+  JSONObject broken = new JSONObject(LIRIQO_FIXTURE);
+  broken.getJSONArray("tracks").getJSONObject(0).getJSONArray("timed").getJSONObject(1).getJSONArray("words").getJSONObject(1).put("end", 1499);
+  lineOnly = (ArrayList<Lyrics>) invoke("parseLiriqo", new Class<?>[]{JSONObject.class, Q}, broken, query);
+  check(lineOnly.get(0).synced && !lineOnly.get(0).hasWords(), "invalid words keep line timing");
+  JSONObject mismatch = new JSONObject(LIRIQO_FIXTURE).put("primary", JSONObject.NULL);
+  mismatch.getJSONArray("tracks").getJSONObject(0).put("metadata", new JSONObject(METADATA).put("title", "Paper Moon (Live)"));
+  ArrayList<Lyrics> matched = (ArrayList<Lyrics>) invoke("parseLiriqo", new Class<?>[]{JSONObject.class, Q}, mismatch, query);
+  check(matched.size() == 1 && matched.get(0).sourceId.equals("lrclib"), "per-track metadata rejects a mismatched candidate");
+
+  Class<?> cache = Class.forName("app.exteraless.player.OnlineLyrics$CacheEntry");
+  java.lang.reflect.Constructor<?> constructor = cache.getDeclaredConstructor(ArrayList.class, int.class, long.class);
+  constructor.setAccessible(true);
+  long now = System.currentTimeMillis();
+  Object entry = constructor.newInstance(lyrics, OnlineLyrics.PARTIAL, now);
+  JSONObject encoded = (JSONObject) invoke("encodeCache", new Class<?>[]{cache}, entry);
+  Object decoded = invoke("decodeCache", new Class<?>[]{JSONObject.class}, encoded);
+  java.lang.reflect.Field field = cache.getDeclaredField("sources");
+  field.setAccessible(true);
+  Lyrics restored = ((ArrayList<Lyrics>) field.get(decoded)).get(0);
+  check(restored.lines.get(0).words.get(0).endTime == 1351 && restored.lines.get(0).time == 1237 &&
+        restored.lines.get(0).endTime == 2300 && restored.upstreamProvider.equals("Apple Music") &&
+        restored.sourceId.equals("apple_music") && restored.sourceUrl.equals(apple.sourceUrl), "exact cache round trip");
+  check(invoke("decodeCache", new Class<?>[]{JSONObject.class}, encoded.put("v", 12)) == null, "old cache version rejected");
+  Object extinct = constructor.newInstance(null, OnlineLyrics.NOT_FOUND, now - 61_000);
+  check(invoke("decodeCache", new Class<?>[]{JSONObject.class}, invoke("encodeCache", new Class<?>[]{cache}, extinct)) == null, "negative TTL");
+ }
+
+ static void existingProviders() throws Exception {
+  String ttml = "<tt><body><p begin='1.237s' end='2s'><span begin='1.237s' end='1.911s'>Synthetic</span></p></body></tt>";
+  reply("https://lrc.red/search.json?q=Fixture%20Artist%20Paper%20Moon", 200,
+        new JSONObject().put("hits", new JSONArray().put(new JSONObject(METADATA).put("isrc", "FIXTURE"))).toString());
+  reply("https://lrc.red/s/FIXTURE.ttml", 200, ttml);
+  Lyrics red = found(invoke("requestLrcRed", new Class<?>[]{Q}, query));
+  check(red != null && red.sourceUrl.equals("https://lrc.red/") && red.lines.get(0).words.get(0).endTime == 1911, "LRC.RED and TTML bounds");
+  reply("https://lyrics-api.binimum.org/getLyrics?track=Paper%20Moon&artist=Fixture%20Artist", 200,
+        new JSONObject().put("results", new JSONArray().put(new JSONObject().put("track_name", "Paper Moon")
+          .put("artist_name", "Fixture Artist").put("duration", 180).put("lyricsUrl", "https://lrc.red/s/FIXTURE.ttml"))).toString());
+  Lyrics binimum = found(invoke("requestBinimum", new Class<?>[]{Q}, query));
+  check(binimum != null && binimum.sourceId.equals(red.sourceId), "Binimum shares catalog");
+  reply("https://unison.betterlyrics.org/lyrics?song=Paper%20Moon&artist=Fixture%20Artist&album=Fixture%20Album", 200,
+        new JSONObject().put("success", true).put("data", new JSONObject().put("song", "Paper Moon")
+          .put("artist", "Fixture Artist").put("lyrics", ttml)).toString());
+  check(found(invoke("requestUnison", new Class<?>[]{Q}, query)) != null, "Unison uses original adapter");
+  reply("https://api.betterlyrics.org/getLyrics?s=Paper%20Moon&a=Fixture%20Artist&al=Fixture%20Album&d=180", 200,
+        new JSONObject().put("ttml", ttml).toString());
+  check(found(invoke("requestBetterLyrics", new Class<?>[]{Q}, query)) != null, "BetterLyrics uses original adapter");
+  replies.clear();
+ }
+
+ static void drainUntil(java.util.function.BooleanSupplier done) throws Exception {
+  long end = System.nanoTime() + TimeUnit.SECONDS.toNanos(6);
+  while (!done.getAsBoolean() && System.nanoTime() < end) {
+   Runnable callback = AndroidUtilities.ui.poll(100, TimeUnit.MILLISECONDS);
+   if (callback != null) callback.run();
+  }
+  check(done.getAsBoolean(), "Timed out waiting for UI callback");
+ }
+
+ static void batches() throws Exception {
+  requests.clear();
+  reply(LRCLIB, 200, LRCLIB_FIXTURE);
+  replies.put(LIRIQO, new Reply(429, "", "30"));
+  hook = url -> url.getHost().equals("api.betterlyrics.org") ? new Reply(403, "", null) : null;
+  List<Integer> first = new ArrayList<>();
+  List<Integer> joined = new ArrayList<>();
+  OnlineLyrics.fetch(query, (sources, status) -> first.add(status));
+  OnlineLyrics.fetch(query, (sources, status) -> joined.add(status));
+  drainUntil(() -> first.contains(OnlineLyrics.PARTIAL));
+  check(first.equals(joined) && first.get(0) == OnlineLyrics.OK, "single flight and progressive delivery");
+  check(Collections.frequency(requests, LRCLIB) == 1 && Collections.frequency(requests, LIRIQO) == 1, "one request per batch");
+  check(requests.stream().noneMatch(url -> url.contains("musixmatch")), "no invalid lrcmux requests");
+  check(FileLog.logs.contains("LinkiLyrics liriqo rate_limited") && FileLog.logs.contains("LinkiLyrics betterlyrics access_403"),
+        "distinct safe network outcomes");
+  OnlineLyrics.loadCached(query, (sources, status) -> {
+   check(status == OnlineLyrics.PARTIAL && sources != null && sources.get(0).lines.get(0).time == 1237, "usable partial cache");
+  });
+  first.clear();
+  OnlineLyrics.refresh(query, (sources, status) -> first.add(status));
+  drainUntil(() -> first.contains(OnlineLyrics.PARTIAL));
+  check(Collections.frequency(requests, LIRIQO) == 1, "429 backoff applies to refresh");
+
+  replies.clear();
+  CountDownLatch oldStarted = new CountDownLatch(1);
+  CountDownLatch releaseOld = new CountDownLatch(1);
+  java.util.concurrent.atomic.AtomicBoolean old = new java.util.concurrent.atomic.AtomicBoolean(true);
+  hook = url -> {
+   if (url.toString().equals(LRCLIB) && old.compareAndSet(true, false)) {
+    oldStarted.countDown();
+    try { releaseOld.await(4, TimeUnit.SECONDS); } catch (InterruptedException ignored) { }
+    return new Reply(200, LRCLIB_FIXTURE.replace("Paper sky", "Cancelled generation"), null);
+   }
+   if (url.toString().equals(LRCLIB)) return new Reply(200, LRCLIB_FIXTURE, null);
+   return null;
+  };
+  List<Lyrics> visible = new ArrayList<>();
+  OnlineLyrics.refresh(query, (sources, status) -> { throw new AssertionError("cancelled generation published"); });
+  check(oldStarted.await(4, TimeUnit.SECONDS), "first A began");
+  OnlineLyrics.cancel(query.key());
+  OnlineLyrics.Query other = new OnlineLyrics.Query("Other Artist", "Other Song", null, 180);
+  OnlineLyrics.fetch(other, (sources, status) -> { throw new AssertionError("B published after cancellation"); });
+  OnlineLyrics.cancel(other.key());
+  OnlineLyrics.refresh(query, (sources, status) -> {
+   if (sources != null) visible.addAll(sources);
+  });
+  releaseOld.countDown();
+  drainUntil(() -> !visible.isEmpty());
+  check(visible.stream().allMatch(item -> item.lines.get(0).text.equals("Paper sky")), "A → B → A latest batch");
+  OnlineLyrics.cancelAll();
+  NimarkoConfig.allowed = false;
+  int count = requests.size();
+  OnlineLyrics.refresh(query, (sources, status) -> check(status == OnlineLyrics.DISABLED, "refresh respects consent"));
+  Thread.sleep(100);
+  check(requests.size() == count, "no sockets after disabling");
+ }
+
+ public static void main(String[] args) throws Exception {
+  installNetwork();
+  matching();
+  newProviderAndCache();
+  existingProviders();
+  batches();
+  System.out.println("Provider, matching, cache, cancellation, consent and network fixtures passed");
+  System.exit(0);
+ }
+}
+'''
+
+
+def run_java_test(jar, files, main, args=(), setup=None):
+    javac = shutil.which('javac')
+    if not javac:
+        raise SystemExit('javac is required')
+    java = os.environ.get('JAVA') or str(Path(javac).with_name('java.exe' if os.name == 'nt' else 'java'))
+    common = {
         'org/xmlpull/v1/XmlPullParser.java': xml_fake,
         'org/xmlpull/v1/XmlPullParserException.java': xml_exception_fake,
         'android/util/Xml.java': android_xml_fake,
         'android/text/TextUtils.java': textutils_fake,
-        'TtmlCheck.java': ttml_main,
-    }
-    for name, text in files.items():
-        p = src / name
-        p.parent.mkdir(parents=True, exist_ok=True)
-        p.write_text(text, encoding='utf-8')
-    fixtures = []
-    for name, text in (('lrc_red.ttml', lrc_red_fixture), ('better_lyrics.ttml', better_lyrics_fixture),
-                       ('unison.ttml', unison_fixture)):
-        p = src / name
-        p.write_text(text, encoding='utf-8')
-        fixtures.append(str(p))
-    if args.live_dir:
-        for p in sorted(args.live_dir.glob('*.ttml')):
-            fixtures.append(str(p))
-    player = root / 'TMessagesProj/src/main/java/app/exteraless/player'
-    subprocess.run([javac, '-cp', str(jar), '-d', str(out),
-                    str(player / 'Lyrics.java'), str(player / 'WordLyricsParser.java')]
-                   + [str(src / n) for n in files], check=True)
-    subprocess.run([java, '-cp', os.pathsep.join([str(jar), str(out)]), 'TtmlCheck'] + fixtures, check=True)
+    } | ANDROID_FAKES | files
+    with tempfile.TemporaryDirectory() as tmp:
+        directory = Path(tmp)
+        paths = []
+        for name, code in common.items():
+            path = directory / name
+            path.parent.mkdir(parents=True, exist_ok=True)
+            path.write_text(code, encoding='utf-8')
+            paths.append(path)
+        paths += [player / (name + '.java') for name in
+                  ('Lyrics', 'WordLyricsParser', 'OnlineLyrics', 'LyricsDeadline', 'LyricsWorkers')]
+        classpath = os.pathsep.join([str(jar), tmp])
+        fixture_args = setup(directory) if setup else []
+        subprocess.run([javac, '-encoding', 'UTF-8', '-cp', str(jar), '-d', tmp, *map(str, paths)], check=True)
+        subprocess.run([java, '-Dfixture.cache=' + tmp, '-cp', classpath, main, *args, *fixture_args],
+                       check=True, timeout=25)
+
+
+def main():
+    parser = argparse.ArgumentParser()
+    parser.add_argument('--json-jar', type=Path, required=True)
+    parser.add_argument('--live-dir', type=Path, help='optional directory of TTML responses to structure-check')
+    args = parser.parse_args()
+    run_java_test(args.json_jar.resolve(),
+                  {'app/exteraless/player/ProviderCheck.java': PROVIDER_MAIN},
+                  'app.exteraless.player.ProviderCheck')
+
+    def fixtures(directory):
+        paths = []
+        for name, fixture in [('lrc_red.ttml', lrc_red_fixture), ('better_lyrics.ttml', better_lyrics_fixture),
+                              ('unison.ttml', unison_fixture)]:
+            path = directory / name
+            path.write_text(fixture, encoding='utf-8')
+            paths.append(str(path))
+        if args.live_dir:
+            paths += [str(path) for path in sorted(args.live_dir.glob('*.ttml'))]
+        return paths
+
+    run_java_test(args.json_jar.resolve(), {'TtmlCheck.java': ttml_main}, 'TtmlCheck', setup=fixtures)
+
+
+if __name__ == '__main__':
+    main()

@@ -75,7 +75,7 @@ function createService(config, telegram, botUsername) {
     const used = store.get('SELECT COALESCE(SUM(input_bytes+output_bytes),0) AS bytes FROM submissions').bytes;
     const pending = store.get("SELECT COUNT(*) AS n FROM submissions WHERE status IN ('pending','processing')").n;
     const disk = fs.statfsSync(config.dataDir);
-    if (used + (receiving + 1) * config.maxUpload + 1024 * 1024 > config.maxStorage || pending >= config.maxPending
+    if (used + (receiving + 1) * config.maxUpload + 1024 * 1024 > config.maxStorage || pending + receiving >= config.maxPending
         || disk.bavail * disk.bsize < config.maxUpload + 32 * 1024 * 1024) {
       throw new HttpError(507, 'На сервере пока нет места. Обратитесь к администратору.');
     }

@@ -7,11 +7,11 @@ const os = require('node:os');
 const path = require('node:path');
 const sharp = require('sharp');
 const {createService} = require('../app');
-async function fixture(t) {
+async function fixture(t, maxPending = 10) {
   const dir = await fs.mkdtemp(path.join(os.tmpdir(), 'linki-banners-test-'));
   const calls = []; let nextMessage = 1;
   const telegram = {call: async (method, payload) => { calls.push({method, payload}); return {message_id: nextMessage++}; }};
-  const config = {dataDir: dir, maxStorage: 64 * 1024 * 1024, maxPending: 10, maxUpload: 8 * 1024 * 1024,
+  const config = {dataDir: dir, maxStorage: 64 * 1024 * 1024, maxPending, maxUpload: 8 * 1024 * 1024,
     adminIds: ['100'], adminChat: '100', baseUrl: 'https://banners.example.com', botToken: 'fake-token', notificationDelay: 0};
   const service = createService(config, telegram, 'banner_test_bot');
   const server = http.createServer(service.handle);
@@ -124,6 +124,15 @@ test('concurrent uploads create at most one pending submission for the same user
   assert.deepEqual(results.map(r => r.status).sort(), [200, 409]);
   assert.equal(f.service.store.get("SELECT COUNT(*) AS n FROM submissions WHERE status='pending'").n, 1);
   const successful = results.find(r => r.status === 200); await f.card(successful.body.submission_id);
+});
+
+test('concurrent users share the configured moderation limit', async t => {
+  const f = await fixture(t, 1);
+  const tokens = [await f.auth(200), await f.auth(201)];
+  const data = await image();
+  const results = await Promise.all(tokens.map((token, i) => f.submit(token, 200 + i, data)));
+  assert.deepEqual(results.map(r => r.status).sort(), [200, 507]);
+  await f.card(results.find(r => r.status === 200).body.submission_id);
 });
 
 test('PNG, JPEG, WebP, GIF, TIFF and AVIF sources produce static WebP after approval', async t => {

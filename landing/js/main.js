@@ -96,13 +96,14 @@ function initThemeToggle() {
   if (!btn) return;
   const label = document.querySelector("[data-theme-label]");
   const meta = document.querySelector('meta[name="theme-color"]');
-  const ORDER = ["gray", "purple", "red", "yellow"];
+  const ORDER = ["purple", "gray", "red", "yellow"];
+  const LABELS = { purple: "фиолетовый", gray: "серый", red: "красный", yellow: "жёлтый" };
 
   const apply = (theme) => {
     const root = document.documentElement;
     root.setAttribute("data-theme", theme);
-    if (label) label.textContent = theme;
-    btn.setAttribute("aria-label", `Сменить тему (сейчас ${theme})`);
+    if (label) label.textContent = LABELS[theme];
+    btn.setAttribute("aria-label", `Сменить тему (сейчас ${LABELS[theme]})`);
     if (meta) {
       const bg = getComputedStyle(root).getPropertyValue("--bg").trim();
       if (bg) meta.setAttribute("content", bg);
@@ -114,7 +115,7 @@ function initThemeToggle() {
     }
   };
 
-  const current = () => document.documentElement.getAttribute("data-theme") || "gray";
+  const current = () => document.documentElement.getAttribute("data-theme") || "purple";
 
   // Синхронизируем подпись с темой, могшей прийти из localStorage до отрисовки
   apply(current());
@@ -129,7 +130,7 @@ function initThemeToggle() {
 function initChannelNotice() {
   const notice = document.getElementById("channel-notice");
   if (!notice) return;
-  const KEY = "lg-channel-notice-2.9";
+  const KEY = "lg-channel-notice-2.10.2";
   const WEEK = 7 * 24 * 60 * 60 * 1000;
 
   let dismissed = 0;

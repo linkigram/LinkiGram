@@ -31,8 +31,8 @@ appearance = read(APPEARANCE)
 launch = read(LAUNCH)
 
 check(
-    "config key exists with disabled default",
-    'getBoolean("drawSnowEverywhere", false)' in config,
+    "config key exists with enabled default",
+    'getBoolean("drawSnowEverywhere", true)' in config,
 )
 check(
     "config toggle persists the same key",
@@ -44,9 +44,9 @@ check(
     and "if (registered) {" in overlay,
 )
 check(
-    "overlay is skipped in power saver and without canvas support",
-    "LiteMode.isPowerSaverApplied()" in overlay
-    and "LiteMode.isEnabled(LiteMode.FLAG_CHAT_BACKGROUND)" in overlay,
+    "deferred attachment respects the active screen and setting",
+    "OneShotPreDrawListener.add(content" in overlay
+    and "resumed.get() == activity && NimarkoConfig.drawSnowEverywhere" in overlay,
 )
 check(
     "overlay is removed when the activity pauses",

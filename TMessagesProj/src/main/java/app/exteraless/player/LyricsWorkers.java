@@ -8,11 +8,7 @@ import java.util.concurrent.TimeUnit;
 
 /** Run provider requests without queueing behind stalled sockets. */
 final class LyricsWorkers {
-    // Allow the old and new track to overlap while Android releases cancelled sockets.
-    // Never queue a new track behind sockets which may ignore interruption. If both
-    // generations are still stuck, reject promptly so the caller can report an error.
-    // The ceiling covers two full provider batches: the new track must not be
-    // rejected while the previous generation is still releasing its sockets.
+    // Allow several bounded stages to overlap while cancelled sockets close.
     private static final ExecutorService PUBLIC = create(26, "lyrics-provider");
 
     private static ExecutorService create(int maximum, String name) {

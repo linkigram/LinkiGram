@@ -227,11 +227,13 @@ public class WavySeekBar extends View {
 
     @Override
     protected void onDraw(@NonNull Canvas canvas) {
+        boolean motion = android.os.Build.VERSION.SDK_INT < 26 || android.animation.ValueAnimator.areAnimatorsEnabled();
+        if (!motion) amplitude = 0;
         if (app.nimarkogram.messenger.appearance.LinkiGramYouTheme.isEnabled()) {
             long now = SystemClock.elapsedRealtime();
             float dt = frozen ? 0f : lastFrame == 0 ? 0.016f : Math.min(0.05f, (now - lastFrame) / 1000f);
             lastFrame = frozen ? 0 : now;
-            float targetAmplitude = playing || dragging ? dp(3) : 0f;
+            float targetAmplitude = motion && (playing || dragging) ? Math.min(maxAmplitude, dp(3)) : 0f;
             amplitude += (targetAmplitude - amplitude) * (1f - (float) Math.pow(0.78, dt / 0.04f));
             if (!frozen) phase = (phase + 4.5f * dt) % TAU;
 
@@ -301,7 +303,7 @@ public class WavySeekBar extends View {
         long now = SystemClock.elapsedRealtime();
         float dt = frozen ? 0f : lastFrame == 0 ? 0.016f : Math.min(0.05f, (now - lastFrame) / 1000f);
         lastFrame = frozen ? 0 : now;
-        float targetAmp = playing ? maxAmplitude : 0f;
+        float targetAmp = motion && playing ? maxAmplitude : 0f;
         amplitude += (targetAmp - amplitude) * (1f - (float) Math.pow(0.85, dt / 0.04f));
         if (Math.abs(amplitude - targetAmp) < dpf2(0.05f)) {
             amplitude = targetAmp;
@@ -363,19 +365,24 @@ public class WavySeekBar extends View {
         info.setRangeInfo(AccessibilityNodeInfo.RangeInfo.obtain(AccessibilityNodeInfo.RangeInfo.RANGE_TYPE_PERCENT, 0, 100, getProgress() * 100f));
         info.addAction(AccessibilityNodeInfo.AccessibilityAction.ACTION_SCROLL_FORWARD);
         info.addAction(AccessibilityNodeInfo.AccessibilityAction.ACTION_SCROLL_BACKWARD);
+        info.addAction(AccessibilityNodeInfo.AccessibilityAction.ACTION_SET_PROGRESS);
     }
 
     @Override
     public boolean performAccessibilityAction(int action, Bundle arguments) {
-        if (action == AccessibilityNodeInfo.ACTION_SCROLL_FORWARD || action == AccessibilityNodeInfo.ACTION_SCROLL_BACKWARD) {
-            float value = Math.max(0f, Math.min(1f, progress + (action == AccessibilityNodeInfo.ACTION_SCROLL_FORWARD ? 0.05f : -0.05f)));
-            progress = value;
-            if (delegate != null) {
-                delegate.onSeekEnd(value, true);
-            }
-            invalidate();
-            return true;
+        float target;
+        if (action == AccessibilityNodeInfo.AccessibilityAction.ACTION_SET_PROGRESS.getId() &&
+                arguments != null && arguments.containsKey(AccessibilityNodeInfo.ACTION_ARGUMENT_PROGRESS_VALUE)) {
+            target = arguments.getFloat(AccessibilityNodeInfo.ACTION_ARGUMENT_PROGRESS_VALUE) / 100f;
+        } else if (action == AccessibilityNodeInfo.ACTION_SCROLL_FORWARD || action == AccessibilityNodeInfo.ACTION_SCROLL_BACKWARD) {
+            target = progress + (action == AccessibilityNodeInfo.ACTION_SCROLL_FORWARD ? 0.05f : -0.05f);
+        } else {
+            return super.performAccessibilityAction(action, arguments);
         }
-        return super.performAccessibilityAction(action, arguments);
+        if (delegate == null || !Float.isFinite(target)) return false;
+        progress = Math.max(0f, Math.min(1f, target));
+        delegate.onSeekEnd(progress, true);
+        invalidate();
+        return true;
     }
 }
