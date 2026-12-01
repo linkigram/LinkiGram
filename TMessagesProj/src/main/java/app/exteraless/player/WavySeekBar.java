@@ -16,6 +16,9 @@ import android.view.View;
 import android.view.accessibility.AccessibilityNodeInfo;
 
 import androidx.annotation.NonNull;
+import androidx.dynamicanimation.animation.FloatValueHolder;
+import androidx.dynamicanimation.animation.SpringAnimation;
+import androidx.dynamicanimation.animation.SpringForce;
 
 public class WavySeekBar extends View {
 
@@ -43,6 +46,11 @@ public class WavySeekBar extends View {
     private float phase;
     private long lastFrame;
     private boolean frozen;
+    private float buffered;
+    private float bufferedTarget;
+    private final SpringAnimation bufferSpring = new SpringAnimation(new FloatValueHolder())
+            .setSpring(new SpringForce(0f).setDampingRatio(SpringForce.DAMPING_RATIO_NO_BOUNCY).setStiffness(350f));
+    private final Paint bufferPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
     private float maxAmplitude = dp(4);
 
     public WavySeekBar(Context context) {
@@ -54,6 +62,15 @@ public class WavySeekBar extends View {
         trackPaint.setStyle(Paint.Style.STROKE);
         trackPaint.setStrokeWidth(dp(4));
         trackPaint.setStrokeCap(Paint.Cap.ROUND);
+        bufferPaint.setStyle(Paint.Style.STROKE);
+        bufferPaint.setStrokeWidth(dp(4));
+        bufferPaint.setStrokeCap(Paint.Cap.ROUND);
+        bufferSpring.setMinimumVisibleChange(0.001f);
+        bufferSpring.addUpdateListener((animation, value, velocity) -> {
+            buffered = value;
+            invalidate();
+        });
+        setFocusable(true);
         setImportantForAccessibility(IMPORTANT_FOR_ACCESSIBILITY_YES);
     }
 
@@ -65,6 +82,7 @@ public class WavySeekBar extends View {
         wavePaint.setColor(active);
         fillPaint.setColor(active);
         trackPaint.setColor(inactive);
+        bufferPaint.setColor(androidx.core.graphics.ColorUtils.blendARGB(inactive, active, 0.48f));
         invalidate();
     }
 
@@ -85,6 +103,43 @@ public class WavySeekBar extends View {
             progress = value;
             invalidate();
         }
+    }
+
+    public void setBufferedProgress(float value) {
+        float next = Float.isFinite(value) ? Math.max(0f, Math.min(1f, value)) : 0f;
+        if (bufferedTarget == next) {
+            return;
+        }
+        bufferedTarget = next;
+        if (next < buffered || !isAttachedToWindow()
+                || (android.os.Build.VERSION.SDK_INT >= 26 && !android.animation.ValueAnimator.areAnimatorsEnabled())) {
+            bufferSpring.cancel();
+            buffered = next;
+            invalidate();
+        } else {
+            if (!bufferSpring.isRunning()) {
+                bufferSpring.setStartValue(buffered);
+            }
+            bufferSpring.animateToFinalPosition(next);
+        }
+    }
+
+    public void resetBufferedProgress() {
+        bufferSpring.cancel();
+        buffered = bufferedTarget = 0f;
+        invalidate();
+    }
+
+    @Override
+    protected void onDetachedFromWindow() {
+        super.onDetachedFromWindow();
+        bufferSpring.cancel();
+        buffered = bufferedTarget;
+    }
+
+    private void drawBuffer(Canvas canvas, float from, float center, float start, float end) {
+        float to = start + buffered * (end - start);
+        if (from < to) canvas.drawLine(from, center, to, center, bufferPaint);
     }
 
     public float getProgress() {
@@ -211,7 +266,10 @@ public class WavySeekBar extends View {
                 canvas.drawPath(path, wavePaint);
             }
             float restStart = Math.min(end, x + gap + dp(2));
-            if (restStart < end) canvas.drawLine(restStart, cy, end, cy, trackPaint);
+            if (restStart < end) {
+                canvas.drawLine(restStart, cy, end, cy, trackPaint);
+                drawBuffer(canvas, restStart, cy, start, end - dp(2));
+            }
             canvas.drawCircle(end - dp(2), cy, dp(2), fillPaint);
             rect.set(x - dp(1.5f), cy - dp(12), x + dp(1.5f), cy + dp(12));
             canvas.drawRoundRect(rect, dp(2), dp(2), fillPaint);
@@ -285,6 +343,7 @@ public class WavySeekBar extends View {
         float restX = Math.min(stopX, x + thumbW / 2f + gap);
         if (restX < stopX) {
             canvas.drawLine(restX, cy, stopX, cy, trackPaint);
+            drawBuffer(canvas, restX, cy, left, stopX);
         }
         canvas.drawCircle(stopX, cy, dp(2), fillPaint);
         rect.set(x - thumbW / 2f, cy - dp(14), x + thumbW / 2f, cy + dp(14));

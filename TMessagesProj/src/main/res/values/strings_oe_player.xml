@@ -55,4 +55,6 @@
     <string name="OEPlayerDownloadDone">Saved for offline</string>
     <string name="OEPlayerDownloadFailed">Couldn\'t download the track</string>
     <string name="OEPlayerDownloadExists">Already available offline</string>
+    <string name="OEPlayerShowDuration">Show total duration</string>
+    <string name="OEPlayerShowRemaining">Show time remaining</string>
 </resources>

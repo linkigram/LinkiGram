@@ -55,4 +55,6 @@
     <string name="OEPlayerDownloadDone">Сохранено для офлайна</string>
     <string name="OEPlayerDownloadFailed">Не удалось скачать трек</string>
     <string name="OEPlayerDownloadExists">Уже доступно офлайн</string>
+    <string name="OEPlayerShowDuration">Показать полную длительность</string>
+    <string name="OEPlayerShowRemaining">Показать оставшееся время</string>
 </resources>

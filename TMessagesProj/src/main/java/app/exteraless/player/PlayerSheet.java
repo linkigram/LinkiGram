@@ -23,6 +23,7 @@ import android.util.TypedValue;
 import android.view.Gravity;
 import android.view.MotionEvent;
 import android.view.View;
+import android.view.accessibility.AccessibilityNodeInfo;
 import android.view.ViewConfiguration;
 import android.view.ViewGroup;
 import android.view.ViewOutlineProvider;
@@ -183,6 +184,7 @@ public class PlayerSheet extends BottomSheet implements NotificationCenter.Notif
         }, timeoutMs);
         return generation;
     }
+    private boolean showRemainingTime = true;
     private boolean seeking;
     private float seekProgress;
     private Boolean lightBars;
@@ -454,6 +456,11 @@ public class PlayerSheet extends BottomSheet implements NotificationCenter.Notif
         timeLeft.setTextSize(TypedValue.COMPLEX_UNIT_DIP, 13);
         timeLeft.setFontFeatureSettings("tnum");
         timeLeft.setGravity(Gravity.RIGHT);
+        updateDurationAction();
+        timeLeft.setOnClickListener(v -> {
+            showRemainingTime = !showRemainingTime;
+            updateTimes();
+        });
         timeRow.addView(timeLeft, LayoutHelper.createLinear(0, LayoutHelper.WRAP_CONTENT, 1f));
         layout.addView(timeRow);
 
@@ -480,6 +487,10 @@ public class PlayerSheet extends BottomSheet implements NotificationCenter.Notif
         speedButton = new MorphButton(context, PlayerIcon.stroke(PlayerIcon.SPEED, 20));
         speedButton.setRadius(dp(26), dp(8), false);
         speedButton.setOnClickListener(v -> cycleSpeed());
+        speedButton.setOnLongClickListener(v -> {
+            showSpeedOptions(v);
+            return true;
+        });
         group.addView(speedButton, LayoutHelper.createLinear(0, 52, 1f));
         lyricsButton = new MorphButton(context, PlayerIcon.stroke(PlayerIcon.LYRICS, 20));
         lyricsButton.setText(getString(R.string.OEPlayerLyrics));
@@ -1030,6 +1041,7 @@ public class PlayerSheet extends BottomSheet implements NotificationCenter.Notif
         String key = PlayerArt.key(mo);
         boolean changed = !TextUtils.equals(key, currentKey);
         if (changed) {
+            seekBar.resetBufferedProgress();
             OnlineLyrics.cancel(lyricsQueryKey);
             ++lyricsRequestGeneration;
         }
@@ -1170,6 +1182,22 @@ public class PlayerSheet extends BottomSheet implements NotificationCenter.Notif
         updateSpeed();
     }
 
+    private void showSpeedOptions(View anchor) {
+        MediaController media = MediaController.getInstance();
+        float currentSpeed = media.getPlaybackSpeed(true);
+        DecimalFormat format = new DecimalFormat("0.##", DecimalFormatSymbols.getInstance(currentLocale()));
+        ItemOptions options = ItemOptions.makeOptions(container, colors.provider(resourcesProvider), anchor, true);
+        float[] orderedSpeeds = SPEEDS.clone();
+        java.util.Arrays.sort(orderedSpeeds);
+        for (float speed : orderedSpeeds) {
+            options.addChecked(Math.abs(speed - currentSpeed) < 0.01f, format.format(speed) + "×", () -> {
+                media.setPlaybackSpeed(true, speed);
+                updateSpeed();
+            });
+        }
+        options.show();
+    }
+
     private void togglePlay() {
         MediaController mc = MediaController.getInstance();
         if (mc.isDownloadingCurrentMessage()) {
@@ -1215,6 +1243,7 @@ public class PlayerSheet extends BottomSheet implements NotificationCenter.Notif
         if (!seeking) {
             seekBar.setProgress(mo.audioProgress);
         }
+        seekBar.setBufferedProgress(mo.bufferedProgress);
         updateTimes();
         if (lyricsMode) {
             lyricsView.setPosition((long) (mo.audioProgress * mo.getDuration() * 1000));
@@ -1229,7 +1258,8 @@ public class PlayerSheet extends BottomSheet implements NotificationCenter.Notif
         int duration = (int) Math.round(mo.getDuration());
         int now = seeking ? (int) (duration * seekProgress) : Math.min(duration, mo.audioProgressSec);
         String a = formatTime(now);
-        String b = "−" + formatTime(Math.max(0, duration - now));
+        String b = duration <= 0 ? "–:––"
+                : showRemainingTime ? "−" + formatTime(Math.max(0, duration - now)) : formatTime(duration);
         if (!TextUtils.equals(timeNow.getText(), a)) {
             timeNow.setText(a);
             bubble.setText(a);
@@ -1237,6 +1267,18 @@ public class PlayerSheet extends BottomSheet implements NotificationCenter.Notif
         if (!TextUtils.equals(timeLeft.getText(), b)) {
             timeLeft.setText(b);
         }
+    }
+
+    private void updateDurationAction() {
+        timeLeft.setAccessibilityDelegate(new View.AccessibilityDelegate() {
+            @Override
+            public void onInitializeAccessibilityNodeInfo(View host, AccessibilityNodeInfo info) {
+                super.onInitializeAccessibilityNodeInfo(host, info);
+                info.addAction(new AccessibilityNodeInfo.AccessibilityAction(
+                        AccessibilityNodeInfo.ACTION_CLICK,
+                        getString(showRemainingTime ? R.string.OEPlayerShowDuration : R.string.OEPlayerShowRemaining)));
+            }
+        });
     }
 
     private static String formatTime(int seconds) {
