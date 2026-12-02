@@ -188,6 +188,7 @@ public class MainTabsActivity extends ViewPagerActivity implements NotificationC
         source.setupRenderer(new RenderNodeWithHash.Renderer() {
             private final RectF captureInPage = new RectF();
             private final RectF captureInHost = new RectF();
+            private final RectF pagePosition = new RectF();
             @Override
             public void renderNodeCalculateHash(IBlur3Hash hash) {
                 hash.add(getEstBackgroundColor());
@@ -203,13 +204,14 @@ public class MainTabsActivity extends ViewPagerActivity implements NotificationC
                 for (int a = 0, N = fragmentsArr.size(); a < N; a++) {
                     final FragmentState state = fragmentsArr.valueAt(a);
                     final BaseFragment fragment = state.fragment;
-                    if (fragment.fragmentView == null) {
+                    if (fragment.fragmentView == null || !fragment.fragmentView.isShown()
+                            || fragment.fragmentView.getWidth() <= 0 || fragment.fragmentView.getHeight() <= 0) {
                         continue;
                     }
-                    if (!ViewPositionWatcher.computeRectInParent(fragment.fragmentView, contentView, fragmentPosition)) {
+                    if (!ViewPositionWatcher.computeRectInParent(fragment.fragmentView, contentView, pagePosition)) {
                         continue;
                     }
-                    if (fragmentPosition.right <= 0 || fragmentPosition.left >= fragmentView.getMeasuredWidth()) {
+                    if (pagePosition.right <= 0 || pagePosition.left >= fragmentView.getMeasuredWidth()) {
                         continue;
                     }
 
@@ -218,8 +220,10 @@ public class MainTabsActivity extends ViewPagerActivity implements NotificationC
                         final GlassSourceRenderNode pageSource = frosted ? delegate.getFrostedGlassSource() : delegate.getGlassSource();
                         if (pageSource != null || !frosted && delegate.getTabGlassCapture() != null) {
                             hash.add(fragment.getThemedColor(delegate.getTabGlassBackgroundKey()));
-                            hash.addF(fragmentPosition.left);
-                            hash.addF(fragmentPosition.top);
+                            hash.addF(pagePosition.left);
+                            hash.addF(pagePosition.top);
+                            hash.addF(pagePosition.right);
+                            hash.addF(pagePosition.bottom);
                             hash.add(fragment.getClassGuid());
                         }
                     }
@@ -228,9 +232,6 @@ public class MainTabsActivity extends ViewPagerActivity implements NotificationC
 
             @Override
             public void renderNodeUpdateDisplayList(Canvas canvas) {
-                final int width = fragmentView.getMeasuredWidth();
-                final int height = fragmentView.getMeasuredHeight();
-
                 final boolean capturePageDirectly = !frosted && tabsView != null
                         && ViewPositionWatcher.computeRectInParent(tabsView, contentView, captureInHost);
                 if (capturePageDirectly) captureInHost.inset(-dp(20), -dp(20));
@@ -238,13 +239,14 @@ public class MainTabsActivity extends ViewPagerActivity implements NotificationC
                 for (int a = 0, N = fragmentsArr.size(); a < N; a++) {
                     final FragmentState state = fragmentsArr.valueAt(a);
                     final BaseFragment fragment = state.fragment;
-                    if (fragment.fragmentView == null) {
+                    if (fragment.fragmentView == null || !fragment.fragmentView.isShown()
+                            || fragment.fragmentView.getWidth() <= 0 || fragment.fragmentView.getHeight() <= 0) {
                         continue;
                     }
-                    if (!ViewPositionWatcher.computeRectInParent(fragment.fragmentView, contentView, fragmentPosition)) {
+                    if (!ViewPositionWatcher.computeRectInParent(fragment.fragmentView, contentView, pagePosition)) {
                         continue;
                     }
-                    if (fragmentPosition.right <= 0 || fragmentPosition.left >= fragmentView.getMeasuredWidth()) {
+                    if (pagePosition.right <= 0 || pagePosition.left >= fragmentView.getMeasuredWidth()) {
                         continue;
                     }
 
@@ -254,12 +256,12 @@ public class MainTabsActivity extends ViewPagerActivity implements NotificationC
                         final IBlur3Capture capture = capturePageDirectly ? delegate.getTabGlassCapture() : null;
                         if (capture != null) {
                             captureInPage.set(captureInHost);
-                            captureInPage.offset(-fragmentPosition.left, -fragmentPosition.top);
+                            captureInPage.offset(-pagePosition.left, -pagePosition.top);
                             final View page = fragment.fragmentView;
                             if (captureInPage.intersect(0, 0, page.getWidth(), page.getHeight())) {
                                 final int save = canvas.save();
                                 try {
-                                    canvas.translate(fragmentPosition.left, fragmentPosition.top);
+                                    canvas.translate(pagePosition.left, pagePosition.top);
                                     canvas.clipRect(captureInPage);
                                     canvas.drawColor(fragment.getThemedColor(delegate.getTabGlassBackgroundKey()));
                                     capture.capture(canvas, captureInPage);
@@ -269,8 +271,8 @@ public class MainTabsActivity extends ViewPagerActivity implements NotificationC
                             }
                         } else if (pageSource != null) {
                             canvas.save();
-                            canvas.translate(fragmentPosition.left, fragmentPosition.top);
-                            pageSource.draw(canvas, 0, 0, width, height);
+                            canvas.translate(pagePosition.left, pagePosition.top);
+                            pageSource.draw(canvas, 0, 0, fragment.fragmentView.getWidth(), fragment.fragmentView.getHeight());
                             canvas.restore();
                         }
                     }
@@ -1024,7 +1026,7 @@ public class MainTabsActivity extends ViewPagerActivity implements NotificationC
             setGestureSelectedOverride(0, false);
             selectTab(viewPager.getCurrentPosition(), true);
         }
-        blur3_invalidateBlur();
+        blur3_onFragmentGlassCaptured();
 
         if (viewPager != null) {
             final int currentPosition = viewPager.getCurrentPosition();
@@ -1624,8 +1626,8 @@ public class MainTabsActivity extends ViewPagerActivity implements NotificationC
         final float scale = lerp(0.85f, 1f, factor);
 
         tabsViewWrapper.setTranslationY(lerp(hiddenY, normalY, factor));
-        tabsView.setClickable(factor > 1);
-        tabsView.setEnabled(factor > 1);
+        tabsView.setClickable(factor >= 1f);
+        tabsView.setEnabled(factor >= 1f);
         tabsView.setAlpha(factor);
         tabsView.setVisibility(factor > 0 ? View.VISIBLE : View.GONE);
         tabsViewWrapper.setVisibility(bottomNavVisible ? View.VISIBLE : View.GONE);

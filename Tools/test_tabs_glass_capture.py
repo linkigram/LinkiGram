@@ -120,6 +120,6 @@ assert "return getBaseSimpleGlass().getCapture();" in settings
 assert "return iBlur3Capture;" in profile
 recording = source.split("private GlassSourceRenderNode createTabSource", 1)[1].split("protected FrameLayout createContentView", 1)[0]
 assert "source.setUnderSource(iBlur3SourceColor);" in recording
-assert recording.index("captureInPage.offset(-fragmentPosition.left") < recording.index("captureInPage.intersect(0, 0, page.getWidth()")
+assert recording.index("captureInPage.offset(-pagePosition.left") < recording.index("captureInPage.intersect(0, 0, page.getWidth()")
 assert recording.index("canvas.drawColor(fragment.getThemedColor") < recording.index("capture.capture(canvas, captureInPage)")
 print("PASS: Settings and Profile share tab scene recording, with page-space clipping and themed underlay")

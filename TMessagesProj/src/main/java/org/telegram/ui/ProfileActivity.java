@@ -5733,6 +5733,7 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
                 }
                 sharedMediaLayout.setPinnedToTop(sharedMediaLayout.getY() <= 0);
                 updateBottomButtonY();
+                requestProfileTabGlassCapture();
             }
         });
 
@@ -8109,6 +8110,12 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
         simpleActionBar.setButtonsGlassColorProvider(headerButtonsGlassColors);
         updateHeaderButtonsColors();
         glass.setCapture(iBlur3Capture);
+        if (hasMainTabs) {
+            contentView.addOnLayoutChangeListener((view, l, t, r, b, oldL, oldT, oldR, oldB) ->
+                    requestProfileTabGlassCapture());
+            listView.addOnLayoutChangeListener((view, l, t, r, b, oldL, oldT, oldR, oldB) ->
+                    requestProfileTabGlassCapture());
+        }
         // under the tabs of the media, so it is in their layout, up over the header when the media reach it
         headerFadeView = new View(getContext());
         headerFadeView.setAlpha(0);
@@ -17248,6 +17255,44 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
 
     private IBlur3Capture iBlur3Capture;
     private final Paint captureFillPaint = new Paint();
+
+    private final RectF profileTabGlassBounds = new RectF();
+    private Runnable onProfileTabGlassCaptured;
+    private final Runnable refreshProfileTabGlass = () -> {
+        if (onProfileTabGlassCaptured != null) {
+            onProfileTabGlassCaptured.run();
+        }
+    };
+
+    @Override
+    public void setParentGlass(@Nullable RectF position, @Nullable Runnable onCaptured) {
+        super.setParentGlass(position, onCaptured);
+        final Runnable next = position != null ? onCaptured : null;
+        final boolean changed = onProfileTabGlassCaptured != next || (position == null
+                ? !profileTabGlassBounds.isEmpty() : !profileTabGlassBounds.equals(position));
+        if (!changed) {
+            return;
+        }
+        onProfileTabGlassCaptured = next;
+        if (position == null) {
+            profileTabGlassBounds.setEmpty();
+            if (fragmentView != null) {
+                fragmentView.removeCallbacks(refreshProfileTabGlass);
+            }
+        } else {
+            profileTabGlassBounds.set(position);
+            requestProfileTabGlassCapture();
+        }
+    }
+
+    private void requestProfileTabGlassCapture() {
+        final View view = fragmentView;
+        if (onProfileTabGlassCaptured != null && view != null && view.isAttachedToWindow()) {
+            view.removeCallbacks(refreshProfileTabGlass);
+            view.postOnAnimation(refreshProfileTabGlass);
+        }
+    }
+
 
     @Override
     public GlassSourceRenderNode getGlassSource() {
