@@ -4,10 +4,12 @@
 import re
 import sys
 
-OVERLAY = "TMessagesProj/src/main/java/app/nimarkogram/messenger/appearance/SnowOverlay.java"
+OVERLAY = "TMessagesProj/src/main/java/app/nimarkogram/messenger/appearance/ChatWallpaperSnow.java"
 CONFIG = "TMessagesProj/src/main/java/app/nimarkogram/messenger/NimarkoConfig.java"
 APPEARANCE = "TMessagesProj/src/main/java/app/nimarkogram/messenger/preferences/AppearancePreferencesActivity.java"
 LAUNCH = "TMessagesProj/src/main/java/org/telegram/ui/LaunchActivity.java"
+CHAT = "TMessagesProj/src/main/java/org/telegram/ui/ChatActivity.java"
+WALLPAPER = "TMessagesProj/src/main/java/org/telegram/ui/Components/SizeNotifierFrameLayout.java"
 
 failures = []
 
@@ -29,6 +31,8 @@ overlay = read(OVERLAY)
 config = read(CONFIG)
 appearance = read(APPEARANCE)
 launch = read(LAUNCH)
+chat = read(CHAT)
+wallpaper = read(WALLPAPER)
 
 check(
     "config key exists with enabled default",
@@ -39,23 +43,15 @@ check(
     'putBoolean("drawSnowEverywhere", drawSnowEverywhere)' in config,
 )
 check(
-    "overlay registers activity callbacks once",
-    overlay.count("registerActivityLifecycleCallbacks(this)") == 1
-    and "if (registered) {" in overlay,
+    "snow renders from the chat wallpaper before UI children",
+    "wallpaperSnow.draw(view, canvas)" in chat
+    and "drawWallpaperDecorations(this, canvas);" in wallpaper
+    and "SnowOverlay.install()" not in launch,
 )
 check(
-    "deferred attachment respects the active screen and setting",
-    "OneShotPreDrawListener.add(content" in overlay
-    and "resumed.get() == activity && NimarkoConfig.drawSnowEverywhere" in overlay,
-)
-check(
-    "overlay is removed when the activity pauses",
-    re.search(r"public void onActivityPaused\(Activity activity\) \{.*?detach\(activity\);", overlay, re.S)
-    is not None,
-)
-check(
-    "snow view never steals touches",
-    "setClickable(false)" in overlay and "setFocusable(false)" in overlay,
+    "hidden wallpapers and disabled settings stop redraws",
+    "!NimarkoConfig.drawSnowEverywhere || !view.isShown()" in overlay
+    and "LiteMode.FLAG_CHAT_BACKGROUND" in overlay,
 )
 check(
     "AyuGram spawn is bounded",
@@ -76,14 +72,8 @@ check(
 check(
     "appearance screen wires the row",
     "snowEverywhereRow" in appearance
-    and "NimarkoConfig.toggleDrawSnowEverywhere()" in appearance
-    and "SnowOverlay.apply()" in appearance,
+    and "NimarkoConfig.toggleDrawSnowEverywhere()" in appearance,
 )
-check(
-    "overlay installed at start",
-    "SnowOverlay.install()" in launch,
-)
-
 if failures:
     print("\n%d check(s) failed" % len(failures))
     sys.exit(1)

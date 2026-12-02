@@ -339,6 +339,7 @@ public class SizeNotifierFrameLayout extends FrameLayout implements Theme.Colora
                     backgroundView.invalidate();
                 }
             }
+            drawWallpaperDecorations(this, canvas);
             if (themeAnimationValue != 1f) {
                 backgroundView.invalidate();
             }
@@ -557,8 +558,14 @@ public class SizeNotifierFrameLayout extends FrameLayout implements Theme.Colora
         }
     }
 
+    protected void drawWallpaperDecorations(View view, Canvas canvas) {}
+
+    protected boolean useHolidayWallpaperSnow() {
+        return true;
+    }
+
     private void checkSnowflake(Canvas canvas) {
-        if (backgroundView != null && Theme.canStartHolidayAnimation() && LiteMode.isEnabled(LiteMode.FLAG_CHAT_BACKGROUND)) {
+        if (useHolidayWallpaperSnow() && backgroundView != null && Theme.canStartHolidayAnimation() && LiteMode.isEnabled(LiteMode.FLAG_CHAT_BACKGROUND)) {
             if (snowflakesEffect == null) {
                 snowflakesEffect = new SnowflakesEffect(1);
                 snowflakesEffect.setForcedColor(0xFFFFFFFF);

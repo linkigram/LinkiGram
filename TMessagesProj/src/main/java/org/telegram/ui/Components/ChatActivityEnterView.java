@@ -991,7 +991,6 @@ public class ChatActivityEnterView extends FrameLayout implements
     private ChatActivityEnterViewDelegate delegate;
     private TrendingStickersAlert trendingStickersAlert;
 
-    private String linkiMathSnapshot;
     private TLRPC.TL_document audioToSend;
     private String audioToSendPath;
     private MessageObject audioToSendMessageObject;
@@ -7940,6 +7939,17 @@ public class ChatActivityEnterView extends FrameLayout implements
 
         CanvasButton canvasButton;
 
+        private final Runnable refreshMathHint = () -> {
+            if (this == messageEditText) {
+                updateMathHint(getText().toString());
+            }
+        };
+
+        void scheduleMathHint() {
+            removeCallbacks(refreshMathHint);
+            post(refreshMathHint);
+        }
+
         private String mathHint;
         private int mathHintInsertAt = -1;
 
@@ -7972,7 +7982,11 @@ public class ChatActivityEnterView extends FrameLayout implements
         }
 
         private boolean acceptsMathHintFor(CharSequence text) {
-            return mathHint != null && text != null && text.length() == 1 && text.charAt(0) == ' ';
+            if (text == null || text.length() != 1 || text.charAt(0) != ' ') {
+                return false;
+            }
+            refreshMathHint.run();
+            return mathHint != null;
         }
 
         @Override
@@ -8151,8 +8165,8 @@ public class ChatActivityEnterView extends FrameLayout implements
             if (preventInput) {
                 return false;
             }
-            if (event.getAction() == KeyEvent.ACTION_DOWN && event.getKeyCode() == KeyEvent.KEYCODE_SPACE
-                    && mathHint != null) {
+            if (event.getAction() == KeyEvent.ACTION_DOWN && event.getKeyCode() == KeyEvent.KEYCODE_SPACE) {
+                refreshMathHint.run();
                 acceptMathHint();
             }
             if (event.getAction() == KeyEvent.ACTION_DOWN && event.isCtrlPressed() && !event.isAltPressed() && handleFormattingShortcut(event)) {
@@ -8198,6 +8212,12 @@ public class ChatActivityEnterView extends FrameLayout implements
         @Override
         protected void onSelectionChanged(int selStart, int selEnd) {
             super.onSelectionChanged(selStart, selEnd);
+            if (refreshMathHint != null) {
+                if (selStart != length() || selEnd != length()) {
+                    setMathHint(null, -1);
+                }
+                scheduleMathHint();
+            }
             if (delegate != null) {
                 delegate.onTextSelectionChanged(selStart, selEnd);
             }
@@ -8738,6 +8758,9 @@ public class ChatActivityEnterView extends FrameLayout implements
                     prevText = null;
                     ignorePrevTextChange = false;
                     return;
+                }
+                if (messageEditText instanceof ChatActivityEditTextCaption) {
+                    ((ChatActivityEditTextCaption) messageEditText).scheduleMathHint();
                 }
                 if (innerTextChange == 0) {
                     if (nextChangeIsSend) {
@@ -12197,12 +12220,13 @@ public class ChatActivityEnterView extends FrameLayout implements
     }
 
     private void updateMathHint(String snapshot) {
-        if (!(messageEditText instanceof ChatActivityEditTextCaption) || messageEditText == null) {
+        if (!(messageEditText instanceof ChatActivityEditTextCaption)) {
             return;
         }
         final ChatActivityEditTextCaption field = (ChatActivityEditTextCaption) messageEditText;
         final int length = snapshot.length();
-        if (length == 0 || length >= 512
+        if (parentFragment == null || !app.nimarkogram.messenger.features.ChatExtras.enabled("inlineMath")
+                || length == 0 || length >= 512
                 || messageEditText.getSelectionStart() != length
                 || messageEditText.getSelectionEnd() != length) {
             field.setMathHint(null, -1);
@@ -12214,7 +12238,7 @@ public class ChatActivityEnterView extends FrameLayout implements
             field.setMathHint(null, -1);
             return;
         }
-        field.setMathHint(suggestion.value, suggestion.insertAt);
+        field.setMathHint(suggestion.insertText, suggestion.insertAt);
     }
 
     private BusinessLinkPresetMessage calculateBusinessLinkPresetMessage() {

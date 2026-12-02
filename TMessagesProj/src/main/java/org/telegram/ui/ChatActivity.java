@@ -18937,6 +18937,19 @@ public class ChatActivity extends BaseFragment implements
     }
 
     public class ChatActivityFragmentView extends SizeNotifierFrameLayout {
+        private final app.nimarkogram.messenger.appearance.ChatWallpaperSnow wallpaperSnow =
+                new app.nimarkogram.messenger.appearance.ChatWallpaperSnow();
+
+        @Override
+        protected boolean useHolidayWallpaperSnow() {
+            return false;
+        }
+
+        @Override
+        protected void drawWallpaperDecorations(View view, Canvas canvas) {
+            wallpaperSnow.draw(view, canvas);
+        }
+
 
         @Override
         public int measureKeyboardHeight() {

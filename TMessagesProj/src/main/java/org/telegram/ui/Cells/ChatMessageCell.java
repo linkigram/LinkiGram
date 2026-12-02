@@ -1845,6 +1845,7 @@ public class ChatMessageCell extends BaseCell implements SeekBar.SeekBarDelegate
     boolean isRoundVideo;
     boolean isPlayingRound;
     private float roundProgressAlpha;
+    private app.nimarkogram.messenger.appearance.Md3ProgressTrack roundMd3Track;
     private float roundToPauseProgress;
     private float roundToPauseProgress2;
     private float roundPlayingDrawableProgress;
@@ -12676,6 +12677,7 @@ public class ChatMessageCell extends BaseCell implements SeekBar.SeekBarDelegate
         float inset = isPlayingRound ? dp(4) : 0;
         boolean drawPause = MediaController.getInstance().isPlayingMessage(currentMessageObject) && MediaController.getInstance().isMessagePaused();
         boolean drawTouchedSeekbar = drawPause && roundSeekbarTouched == 1;
+        final boolean roundVideo = currentMessageObject.isRoundVideo();
 
         if (drawPause && roundToPauseProgress != 1f) {
             roundToPauseProgress += 16 / 220f;
@@ -12740,14 +12742,18 @@ public class ChatMessageCell extends BaseCell implements SeekBar.SeekBarDelegate
             float radius = rect.width() / 2f;
             Theme.chat_radialProgressPaint.setStrokeWidth(paintWidth + paintWidth * 0.5f * roundToPauseProgress);
             Theme.chat_radialProgressPaint.setAlpha((int) (paintAlpha * roundToPauseProgress * 0.3f));
-            canvas.drawCircle(rect.centerX(), rect.centerY(), radius, Theme.chat_radialProgressPaint);
+            if (!roundVideo) {
+                canvas.drawCircle(rect.centerX(), rect.centerY(), radius, Theme.chat_radialProgressPaint);
+            }
             Theme.chat_radialProgressPaint.setAlpha(paintAlpha);
 
             seekbarRoundX = (float) (rect.centerX() + Math.sin(Math.toRadians(-360 * audioProgress + 180)) * radius);
             seekbarRoundY = (float) (rect.centerY() + Math.cos(Math.toRadians(-360 * audioProgress + 180)) * radius);
             Theme.chat_radialProgressPausedSeekbarPaint.setColor(Color.WHITE);
             Theme.chat_radialProgressPausedSeekbarPaint.setAlpha((int) (255 * Math.min(1f, pauseProgress) * (!hasLinkPreview ? 1f - getVideoTranscriptionProgress() : 1)));
-            canvas.drawCircle(seekbarRoundX, seekbarRoundY, dp(3) + dp(5) * pauseProgress + dp(3) * roundToPauseProgress2, Theme.chat_radialProgressPausedSeekbarPaint);
+            if (!roundVideo) {
+                canvas.drawCircle(seekbarRoundX, seekbarRoundY, dp(3) + dp(5) * pauseProgress + dp(3) * roundToPauseProgress2, Theme.chat_radialProgressPausedSeekbarPaint);
+            }
         }
         if (roundSeekbarOutAlpha != 0f) {
             roundSeekbarOutAlpha -= 16f / 150f;
@@ -12757,7 +12763,25 @@ public class ChatMessageCell extends BaseCell implements SeekBar.SeekBarDelegate
                 invalidate();
             }
         }
-        if (roundSeekbarOutAlpha != 0f) {
+        if (roundVideo) {
+            if (roundMd3Track == null) {
+                roundMd3Track = new app.nimarkogram.messenger.appearance.Md3ProgressTrack();
+            }
+            final boolean animateWave = SharedConfig.animationsEnabled()
+                    && MediaController.getInstance().isPlayingMessage(currentMessageObject) && !drawPause;
+            final float phase = animateWave ? (float) ((SystemClock.elapsedRealtime() * 0.0045) % (2 * Math.PI)) : 0f;
+            final float amplitude = animateWave ? AndroidUtilities.dpf2(3) : 0f;
+            if (animateWave) {
+                postInvalidateOnAnimation();
+            }
+            final int active = ColorUtils.setAlphaComponent(Color.WHITE, paintAlpha);
+            final int track = ColorUtils.setAlphaComponent(Color.WHITE, Math.round(paintAlpha * 0.3f));
+            if (roundSeekbarOutAlpha > 0f) {
+                roundMd3Track.drawRing(canvas, rect, roundSeekbarOutProgress, amplitude, phase,
+                        ColorUtils.setAlphaComponent(active, Math.round(paintAlpha * roundSeekbarOutAlpha)), track, 0f, false);
+            }
+            roundMd3Track.drawRing(canvas, rect, audioProgress, amplitude, phase, active, track, pauseProgress, true);
+        } else if (roundSeekbarOutAlpha != 0f) {
             if (oldAplha == -1) {
                 oldAplha = Theme.chat_radialProgressPaint.getAlpha();
             }

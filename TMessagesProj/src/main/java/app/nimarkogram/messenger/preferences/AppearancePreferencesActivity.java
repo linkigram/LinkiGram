@@ -384,7 +384,6 @@ public class AppearancePreferencesActivity extends NimarkoUniversalPreferencesAc
         } else if (item.id == snowEverywhereRow) {
             NimarkoConfig.toggleDrawSnowEverywhere();
             updateCheckState(view, NimarkoConfig.drawSnowEverywhere);
-            app.nimarkogram.messenger.appearance.SnowOverlay.apply();
         } else if (item.id == iconPackRow) {
             presentFragment(new IconPackSelectorActivity());   
         } else if (item.id == oneUISwitchesRow) {
