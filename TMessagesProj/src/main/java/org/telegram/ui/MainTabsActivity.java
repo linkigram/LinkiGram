@@ -10,6 +10,7 @@ import android.animation.Animator;
 import android.content.Context;
 import android.content.res.Configuration;
 import android.graphics.Canvas;
+import android.graphics.Color;
 import android.graphics.Paint;
 import android.graphics.RectF;
 import android.graphics.drawable.ShapeDrawable;
@@ -148,11 +149,6 @@ public class MainTabsActivity extends ViewPagerActivity implements NotificationC
     private BlurredBackgroundDrawable tabsViewBackground;
     private View tabsNavStrip;
     private boolean tabsDocked;
-    private static boolean useGlassTabs() {
-        return app.nimarkogram.messenger.appearance.ClientTheme.glassEnabled();
-    }
-
-    private boolean tabsLiquidGlassEnabled;
     private boolean tabsGlassRestorePending = true;
     private View fadeView;
     private app.exteraless.player.PlayerMiniView miniPlayer;
@@ -189,6 +185,7 @@ public class MainTabsActivity extends ViewPagerActivity implements NotificationC
             private final RectF captureInPage = new RectF();
             private final RectF captureInHost = new RectF();
             private final RectF pagePosition = new RectF();
+            private final RectF pagerPosition = new RectF();
             @Override
             public void renderNodeCalculateHash(IBlur3Hash hash) {
                 hash.add(getEstBackgroundColor());
@@ -253,18 +250,23 @@ public class MainTabsActivity extends ViewPagerActivity implements NotificationC
                     if (fragment instanceof TabFragmentDelegate) {
                         TabFragmentDelegate delegate = (TabFragmentDelegate) fragment;
                         final GlassSourceRenderNode pageSource = frosted ? delegate.getFrostedGlassSource() : delegate.getGlassSource();
+                        final boolean profilePage = capturePageDirectly && fragment instanceof ProfileActivity;
                         final IBlur3Capture capture = capturePageDirectly ? delegate.getTabGlassCapture() : null;
-                        if (capture != null) {
+                        if (profilePage || capture != null) {
                             captureInPage.set(captureInHost);
                             captureInPage.offset(-pagePosition.left, -pagePosition.top);
                             final View page = fragment.fragmentView;
                             if (captureInPage.intersect(0, 0, page.getWidth(), page.getHeight())) {
                                 final int save = canvas.save();
                                 try {
-                                    canvas.translate(pagePosition.left, pagePosition.top);
-                                    canvas.clipRect(captureInPage);
+                                    canvas.clipRect(captureInPage.left + pagePosition.left, captureInPage.top + pagePosition.top,
+                                            captureInPage.right + pagePosition.left, captureInPage.bottom + pagePosition.top);
                                     canvas.drawColor(fragment.getThemedColor(delegate.getTabGlassBackgroundKey()));
-                                    capture.capture(canvas, captureInPage);
+                                    final boolean drawn = profilePage && captureProfilePage(canvas, page);
+                                    if (!drawn && capture != null) {
+                                        canvas.translate(pagePosition.left, pagePosition.top);
+                                        capture.capture(canvas, captureInPage);
+                                    }
                                 } finally {
                                     canvas.restoreToCount(save);
                                 }
@@ -276,6 +278,21 @@ public class MainTabsActivity extends ViewPagerActivity implements NotificationC
                             canvas.restore();
                         }
                     }
+                }
+            }
+
+            private boolean captureProfilePage(Canvas canvas, View page) {
+                // Capture the actual pager page. The profile's header capture can omit
+                // rows, media and overlays that are visible under the bottom bar.
+                if (viewPager == null || !ViewPositionWatcher.computeRectInParent(viewPager, contentView, pagerPosition)) {
+                    return false;
+                }
+                final int save = canvas.save();
+                try {
+                    canvas.translate(pagerPosition.left, pagerPosition.top);
+                    return viewPager.drawPageBackdrop(canvas, page);
+                } finally {
+                    canvas.restoreToCount(save);
                 }
             }
         });
@@ -315,7 +332,6 @@ public class MainTabsActivity extends ViewPagerActivity implements NotificationC
                 // their first draw, even when the liquid-glass preference did not change.
                 if (tabsGlassRestorePending && getWidth() > 0 && getHeight() > 0 && tabsView != null) {
                     tabsGlassRestorePending = false;
-                    refreshTabsLiquidGlass();
                     blur3_updateColors();
                     blur3_onFragmentGlassCaptured();
                     if (tabsViewBackground != null) {
@@ -356,29 +372,41 @@ public class MainTabsActivity extends ViewPagerActivity implements NotificationC
 
     private boolean tabletLayout;
 
-    /** LinkiGlass on the You layer: the paint of the bottom bar, or null to keep the solid You surface. */
-    private android.graphics.drawable.Drawable glassTabsBackground() {
-        return app.nimarkogram.messenger.appearance.ClientTheme.glassEnabled() ? tabsViewBackground : null;
-    }
-
-    /**
-     * The container behind the tab bar. On Linki Glass it must stay transparent: the blurred
-     * background drawable is the panel, and an opaque container behind it flattens the glass into
-     * a plain dark strip. The solid You surface color is then used only for the system navigation
-     * strip, which sits under the bar inside the container's bottom padding.
-     */
-    private void applyTabsWrapperBackground() {
-        if (tabsViewWrapper == null) return;
+    /** Assign the same surface on creation, inset changes and theme updates. */
+    private void applyTabsSurface() {
+        if (tabsView == null || tabsViewBackground == null) {
+            return;
+        }
         final boolean colorOs = app.nimarkogram.messenger.appearance.ColorOs17Theme.isEnabled();
-        final boolean youDocked = tabsDocked && app.nimarkogram.messenger.appearance.LinkiGramYouTheme.isEnabled();
-        final boolean glass = youDocked && glassTabsBackground() != null;
-        if (colorOs) {
+        final boolean material = app.nimarkogram.messenger.appearance.AppearanceConfig.newNavigationBarStyle();
+        final boolean dockedYou = material && tabsDocked
+                && app.nimarkogram.messenger.appearance.LinkiGramYouTheme.isEnabled();
+        final boolean glass = app.nimarkogram.messenger.appearance.ClientTheme.glassEnabled();
+
+        if (glass || (!colorOs && !material)) {
+            if (tabsView.getBackground() != tabsViewBackground) {
+                tabsView.setBackground(tabsViewBackground);
+            }
+            tabsView.setElevation(0f);
+        } else if (colorOs || dockedYou) {
+            tabsView.setBackgroundColor(Color.TRANSPARENT);
+            tabsView.setElevation(0f);
+        } else {
+            tabsView.setBackground(Theme.createRoundRectDrawable(dp(32), getNavigationBarSurfaceColor()));
+            tabsView.setElevation(dp(3));
+        }
+
+        if (tabsViewWrapper == null) {
+            return;
+        }
+        // Keep the solid navigation protection below the panel, out of the glass.
+        if (glass) {
+            tabsViewWrapper.setBackground(null);
+            setTabsNavStripVisible(colorOs || dockedYou);
+        } else if (colorOs) {
             tabsViewWrapper.setBackground(app.nimarkogram.messenger.appearance.ColorOs17Theme.navigationBarBackgroundDrawable());
             setTabsNavStripVisible(false);
-        } else if (glass) {
-            tabsViewWrapper.setBackground(null);
-            setTabsNavStripVisible(true);
-        } else if (youDocked) {
+        } else if (dockedYou) {
             tabsViewWrapper.setBackgroundColor(getNavigationBarSurfaceColor());
             setTabsNavStripVisible(false);
         } else {
@@ -442,7 +470,6 @@ public class MainTabsActivity extends ViewPagerActivity implements NotificationC
             miniPlayer.update(true);
         }
         blur3_updateColors();
-        refreshTabsLiquidGlass();
         checkContactsTabBadge();
         checkUnreadCount(true);
         checkOptionalTabs();
@@ -601,49 +628,13 @@ public class MainTabsActivity extends ViewPagerActivity implements NotificationC
             iBlur3SourceTabFrosted != null ? iBlur3SourceTabFrosted : iBlur3SourceColor,
             iBlur3SourceColor);
         iBlur3FactoryGlass.setSourceRootView(viewPositionWatcher, contentView);
-        tabsLiquidGlassEnabled = useGlassTabs();
-        iBlur3FactoryGlass.setLiquidGlassEffectAllowed(tabsLiquidGlassEnabled);
-        android.util.Log.i("LinkiGlass", "tabs glass=" + tabsLiquidGlassEnabled
-                + " you=" + app.nimarkogram.messenger.appearance.ClientTheme.isEnabled()
-                + " glassEnabled=" + app.nimarkogram.messenger.appearance.ClientTheme.glassEnabled()
-                + " liteGlass=" + LiteMode.isEnabled(LiteMode.FLAG_LIQUID_GLASS)
-                + " docked=" + dockedTabs);
-
+        iBlur3FactoryGlass.setLiquidGlassEffectAllowed(true);
         tabsViewBackground = iBlur3FactoryGlass.create(tabsView, BlurredBackgroundProviderImpl.mainTabs(resourceProvider));
         tabsViewBackground.setThickness(dp(16));
         tabsViewBackground.setIntensity(1f);
-        if (tabsLiquidGlassEnabled) {
-            // the Backdrop lens of the bottom navigation (dispersion, ambient highlight, moving light)
-            tabsViewBackground.setLiquidGlassMaterial(R.raw.main_tabs_glass_shader);
-        }
+        tabsViewBackground.setLiquidGlassMaterial(R.raw.main_tabs_glass_shader);
         tabsViewBackground.setRadius(dp(dockedTabs ? 0 : DialogsActivity.MAIN_TABS_HEIGHT / 2f));
         tabsViewBackground.setPadding(dp(dockedTabs ? 0 : DialogsActivity.MAIN_TABS_MARGIN - 0.334f));
-        if (colorOsNav) {
-            if (tabsLiquidGlassEnabled) {
-                tabsView.setBackground(tabsViewBackground);
-            } else {
-                tabsView.setBackgroundColor(0x00000000);
-            }
-            tabsView.setElevation(0);
-        } else if (md3Nav && dockedTabs) {
-            if (app.nimarkogram.messenger.appearance.ClientTheme.glassEnabled()) {
-                tabsView.setBackground(tabsViewBackground);
-            } else {
-                tabsView.setBackgroundColor(0x00000000);
-            }
-            tabsView.setElevation(0);
-        } else if (md3Nav) {
-            final android.graphics.drawable.Drawable glassTabs = glassTabsBackground();
-            if (glassTabs != null) {
-                tabsView.setBackground(glassTabs);
-                tabsView.setElevation(0);
-            } else {
-                tabsView.setBackground(Theme.createRoundRectDrawable(dp(32), getNavigationBarSurfaceColor()));
-                tabsView.setElevation(dp(3));
-            }
-        } else {
-            tabsView.setBackground(tabsViewBackground);
-        }
 
         BlurredBackgroundDrawableViewFactory iBlur3FactoryFade = new BlurredBackgroundDrawableViewFactory(iBlur3SourceColor);
         iBlur3FactoryFade.setSourceRootView(viewPositionWatcher, contentView);
@@ -674,7 +665,7 @@ public class MainTabsActivity extends ViewPagerActivity implements NotificationC
         tabsViewWrapper.setClipToPadding(false);
         tabsViewWrapper.setClipChildren(false);
         contentView.addView(tabsViewWrapper, LayoutHelper.createFrame(LayoutHelper.MATCH_PARENT, LayoutHelper.WRAP_CONTENT, Gravity.BOTTOM));
-        applyTabsWrapperBackground();
+        applyTabsSurface();
 
         updateLayoutWrapper = new UpdateLayoutWrapper(context);
         contentView.addView(updateLayoutWrapper, LayoutHelper.createFrame(LayoutHelper.MATCH_PARENT, LayoutHelper.WRAP_CONTENT, Gravity.BOTTOM));
@@ -1377,31 +1368,8 @@ public class MainTabsActivity extends ViewPagerActivity implements NotificationC
             if (tabsParams.height != height) { tabsParams.height = height; tabsView.setLayoutParams(tabsParams); }
             boolean youDocked = tabsDocked && app.nimarkogram.messenger.appearance.LinkiGramYouTheme.isEnabled();
             tabsView.setPadding(dp(fullWidthDock || youDocked ? 0 : 8), dp(fullWidthDock || youDocked ? 0 : 8), dp(fullWidthDock || youDocked ? 0 : 8), dp(fullWidthDock || youDocked ? 0 : 8));
-            if (fullWidthDock) {
-                tabsView.setBackgroundColor(0x00000000);
-                tabsView.setElevation(0);
-                applyTabsWrapperBackground();
-            } else if (youDocked) {
-                if (app.nimarkogram.messenger.appearance.ClientTheme.glassEnabled()
-                        && tabsViewBackground != null) {
-                    tabsView.setBackground(tabsViewBackground);
-                } else {
-                    tabsView.setBackgroundColor(0x00000000);
-                }
-                tabsView.setElevation(0);
-                applyTabsWrapperBackground();
-            } else {
-                final android.graphics.drawable.Drawable glassTabs = glassTabsBackground();
-                if (glassTabs != null) {
-                    tabsView.setBackground(glassTabs);
-                    tabsView.setElevation(0);
-                } else {
-                    tabsView.setBackground(Theme.createRoundRectDrawable(dp(32), getNavigationBarSurfaceColor()));
-                    tabsView.setElevation(dp(3));
-                }
-                applyTabsWrapperBackground();
-            }
         }
+        applyTabsSurface();
 
         final WindowInsetsCompat consumed = isUpdateLayoutVisible ?
             insets.inset(0, 0, 0, navigationBarHeight) : insets;
@@ -1454,21 +1422,8 @@ public class MainTabsActivity extends ViewPagerActivity implements NotificationC
         } else if (id == NotificationCenter.cgTabsUpdated) {
             if (youPagerOrder && app.nimarkogram.messenger.appearance.LinkiGramYouTheme.isEnabled()) {
                 applyYouTabsConfiguration();
-                if (tabsView != null) {
-                    if (tabsDocked && tabsViewWrapper != null) {
-                        applyTabsWrapperBackground();
-                        if (app.nimarkogram.messenger.appearance.ClientTheme.glassEnabled()
-                                && tabsViewBackground != null) {
-                            tabsView.setBackground(tabsViewBackground);
-                        }
-                    } else {
-                        final android.graphics.drawable.Drawable glassTabs = glassTabsBackground();
-                        tabsView.setBackground(glassTabs != null ? glassTabs
-                                : Theme.createRoundRectDrawable(dp(32), getNavigationBarSurfaceColor()));
-                    }
-                }
             }
-            refreshTabsLiquidGlass();
+            blur3_updateColors();
             if (tabsViewWrapper != null && updateLayoutWrapper != null) {
                 checkUi_tabsPosition();
                 checkUi_fadeView();
@@ -1840,53 +1795,6 @@ public class MainTabsActivity extends ViewPagerActivity implements NotificationC
         }
     }
 
-    private void refreshTabsLiquidGlass() {
-        if (tabsView == null || contentView == null) {
-            return;
-        }
-        boolean enabled = useGlassTabs();
-        if (enabled == tabsLiquidGlassEnabled) {
-            return;
-        }
-        tabsLiquidGlassEnabled = enabled;
-        BlurredBackgroundDrawableViewFactory factory = new BlurredBackgroundDrawableViewFactory(
-                iBlur3SourceTabGlass != null ? iBlur3SourceTabGlass : iBlur3SourceColor,
-                iBlur3SourceTabFrosted != null ? iBlur3SourceTabFrosted : iBlur3SourceColor,
-                iBlur3SourceColor);
-        factory.setSourceRootView(new ViewPositionWatcher(contentView), contentView);
-        factory.setLiquidGlassEffectAllowed(enabled);
-        tabsViewBackground = factory.create(tabsView, BlurredBackgroundProviderImpl.mainTabs(resourceProvider));
-        tabsViewBackground.setThickness(dp(16));
-        tabsViewBackground.setIntensity(1f);
-        if (enabled) {
-            tabsViewBackground.setLiquidGlassMaterial(R.raw.main_tabs_glass_shader);
-        }
-        tabsViewBackground.setRadius(dp(tabsDocked ? 0 : DialogsActivity.MAIN_TABS_HEIGHT / 2f));
-        tabsViewBackground.setPadding(dp(tabsDocked ? 0 : DialogsActivity.MAIN_TABS_MARGIN - 0.334f));
-        if (app.nimarkogram.messenger.appearance.ColorOs17Theme.isEnabled()) {
-            if (enabled) {
-                tabsView.setBackground(tabsViewBackground);
-            } else {
-                tabsView.setBackgroundColor(0x00000000);
-            }
-            applyTabsWrapperBackground();
-        } else if (tabsDocked && app.nimarkogram.messenger.appearance.LinkiGramYouTheme.isEnabled()) {
-            if (app.nimarkogram.messenger.appearance.ClientTheme.glassEnabled() && tabsViewBackground != null) {
-                tabsView.setBackground(tabsViewBackground);
-            } else {
-                tabsView.setBackgroundColor(0x00000000);
-            }
-            applyTabsWrapperBackground();
-        } else {
-            applyTabsWrapperBackground();
-            final android.graphics.drawable.Drawable glassTabs = glassTabsBackground();
-            tabsView.setBackground(glassTabs != null ? glassTabs
-                    : app.nimarkogram.messenger.appearance.AppearanceConfig.newNavigationBarStyle()
-                    ? Theme.createRoundRectDrawable(dp(32), getNavigationBarSurfaceColor()) : tabsViewBackground);
-        }
-        tabsView.invalidate();
-    }
-
     private void blur3_updateColors() {
         blur3_updateFadeColors();
         if (tabsViewBackground != null) {
@@ -1896,27 +1804,8 @@ public class MainTabsActivity extends ViewPagerActivity implements NotificationC
         if (fadeView != null) {
             fadeView.invalidate();
         }
+        applyTabsSurface();
         if (tabsView != null) {
-            if (app.nimarkogram.messenger.appearance.ColorOs17Theme.isEnabled()) {
-                final android.graphics.drawable.Drawable glassTabs = glassTabsBackground();
-                if (glassTabs != null) {
-                    tabsView.setBackground(glassTabs);
-                } else {
-                    tabsView.setBackgroundColor(0x00000000);
-                }
-                applyTabsWrapperBackground();
-            } else if (tabsDocked && app.nimarkogram.messenger.appearance.LinkiGramYouTheme.isEnabled()) {
-                if (app.nimarkogram.messenger.appearance.ClientTheme.glassEnabled() && tabsViewBackground != null) {
-                    tabsView.setBackground(tabsViewBackground);
-                } else {
-                    tabsView.setBackgroundColor(0x00000000);
-                }
-                applyTabsWrapperBackground();
-            } else if (app.nimarkogram.messenger.appearance.AppearanceConfig.newNavigationBarStyle()) {
-                final android.graphics.drawable.Drawable glassTabs = glassTabsBackground();
-                tabsView.setBackground(glassTabs != null ? glassTabs
-                        : Theme.createRoundRectDrawable(dp(32), getNavigationBarSurfaceColor()));
-            }
             tabsView.invalidate();
         }
         if (tabs != null) {

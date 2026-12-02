@@ -5,6 +5,7 @@ import static org.telegram.messenger.AndroidUtilities.dpf2;
 import android.content.Context;
 import android.graphics.Canvas;
 import android.graphics.Path;
+import android.os.SystemClock;
 import android.util.SparseArray;
 import android.view.MotionEvent;
 import android.view.View;
@@ -469,6 +470,20 @@ public abstract class ViewPagerActivity extends BaseFragment {
             if (this.tabletLayout == tabletLayout) return;
             this.tabletLayout = tabletLayout;
             invalidate();
+        }
+
+        /** Draw one attached page through the same hardware display list used by the pager. */
+        final boolean drawPageBackdrop(Canvas canvas, View page) {
+            if (!canvas.isHardwareAccelerated() || page == null
+                    || !(page.getParent() instanceof ViewPagerFragmentRootLayout)) {
+                return false;
+            }
+            final View wrapper = (View) page.getParent();
+            if (wrapper.getParent() != this || !wrapper.isShown() || wrapper.getAlpha() <= 0f) {
+                return false;
+            }
+            drawChild(canvas, wrapper, SystemClock.uptimeMillis());
+            return true;
         }
 
         private final Path clipPath = new Path();
