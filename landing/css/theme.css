@@ -883,3 +883,8 @@ body::after { display:none; }
 .ambient-snow { opacity:.3; }
 :focus-visible { outline:3px solid var(--accent); outline-offset:3px; }
 @media (max-width: 1100px) and (min-width:981px) { .nav { gap:12px; } .header__inner { gap:12px; } .header__actions { gap:6px; } .header__actions .btn--tg { display:none; } }
+
+.release-highlights--notes { margin-bottom: 18px; }
+.release-highlights--notes .highlight { min-height: 0; }
+.release-notes-link { margin-bottom: 48px; }
+.release-notes-link a { color: var(--accent-bright); }
