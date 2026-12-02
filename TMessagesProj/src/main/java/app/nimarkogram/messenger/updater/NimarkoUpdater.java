@@ -291,6 +291,9 @@ public class NimarkoUpdater {
     private static final java.util.regex.Pattern VERSION_PATTERN =
             java.util.regex.Pattern.compile("^[A-Za-z0-9._-]+$");
 
+    private static final java.util.regex.Pattern RELEASE_VERSION_PATTERN =
+            java.util.regex.Pattern.compile("[0-9]+(?:\\.[0-9]+)*[A-Za-z]*(?:-[A-Za-z0-9][A-Za-z0-9._-]*)?");
+
     private static final int MAX_RESPONSE_BYTES = 2 * 1024 * 1024;
 
     public interface OnCheckFailed { void run(); }
@@ -471,7 +474,7 @@ public class NimarkoUpdater {
                 JSONObject release = releases.optJSONObject(i);
                 if (release == null || release.optBoolean("draft")) continue;
                 String tag = release.optString("tag_name", "").replaceFirst("^v", "");
-                if (!tag.matches("[0-9]+(?:\\.[0-9]+)*(?:-[A-Za-z0-9][A-Za-z0-9._-]*)?")) continue;
+                if (!RELEASE_VERSION_PATTERN.matcher(tag).matches()) continue;
                 if (findApkAsset(release) == null) continue;
                 int order = newest == null ? 1 : compareVersions(tag, newest.optString("tag_name").replaceFirst("^v", ""));
                 if (order > 0 || (order == 0 && newest.optBoolean("prerelease") && !release.optBoolean("prerelease"))) {

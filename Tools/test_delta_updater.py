@@ -14,11 +14,19 @@ from make_apk_delta import make_patch
 def main():
     p = argparse.ArgumentParser(description=__doc__)
     p.add_argument("--json-jar", required=True)
+    p.add_argument("--release-list", help="Optional public GitHub list fixture containing v2.10.3b")
     args = p.parse_args()
     root = Path(__file__).resolve().parents[1]
     directory = root / "TMessagesProj/src/main/java/app/nimarkogram/messenger/updater"
     source = (directory / "NimarkoUpdater.java").read_text()
     methods = source[source.index("    private static JSONObject releaseAsset("):source.index("    private static HttpURLConnection openApkConnection(String link) throws Exception")]
+    release_methods = (
+        source[source.index("    private static final java.util.regex.Pattern RELEASE_VERSION_PATTERN"):
+               source.index("    private static final int MAX_RESPONSE_BYTES")]
+        + source[source.index("    private static JSONObject findApkAsset("):
+                 source.index("    private static volatile boolean downloadCanceled")]
+        + source[source.index("    private static int compareVersions("):source.rindex("}")]
+    )
     files = {
         "android/content/Context.java": '''package android.content; import java.io.*; public class Context {
 public android.content.pm.ApplicationInfo info=new android.content.pm.ApplicationInfo(); public File cache;
@@ -75,9 +83,39 @@ public class Check {
   };
  }
 METHODS
+RELEASE_SELECTOR
+ static final String GITHUB_REPO="linkigram/LinkiGram", ENDPOINT="https://test/releases/latest";
+ static JSONArray releaseList;
+ static JSONObject latestStable;
+ static String fetchReleaseJson(String endpoint) {
+  return endpoint.equals(ENDPOINT)?latestStable.toString():releaseList.toString();
+ }
+ static JSONObject release(String tag, boolean prerelease, boolean draft, boolean hasApk) {
+  JSONArray assets=new JSONArray();
+  if(hasApk) assets.put(asset(tag+"-arm64.apk","https://test/"+tag+".apk",100));
+  return new JSONObject().put("tag_name",tag).put("prerelease",prerelease).put("draft",draft).put("assets",assets);
+ }
+ static void checkReleaseSelection(String[] args) throws Exception {
+  latestStable=release("v2.10.2",false,false,true);
+  releaseList=new JSONArray().put(latestStable)
+    .put(release("v2.10.3c",true,true,true)).put(release("v2.10.4",true,false,false))
+    .put(release("v2.10.3a",true,false,true)).put(release("v2.10.3b",true,false,true))
+    .put(release("v2.10.3-suffix",true,false,true));
+  check(findRelease(true).getString("tag_name").equals("v2.10.3b"),"beta feed must select letter revision");
+  check(findRelease(false).getString("tag_name").equals("v2.10.2"),"stable feed must stay on stable");
+  check(compareVersions("2.10.3b","2.10.3a")>0,"b must update a");
+  check(compareVersions("2.10.3a","2.10.3b")<0,"a must not replace b");
+  if(args.length>4){
+   releaseList=new JSONArray(java.nio.file.Files.readString(java.nio.file.Path.of(args[4])));
+   check(findRelease(true).getString("tag_name").equals("v2.10.3b"),"public beta feed must select b");
+   System.out.println("PASS: public GitHub beta feed selects v2.10.3b");
+  }
+  System.out.println("PASS: OTA release channel selection and letter revisions");
+ }
  static void check(boolean value,String message){if(!value)throw new AssertionError(message);}
  static JSONObject asset(String name,String url,long size){return new JSONObject().put("name",name).put("browser_download_url",url).put("size",size);}
  public static void main(String[] args) throws Exception {
+  checkReleaseSelection(args);
   File base=new File(args[0]),patchInput=new File(args[1]),target=new File(args[2]),folder=new File(args[3]);
   Context context=new Context(); context.info.sourceDir=base.getPath(); context.cache=folder;
   patch=java.nio.file.Files.readAllBytes(patchInput.toPath()); expectedSizeBytes=target.length();
@@ -117,7 +155,7 @@ METHODS
   System.out.println("PASS: production delta updater selection, reconstruction, fallback, signer, rollback, hash, split, pause/resume, cancel, range");
  }
 }
-'''.replace("METHODS", methods),
+'''.replace("METHODS", methods).replace("RELEASE_SELECTOR", release_methods),
     }
     with tempfile.TemporaryDirectory(prefix="delta-updater-") as temp:
         folder = Path(temp)
@@ -138,7 +176,8 @@ METHODS
         cache = folder / "cache"
         cache.mkdir()
         subprocess.run([java, "-cp", temp + os.pathsep + args.json_jar, "app.nimarkogram.messenger.updater.Check",
-                        str(folder / "base"), str(folder / "patch"), str(folder / "target"), str(cache)], check=True)
+                        str(folder / "base"), str(folder / "patch"), str(folder / "target"), str(cache),
+                        *([args.release_list] if args.release_list else [])], check=True)
 
 
 if __name__ == "__main__":
