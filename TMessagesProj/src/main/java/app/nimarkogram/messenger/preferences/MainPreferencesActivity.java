@@ -25,6 +25,7 @@ import android.widget.LinearLayout;
 import android.widget.TextView;
 
 import app.nimarkogram.messenger.plugins.ui.PluginsActivity;
+import app.nimarkogram.messenger.search.LinkiSettingsSearch;
 import app.nimarkogram.messenger.updater.NimarkoUpdater;
 import app.nimarkogram.messenger.utils.AppRestartHelper;
 import app.nimarkogram.messenger.wsbypass.preferences.WsBypassPreferencesActivity;
@@ -38,6 +39,8 @@ import org.telegram.messenger.LocaleController;
 import org.telegram.messenger.R;
 import org.telegram.ui.ActionBar.Theme;
 import org.telegram.ui.Cells.HeaderCell;
+import org.telegram.ui.Cells.SettingsSearchCell;
+import org.telegram.ui.ProfileActivity.SearchAdapter.SearchResult;
 import org.telegram.ui.Components.IconBackgroundColors;
 import org.telegram.ui.Components.LayoutHelper;
 import org.telegram.ui.Components.UItem;
@@ -94,6 +97,7 @@ public class MainPreferencesActivity extends BasePreferencesActivity {
     private static final String CHERRYGRAM_URL = "https://github.com/arslan4k1390/Cherrygram";
 
     private EditText searchField;
+    private SearchResult[] searchCatalog;
     private LinearLayout cardsContainer;
     private String searchQuery = "";
     private View hubView;
@@ -128,6 +132,7 @@ public class MainPreferencesActivity extends BasePreferencesActivity {
     @Override
     public View createView(Context context) {
         hubView = null;
+        searchCatalog = null;
         final View content = super.createView(context);
         listView.setOverScrollMode(View.OVER_SCROLL_NEVER);
         return content;
@@ -255,7 +260,7 @@ public class MainPreferencesActivity extends BasePreferencesActivity {
     private void rebuildCards(Context context) {
         if (cardsContainer == null) return;
         cardsContainer.removeAllViews();
-        boolean any = false;
+        boolean any = addSettingResults(context);
         any |= addSection(context, R.string.AP_Header_General, mainSection());
         any |= addSection(context, R.string.NM_HUB_Header_Misc, miscSection());
         any |= addSection(context, R.string.NM_HUB_Header_Advanced, advancedSection());
@@ -269,6 +274,35 @@ public class MainPreferencesActivity extends BasePreferencesActivity {
             empty.setPadding(0, AndroidUtilities.dp(28), 0, AndroidUtilities.dp(28));
             cardsContainer.addView(empty, LayoutHelper.createLinear(LayoutHelper.MATCH_PARENT, LayoutHelper.WRAP_CONTENT));
         }
+    }
+
+    private boolean addSettingResults(Context context) {
+        if (normalize(searchQuery).isEmpty()) {
+            return false;
+        }
+        if (searchCatalog == null) {
+            searchCatalog = LinkiSettingsSearch.catalog(this);
+        }
+
+        boolean found = false;
+        final int highlight = getThemedColor(Theme.key_windowBackgroundWhiteBlueText4);
+        for (SearchResult result : searchCatalog) {
+            final CharSequence label = LinkiSettingsSearch.match(result, searchQuery, highlight);
+            if (label == null) {
+                continue;
+            }
+            final SettingsSearchCell cell = new SettingsSearchCell(context);
+            cell.setTextAndValueAndIcon(label, result.path, result.iconResId, true);
+            cell.setBackground(Theme.getSelectorDrawable(false));
+            cell.setFocusable(true);
+            cell.setOnClickListener(view -> {
+                AndroidUtilities.hideKeyboard(searchField);
+                result.openRunnable.run();
+            });
+            cardsContainer.addView(cell, LayoutHelper.createLinear(LayoutHelper.MATCH_PARENT, LayoutHelper.WRAP_CONTENT));
+            found = true;
+        }
+        return found;
     }
 
     private boolean addSection(Context context, int headerRes, ArrayList<CardDef> defs) {

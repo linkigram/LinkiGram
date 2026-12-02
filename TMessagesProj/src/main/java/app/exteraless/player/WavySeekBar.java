@@ -225,6 +225,19 @@ public class WavySeekBar extends View {
         return super.onTouchEvent(event);
     }
 
+    public static void buildMd3Wave(Path path, float start, float end, float center,
+                                    float amplitude, float phase) {
+        final float wavelength = dp(24);
+        final float fade = dp(8);
+        path.rewind();
+        path.moveTo(start, center);
+        for (float x = start + dp(2); x < end; x += dp(2)) {
+            final float envelope = Math.min(1f, (x - start) / fade) * Math.min(1f, (end - x) / fade);
+            path.lineTo(x, center + amplitude * envelope * (float) Math.sin(TAU * x / wavelength - phase));
+        }
+        path.lineTo(end, center);
+    }
+
     @Override
     protected void onDraw(@NonNull Canvas canvas) {
         boolean motion = android.os.Build.VERSION.SDK_INT < 26 || android.animation.ValueAnimator.areAnimatorsEnabled();
@@ -253,18 +266,7 @@ public class WavySeekBar extends View {
 
             float waveEnd = Math.max(start, x - gap - dp(2));
             if (waveEnd > start) {
-                path.rewind();
-                boolean first = true;
-                float lambda = dp(24);
-                for (float px = start; ; px += dp(2)) {
-                    boolean last = px >= waveEnd;
-                    float cx = Math.min(px, waveEnd);
-                    float envelope = Math.min(1f, (cx - start) / dp(8)) * Math.min(1f, (waveEnd - cx) / dp(8));
-                    float y = cy + amplitude * envelope * (float) Math.sin(TAU * cx / lambda - phase);
-                    if (first) { path.moveTo(cx, y); first = false; }
-                    else path.lineTo(cx, y);
-                    if (last) break;
-                }
+                buildMd3Wave(path, start, waveEnd, cy, amplitude, phase);
                 canvas.drawPath(path, wavePaint);
             }
             float restStart = Math.min(end, x + gap + dp(2));

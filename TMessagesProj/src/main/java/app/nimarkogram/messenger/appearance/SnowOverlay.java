@@ -12,6 +12,7 @@ import android.view.ViewGroup;
 
 import org.telegram.messenger.AndroidUtilities;
 import org.telegram.messenger.ApplicationLoader;
+import org.telegram.messenger.LiteMode;
 import androidx.core.view.OneShotPreDrawListener;
 import org.telegram.messenger.Utilities;
 import org.telegram.ui.ActionBar.Theme;
@@ -103,8 +104,6 @@ public final class SnowOverlay implements Application.ActivityLifecycleCallbacks
         final SnowView view = new SnowView(activity);
         content.addView(view, new ViewGroup.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
-        android.util.Log.d("LinkiGramSnow", "attached to " + activity.getClass().getSimpleName()
-                + " size=" + content.getWidth() + "x" + content.getHeight());
         if (!activities.contains(activity)) {
             activities.add(activity);
         }
@@ -171,132 +170,96 @@ public final class SnowOverlay implements Application.ActivityLifecycleCallbacks
 
     private static final class SnowView extends View {
 
-        private static final long FRAME_MAX = 48;
-        private static final long FRAME_DELAY = 33;
-        private static final int MAX_FLAKES = 140;
+        // AyuGram4A's full-screen snowfall uses round points with two stroke widths.
+        // https://github.com/AyuGram/AyuGram4A/blob/rewrite/TMessagesProj/src/main/java/org/telegram/ui/Components/SnowflakesEffect.java
+        private static final int MAX_FLAKES = 300;
+        private static final float FRAME_DURATION = 1000f / 60f;
+        private static final int FRAME_DELAY = 16;
 
         private static final class Flake {
             float x;
             float y;
-            float radius;
-            float speed;
-            float drift;
-            float driftPhase;
-            float driftSpeed;
-            float alpha;
+            float vx;
+            float vy;
+            float age;
+            float lifetime;
+            boolean thin;
         }
 
         private final Paint paint = new Paint(Paint.ANTI_ALIAS_FLAG);
         private final ArrayList<Flake> flakes = new ArrayList<>();
+        private final ArrayList<Flake> spareFlakes = new ArrayList<>();
         private long lastFrame;
-        private boolean attached;
+        private float spawnFrames;
 
         SnowView(Context context) {
             super(context);
             setClickable(false);
             setFocusable(false);
             setImportantForAccessibility(IMPORTANT_FOR_ACCESSIBILITY_NO);
-            paint.setStyle(Paint.Style.FILL);
+            paint.setStrokeCap(Paint.Cap.ROUND);
+            paint.setStyle(Paint.Style.STROKE);
         }
 
-        private int flakeCount() {
-            final float density = Math.max(1f, AndroidUtilities.density);
-            final int byArea = (int) (getWidth() * getHeight() / (26000f * density));
-            return Math.max(26, Math.min(MAX_FLAKES, byArea));
-        }
-
-        private void reset(Flake flake, boolean anywhere) {
-            final float density = Math.max(1f, AndroidUtilities.density);
-            flake.radius = (0.9f + Utilities.random.nextFloat() * 2.4f) * density;
-            flake.x = Utilities.random.nextFloat() * Math.max(1, getWidth());
-            flake.y = anywhere
-                    ? Utilities.random.nextFloat() * Math.max(1, getHeight())
-                    : -flake.radius - Utilities.random.nextFloat() * getHeight() * 0.25f;
-            flake.speed = (16f + Utilities.random.nextFloat() * 40f) * density;
-            flake.drift = (4f + Utilities.random.nextFloat() * 16f) * density;
-            flake.driftPhase = Utilities.random.nextFloat() * 6.283f;
-            flake.driftSpeed = 0.5f + Utilities.random.nextFloat() * 1.1f;
-            flake.alpha = 0.35f + Utilities.random.nextFloat() * 0.5f;
-        }
-
-        private void ensureFlakes() {
-            final int count = flakeCount();
-            while (flakes.size() < count) {
-                final Flake flake = new Flake();
-                reset(flake, true);
-                flakes.add(flake);
-            }
-            while (flakes.size() > count) {
-                flakes.remove(flakes.size() - 1);
-            }
-        }
-
-        @Override
-        protected void onSizeChanged(int w, int h, int oldw, int oldh) {
-            super.onSizeChanged(w, h, oldw, oldh);
-            ensureFlakes();
-        }
-
-        @Override
-        protected void onAttachedToWindow() {
-            super.onAttachedToWindow();
-            attached = true;
-            lastFrame = SystemClock.uptimeMillis();
-            ensureFlakes();
-            postInvalidate();
-        }
-
-        @Override
-        protected void onDetachedFromWindow() {
-            attached = false;
-            super.onDetachedFromWindow();
+        private void spawnFlake() {
+            final float top = Math.min(AndroidUtilities.statusBarHeight, getHeight());
+            final float bottom = Math.max(top, getHeight() - AndroidUtilities.dp(20));
+            final Flake flake = spareFlakes.isEmpty()
+                    ? new Flake() : spareFlakes.remove(spareFlakes.size() - 1);
+            flake.x = Utilities.random.nextFloat() * getWidth();
+            flake.y = top + Utilities.random.nextFloat() * (bottom - top);
+            final double angle = Math.toRadians(70 + Utilities.random.nextInt(40));
+            final float speed = (20 + Utilities.random.nextFloat() * 4) / 500f;
+            flake.vx = (float) Math.cos(angle) * speed;
+            flake.vy = (float) Math.sin(angle) * speed;
+            flake.age = 0;
+            flake.lifetime = 3000 + Utilities.random.nextInt(2000);
+            flake.thin = Utilities.random.nextBoolean();
+            flakes.add(flake);
         }
 
         @Override
         protected void onDraw(Canvas canvas) {
-            if (!attached || getWidth() <= 0 || getHeight() <= 0) {
+            if (!isShown() || getWidth() <= 0 || getHeight() <= 0) {
+                lastFrame = 0;
+                return;
+            }
+            if (!LiteMode.isEnabled(LiteMode.FLAG_CHAT_BACKGROUND)) {
+                lastFrame = 0;
                 return;
             }
             final long now = SystemClock.uptimeMillis();
-            long delta = lastFrame == 0 ? 16 : now - lastFrame;
+            final float delta = lastFrame == 0 ? FRAME_DURATION : Math.min(32, now - lastFrame);
             lastFrame = now;
-            if (delta <= 0) {
-                delta = 16;
-            } else if (delta > FRAME_MAX) {
-                delta = FRAME_MAX;
-            }
-            final float dt = delta / 1000f;
-
-            final boolean dark = Theme.isCurrentThemeDark();
-            final int baseColor = Theme.getColor(Theme.key_windowBackgroundWhiteGrayText);
-            paint.setColor(dark ? 0xFFFFFFFF : baseColor);
-
-            ensureFlakes();
-            final float width = getWidth();
-            final float height = getHeight();
-            for (int a = 0, n = flakes.size(); a < n; a++) {
-                final Flake flake = flakes.get(a);
-                flake.y += flake.speed * dt;
-                flake.driftPhase += flake.driftSpeed * dt;
-                flake.x += Math.sin(flake.driftPhase) * flake.drift * dt;
-                if (flake.x < -flake.radius) {
-                    flake.x = width + flake.radius;
-                } else if (flake.x > width + flake.radius) {
-                    flake.x = -flake.radius;
+            final int color = Theme.getColor(Theme.key_actionBarDefaultTitle) & 0xffe6e6e6;
+            paint.setColor(color);
+            for (int i = flakes.size() - 1; i >= 0; i--) {
+                final Flake flake = flakes.get(i);
+                flake.age += delta;
+                if (flake.age >= flake.lifetime) {
+                    flakes.remove(i);
+                    spareFlakes.add(flake);
+                    continue;
                 }
-                if (flake.y - flake.radius > height) {
-                    reset(flake, false);
-                }
-                paint.setAlpha((int) (255 * flake.alpha * (dark ? 0.85f : 0.7f)));
-                canvas.drawCircle(flake.x, flake.y, flake.radius, paint);
+                flake.x += flake.vx * delta;
+                flake.y += flake.vy * delta;
+                final float alpha = flake.age < 200f
+                        ? AndroidUtilities.accelerateInterpolator.getInterpolation(flake.age / 200f)
+                        : AndroidUtilities.decelerateInterpolator.getInterpolation(Math.min(1f, (flake.lifetime - flake.age) / 2000f));
+                paint.setStrokeWidth(AndroidUtilities.dp(flake.thin ? 1f : 2.5f));
+                paint.setAlpha(Math.round(255 * alpha));
+                canvas.drawPoint(flake.x, flake.y, paint);
             }
 
-            if (!isShown()) {
-                attached = false;
-                return;
+            spawnFrames += delta / FRAME_DURATION;
+            while (spawnFrames >= 1f) {
+                spawnFrames -= 1f;
+                for (int i = 0; i < 10 && flakes.size() < MAX_FLAKES; i++) {
+                    if (Utilities.random.nextFloat() > 0.7f) {
+                        spawnFlake();
+                    }
+                }
             }
-            // 30 кадров в секунду достаточно для снега и заметно дешевле
-            // полноэкранной перерисовки каждый vsync.
             postInvalidateDelayed(FRAME_DELAY);
         }
     }

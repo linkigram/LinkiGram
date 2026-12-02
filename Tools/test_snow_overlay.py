@@ -58,17 +58,20 @@ check(
     "setClickable(false)" in overlay and "setFocusable(false)" in overlay,
 )
 check(
-    "flake count is bounded",
-    re.search(r"Math\.max\(26, Math\.min\(MAX_FLAKES", overlay) is not None,
+    "AyuGram spawn is bounded",
+    "MAX_FLAKES = 300" in overlay and "flakes.size() < MAX_FLAKES" in overlay,
 )
 check(
-    "flakes are recycled instead of leaking",
-    "freeParticles" not in overlay
-    and re.search(r"if \(flake\.y - flake\.radius > height\) \{\s*reset\(flake, false\);", overlay) is not None,
+    "expired flakes are recycled",
+    "spareFlakes.add(flake)" in overlay and "spareFlakes.remove(" in overlay,
+)
+check(
+    "AyuGram points preserve their two widths",
+    "dp(flake.thin ? 1f : 2.5f)" in overlay and "canvas.drawPoint" in overlay,
 )
 check(
     "redraw is throttled",
-    "postInvalidateDelayed(FRAME_DELAY)" in overlay and "FRAME_DELAY = 33" in overlay,
+    "postInvalidateDelayed(FRAME_DELAY)" in overlay and "FRAME_DELAY = 16" in overlay,
 )
 check(
     "appearance screen wires the row",

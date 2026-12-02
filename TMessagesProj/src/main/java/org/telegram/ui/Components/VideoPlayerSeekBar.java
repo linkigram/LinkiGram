@@ -37,6 +37,8 @@ import org.telegram.messenger.Utilities;
 import java.util.ArrayList;
 import java.util.Collections;
 
+import app.exteraless.player.WavySeekBar;
+
 public class VideoPlayerSeekBar {
 
     public interface SeekBarDelegate {
@@ -46,6 +48,7 @@ public class VideoPlayerSeekBar {
     }
 
     private final Path wavePath = new Path();
+    private boolean md3WaveEnabled;
     private boolean wavePlaying;
     private float waveAmplitude;
     private float wavePhase;
@@ -375,7 +378,7 @@ public class VideoPlayerSeekBar {
         }
 
         // background
-        final boolean expressive = app.nimarkogram.messenger.appearance.LinkiGramYouTheme.isEnabled()
+        final boolean expressive = md3WaveEnabled
                 && transitionProgress < 0.01f && (timestamps == null || timestamps.isEmpty());
         if (expressive) {
             final float left = rect.left;
@@ -383,17 +386,27 @@ public class VideoPlayerSeekBar {
             final float handle = Math.max(left, Math.min(right, left + (pressed ? draggingThumbX : currentThumbX)));
             final float y = rect.centerY();
             final float gap = AndroidUtilities.dp(6);
-            rect.left = Math.min(right, handle + gap);
-            rect.right = right;
+            final float stop = Math.max(left, right - AndroidUtilities.dp(2));
+            final float trackStart = Math.min(stop, handle + gap + AndroidUtilities.dp(2));
             setPaintColor(selected ? backgroundSelectedColor : backgroundColor, 1f);
-            if (rect.width() > 0) drawProgressBar(canvas, rect, paint);
+            rect.left = trackStart;
+            rect.right = right;
+            if (trackStart < stop) {
+                drawProgressBar(canvas, rect, paint);
+                rect.right = Math.min(stop, left + bufferedProgress * (right - left));
+                if (rect.right > trackStart) {
+                    setPaintColor(cacheColor, 1f);
+                    drawProgressBar(canvas, rect, paint);
+                }
+            }
             rect.left = left;
-            rect.right = handle - gap;
+            rect.right = handle - gap - AndroidUtilities.dp(2);
             setPaintColor(progressColor, 1f);
             drawWavyProgress(canvas, rect);
             setPaintColor(circleColor, 1f);
-            final float halfWidth = AndroidUtilities.dpf2(pressed ? 1 : 2);
-            final float halfHeight = AndroidUtilities.dp(9);
+            canvas.drawCircle(stop, y, AndroidUtilities.dp(2), paint);
+            final float halfWidth = AndroidUtilities.dpf2(1.5f);
+            final float halfHeight = AndroidUtilities.dp(12);
             canvas.drawRoundRect(handle - halfWidth, y - halfHeight, handle + halfWidth,
                     y + halfHeight, halfWidth, halfWidth, paint);
             drawTimestampLabel(canvas);
@@ -495,6 +508,11 @@ public class VideoPlayerSeekBar {
         drawTimestampLabel(canvas);
     }
 
+    public void setMd3WaveEnabled(boolean enabled) {
+        md3WaveEnabled = enabled;
+        parentView.invalidate();
+    }
+
     public void setWavePlaying(boolean playing) {
         if (wavePlaying != playing) {
             wavePlaying = playing;
@@ -509,26 +527,19 @@ public class VideoPlayerSeekBar {
         final long now = android.os.SystemClock.uptimeMillis();
         final float delta = waveLastFrame == 0 ? 0f : Math.min(0.1f, (now - waveLastFrame) / 1000f);
         waveLastFrame = now;
-        final float target = wavePlaying && org.telegram.messenger.SharedConfig.animationsEnabled() ? 1f : 0f;
+        final boolean motion = Build.VERSION.SDK_INT < 26 || android.animation.ValueAnimator.areAnimatorsEnabled();
+        final float target = motion && (wavePlaying || pressed) ? 1f : 0f;
+        if (!motion) waveAmplitude = 0f;
         waveAmplitude += (target - waveAmplitude) * (1f - (float) Math.exp(-delta * 9f));
         if (Math.abs(target - waveAmplitude) < 0.001f) waveAmplitude = target;
-        if (target > 0f) wavePhase = (wavePhase + delta * AndroidUtilities.dp(24)) % AndroidUtilities.dp(24);
+        if (target > 0f) wavePhase = (wavePhase + delta * 4.5f) % (float) (2 * Math.PI);
         if (parentView != null && parentView.isAttachedToWindow() && (target > 0f || waveAmplitude > 0f)) {
             parentView.postInvalidateOnAnimation();
         } else {
             waveLastFrame = 0;
         }
-        final float amplitude = Math.min(AndroidUtilities.dp(2), length / 3f) * waveAmplitude;
-        final float wavelength = AndroidUtilities.dp(24);
-        final float step = Math.max(1f, AndroidUtilities.dp(2));
-        wavePath.rewind();
-        wavePath.moveTo(bounds.left, bounds.centerY());
-        for (float x = step; x < length; x += step) {
-            float envelope = Math.min(1f, Math.min(x, length - x) / Math.max(1f, wavelength / 2f));
-            wavePath.lineTo(bounds.left + x, bounds.centerY()
-                    + amplitude * envelope * (float) Math.sin((x - wavePhase) * Math.PI * 2 / wavelength));
-        }
-        wavePath.lineTo(bounds.right, bounds.centerY());
+        WavySeekBar.buildMd3Wave(wavePath, bounds.left, bounds.right, bounds.centerY(),
+                AndroidUtilities.dp(3) * waveAmplitude, wavePhase);
         final Paint.Style originalStyle = paint.getStyle();
         final float originalWidth = paint.getStrokeWidth();
         final Paint.Cap originalCap = paint.getStrokeCap();
