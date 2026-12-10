@@ -43,6 +43,21 @@ def test_released_launcher_aliases_are_kept():
             assert any((MAIN / "res").glob(f"{kind}*/{name}.*")), resource
 
 
+def test_featured_icons_share_the_default_cat_artwork():
+    resources = MAIN / "res"
+    adaptive = resources / "mipmap-anydpi-v26"
+    target = ET.parse(adaptive / "ic_launcher_linkigram.xml").find("foreground").get(ANDROID + "drawable")
+    assert target == "@mipmap/linkigram_icon_foreground"
+    source = CONTROLLER.read_text()
+    for name in ("graphite", "prism", "signal", "porcelain"):
+        icon = ET.parse(adaptive / f"linki_icon_{name}.xml")
+        for layer in ("foreground", "monochrome"):
+            assert icon.find(layer).get(ANDROID + "drawable") == target
+        legacy = ET.parse(resources / "drawable" / f"linki_icon_{name}_legacy.xml")
+        assert legacy.findall("item")[-1].get(ANDROID + "drawable") == target
+        assert re.search(rf'R\.drawable\.linki_icon_{name}_background,\s+R\.mipmap\.linkigram_icon_foreground', source)
+
+
 @pytest.mark.skipif(not shutil.which("javac") or not shutil.which("java"), reason="JDK required")
 def test_restored_selection_and_switching(tmp_path):
     source = CONTROLLER.read_text()
