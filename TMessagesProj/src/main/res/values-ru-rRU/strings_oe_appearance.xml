@@ -63,6 +63,8 @@
     <string name="OEAppearanceDividerLine">Линия</string>
     <string name="OEAppearanceDividerSegments">Сегменты</string>
     <string name="OEAppearanceGlassOutline">Стеклянный контур</string>
+    <string name="NM_LiquidGlass">Linki Glass</string>
+    <string name="NM_LiquidGlass_Desc">Стеклянные панели и элементы управления в приложении</string>
     <string name="OEAppearanceGlassOutlineGlare">Блик</string>
     <string name="OEAppearanceGlassOutlineSolid">Сплошной</string>
     <string name="OEAppearanceGlassOutlineHidden">Скрыт</string>

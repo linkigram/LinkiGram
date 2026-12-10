@@ -1,3 +1,4 @@
+import groovy.json.JsonOutput
 import java.nio.file.Paths
 import org.gradle.internal.os.OperatingSystem
 
@@ -161,6 +162,7 @@ android {
             pip {
                 install 'beautifulsoup4'
                 install 'debugpy'
+                install 'httpx[http2]==0.28.1'
                 install 'lxml'
                 install 'packaging'
                 install 'pillow'
@@ -200,6 +202,8 @@ android {
         buildConfigField 'int', 'OFFICIAL_VERSION_CODE', officialCode + ''
         buildConfigField 'int', 'APP_ID', appId
         buildConfigField 'String', 'APP_HASH', '"' + appHash + '"'
+        buildConfigField 'String', 'NIMARKO_ASIA_RELAY_HOST',
+                JsonOutput.toJson(System.getenv('NIMARKO_ASIA_RELAY_HOST') ?: '')
         buildConfigField 'long', 'BUILD_TIMESTAMP', buildTimestamp + 'L'
         buildConfigField 'boolean', 'DEBUG_TOOLS', String.valueOf(project.findProperty('debugTools') == 'true')
         buildConfigField 'boolean', 'DEBUG_PRIVATE_VERSION', 'false'

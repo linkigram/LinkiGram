@@ -327,6 +327,9 @@ public class ApplicationLoader extends Application implements CameraXConfig.Prov
             }
         }
 
+        app.nimarkogram.messenger.wsbypass.NimarkoVpnDetector.start();
+        app.nimarkogram.messenger.wsbypass.NimarkoWsBypassController.getInstance().ensureStarted();
+        app.nimarkogram.messenger.xcfg.XcfgController.autostart();
         app.nimarkogram.messenger.automation.RepeatingMessages.restore();
 
         PushListenerController.reconcilePushRegistration();

@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="NM_WSB_Title">Обход блокировок</string>
+    <string name="NM_WSB_MiscHeader">Разное</string>
+    <string name="NM_WSB_SuspendOnVpn">Приостанавливать при VPN</string>
+    <string name="NM_WSB_Enable">Включить обход</string>
+    <string name="NM_WSB_Status_Connected">Обходит блокировку</string>
+    <string name="NM_WSB_Status_Starting">Запускается...</string>
+    <string name="NM_WSB_Status_Failed">Не удалось запуститься</string>
+    <string name="NM_WSB_Status_Off">Выключено</string>
+    <string name="NM_WSB_OpenProxySettings">Настройки прокси Telegram</string>
+    <string name="NM_WSB_Status_VpnSuspended">Приостановлено — VPN активен</string>
+    <string name="NM_WSB_About">При включении направляет трафик Telegram через локальный прокси.</string>
+    <string name="NM_WSB_RouteHeader">Режим маршрута</string>
+    <string name="NM_WSB_RouteRelay">Через релей</string>
+    <string name="NM_WSB_RouteTgws">tg-ws-linki</string>
+    <string name="NM_WSB_RouteXcfg">X-CFG (встроенный VPN)</string>
+    <string name="NM_WSB_RouteDesc">Релей ведёт трафик через сервер автора. tg-ws-linki — встроенный движок: прямое соединение с Telegram и пул WebSocket, работает там, где релей душат.</string>
+    <string name="NM_WSB_VoIP_Enable">Пропускать звонки через обход</string>
+    <string name="NM_SettingsSectionConnection">Соединение</string>
+    <string name="NM_WSB_StatusTitle">Статус соединения</string>
+    <string name="LinkiHubBypass">Релей, tg-ws-linki и X-CFG</string>
+</resources>

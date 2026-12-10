@@ -134,6 +134,9 @@ public class OpenExteraSettingsActivity extends BaseNekoSettingsActivity {
                 R.drawable.msg_settings_old, IconBackgroundColors.GRAY, () -> presentFragment(new OpenExteraOtherActivity()));
         addShortcut(categories, "ProxySettings", R.string.ProxySettings, R.string.LinkiHubProxy,
                 R.drawable.proxy_on_solar, IconBackgroundColors.GREEN, () -> presentFragment(new ProxySettingsActivity()));
+        addShortcut(categories, "NM_WSB_Title", R.string.NM_WSB_Title, R.string.LinkiHubBypass,
+                R.drawable.proxy_on_solar, IconBackgroundColors.GREEN, () -> presentFragment(
+                        new app.nimarkogram.messenger.wsbypass.preferences.WsBypassPreferencesActivity()));
         addShortcut(categories, "LinkiHubUpdates", R.string.LinkiHubUpdates, R.string.LinkiHubUpdatesDescription,
                 R.drawable.msg_info, IconBackgroundColors.BLUE, () -> LinkiUpdateSheet.show(this));
 

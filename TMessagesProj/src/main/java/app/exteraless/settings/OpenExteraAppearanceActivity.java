@@ -6,6 +6,7 @@ import static org.telegram.messenger.LocaleController.formatString;
 import android.app.Activity;
 import android.content.Context;
 import android.content.Intent;
+import android.os.Build;
 import android.text.InputType;
 import android.text.TextUtils;
 import android.util.TypedValue;
@@ -103,6 +104,7 @@ public class OpenExteraAppearanceActivity extends BaseNekoSettingsActivity {
     // Blur
     private int blurHeaderRow;
     private int glassOutlineRow;
+    private int linkiGlassRow;
     private int glassMessageMenuRow;
     private int forceBlurRow;
     private int disableAvatarBlurRow;
@@ -269,6 +271,8 @@ public class OpenExteraAppearanceActivity extends BaseNekoSettingsActivity {
         sectionsDividerRow = addRow();
 
         blurHeaderRow = addRow("blurHeader");
+        linkiGlassRow = Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU
+                ? addRow("NM_LiquidGlass") : -1;
         glassOutlineRow = addRow("glassOutline");
         glassMessageMenuRow = addRow("glassMessageMenu");
         forceBlurRow = addRow("forceBlur");
@@ -799,6 +803,17 @@ public class OpenExteraAppearanceActivity extends BaseNekoSettingsActivity {
                     getString(R.string.OEAppearanceDividerSegments)
             }, AppearanceConfig.dividerStyle, this::onDividerStyleChanged);
             return;
+        } else if (position == linkiGlassRow) {
+            boolean enabled = !LiteMode.isEnabledSetting(LiteMode.FLAG_LIQUID_GLASS);
+            LiteMode.toggleFlag(LiteMode.FLAG_LIQUID_GLASS, enabled);
+            if (view instanceof TextCheckCell) {
+                ((TextCheckCell) view).setChecked(enabled);
+            }
+            rebuildAll();
+            if (enabled) {
+                showPowerSaverNotice();
+            }
+            return;
         } else if (position == glassOutlineRow) {
             showSelector(position, getString(R.string.OEAppearanceGlassOutline), new CharSequence[]{
                     getString(R.string.OEAppearanceGlassOutlineGlare),
@@ -1114,6 +1129,10 @@ public class OpenExteraAppearanceActivity extends BaseNekoSettingsActivity {
                         cell.setTextAndCheck(getString(R.string.OEAppearanceCustomThemes), AppearanceConfig.customThemes.Bool(), false);
                     } else if (position == separateHeadersRow) {
                         cell.setTextAndCheck(getString(R.string.OEAppearanceSeparateHeaders), AppearanceConfig.sectionsSeparatedHeaders(), true);
+                    } else if (position == linkiGlassRow) {
+                        cell.setTextAndValueAndCheck(getString(R.string.NM_LiquidGlass),
+                                getString(R.string.NM_LiquidGlass_Desc),
+                                LiteMode.isEnabledSetting(LiteMode.FLAG_LIQUID_GLASS), true, true);
                     } else if (position == glassMessageMenuRow) {
                         cell.setTextAndValueAndCheck(getString(R.string.OEAppearanceGlassMessageMenu), getString(R.string.OEAppearanceGlassMessageMenuInfo), AppearanceConfig.glassMessageMenu.Bool(), true, true);
                     } else if (position == forceBlurRow) {

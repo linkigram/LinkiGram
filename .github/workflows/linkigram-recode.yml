@@ -89,6 +89,7 @@ jobs:
           TELEGRAM_APP_ID: ${{ secrets.TELEGRAM_API_ID }}
           TELEGRAM_APP_HASH: ${{ secrets.TELEGRAM_API_HASH }}
           MAPS_API_KEY: ${{ secrets.GOOGLE_MAPS_API_KEY }}
+          NIMARKO_ASIA_RELAY_HOST: ${{ secrets.NIMARKO_ASIA_RELAY_HOST }}
         run: |
           set -euo pipefail
           if [[ "$RELEASE_SIGNING" == true ]]; then

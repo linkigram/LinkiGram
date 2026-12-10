@@ -7517,6 +7517,7 @@ public class LaunchActivity extends BasePermissionsActivity implements INavigati
     @Override
     protected void onResume() {
         super.onResume();
+        app.nimarkogram.messenger.wsbypass.NimarkoWsBypassController.getInstance().onAppResume();
         app.nimarkogram.messenger.nfc.LinkiShareController.onAppResume(this);
         WidgetMedia.onAppPaused(false);
         isResumed = true;

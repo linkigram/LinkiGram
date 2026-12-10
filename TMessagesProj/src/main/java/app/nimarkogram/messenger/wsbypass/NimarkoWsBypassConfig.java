@@ -1,0 +1,106 @@
+package app.nimarkogram.messenger.wsbypass;
+
+import android.content.Context;
+import android.content.SharedPreferences;
+
+import org.telegram.messenger.ApplicationLoader;
+
+import java.security.SecureRandom;
+
+public final class NimarkoWsBypassConfig {
+
+    public static final String PREFS_NAME = "nimarko_wsbypass";
+
+    private static volatile SharedPreferences cached;
+
+    public static SharedPreferences prefs() {
+        SharedPreferences p = cached;
+        if (p == null) {
+            synchronized (NimarkoWsBypassConfig.class) {
+                p = cached;
+                if (p == null) {
+                    p = ApplicationLoader.applicationContext.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE);
+                    cached = p;
+                }
+            }
+        }
+        return p;
+    }
+
+    public static SharedPreferences.Editor editor() {
+        return prefs().edit();
+    }
+
+    public static volatile boolean enabled = prefs().getBoolean("enabled", false);
+
+    public static void setEnabled(boolean v) {
+        app.nimarkogram.messenger.wsbypass.voip.VoipBypassConfig.mutateRelayState(() -> {
+            if (enabled == v) return false;
+            enabled = v;
+            return true;
+        });
+        editor().putBoolean("configured", true).putBoolean("enabled", v).apply();
+    }
+
+    public static int localPort = prefs().getInt("local_port", 0);
+
+    public static void setLocalPort(int v) {
+        localPort = v;
+        editor().putInt("local_port", v).apply();
+    }
+
+    public static boolean suspendOnVpn = prefs().getBoolean("suspend_on_vpn", true);
+
+    public static void setSuspendOnVpn(boolean v) {
+        app.nimarkogram.messenger.wsbypass.voip.VoipBypassConfig.mutateRelayState(() -> {
+            if (suspendOnVpn == v) return false;
+            suspendOnVpn = v;
+            return true;
+        });
+        editor().putBoolean("suspend_on_vpn", v).apply();
+    }
+
+    public static final int ROUTE_RELAY = 0;
+    public static final int ROUTE_TGWS = 1;
+    public static final int ROUTE_XCFG = 2;
+
+    public static int routeMode = loadRouteMode();
+
+    private static int loadRouteMode() {
+        // tg-ws-linki is the default: the embedded engine is noticeably faster than the
+        // relay and keeps working when the relay is unreachable. An explicit "relay"
+        // choice is remembered, so only the untouched state falls back to the default.
+        int stored = prefs().getInt("route_mode", ROUTE_TGWS);
+        return stored == ROUTE_RELAY || stored == ROUTE_XCFG ? stored : ROUTE_TGWS;
+    }
+
+    public static void setRouteMode(int v) {
+        if (v != ROUTE_RELAY && v != ROUTE_XCFG) v = ROUTE_TGWS;
+        routeMode = v;
+        editor().putInt("route_mode", v).apply();
+    }
+
+    public static String mtprotoSecret = loadOrGenerateSecret();
+    private static String loadOrGenerateSecret() {
+        SharedPreferences p = prefs();
+        final String secret = MtprotoHandshake.validSecretHex(p.getString("mtproto_secret", ""));
+        if (!secret.isEmpty()) {
+            return secret;
+        }
+        String gen = MtprotoHandshake.generateSecretHex();
+        p.edit().putString("mtproto_secret", gen).apply();
+        return gen;
+    }
+
+    public static void setMtprotoSecret(String v) {
+        String norm = MtprotoHandshake.validSecretHex(v);
+        if (norm.isEmpty()) {
+
+            return;
+        }
+        mtprotoSecret = norm;
+        editor().putString("mtproto_secret", norm).apply();
+    }
+
+    private NimarkoWsBypassConfig() {}
+}

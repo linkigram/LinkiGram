@@ -27,7 +27,7 @@ import org.telegram.ui.Components.LayoutHelper;
 public class AboutHeaderCell extends LinearLayout {
 
     /** Цвет подложки иконки приложения, как R.color.ic_background в exteraGram. */
-    public static final int LOGO_BACKGROUND = 0xFFE83030;
+    public static final int LOGO_BACKGROUND = 0xFF3F3F3F;
 
     /** Путь формы логотипа. Считается один раз, сбрасывается при смене режима. */
     private static final int LOGO_SIZE = 54;
@@ -60,7 +60,7 @@ public class AboutHeaderCell extends LinearLayout {
         };
         logo.setScaleType(ImageView.ScaleType.CENTER_CROP);
         logo.setBackgroundColor(LOGO_BACKGROUND);
-        logo.setImageResource(R.mipmap.ic_launcher_linkigram);
+        logo.setImageResource(R.drawable.linkigram_about_icon);
         logo.setOnLongClickListener(v -> {
             IconPacksConfig.toggleSystemIconShape();
             IconShapeHelper.invalidate();
