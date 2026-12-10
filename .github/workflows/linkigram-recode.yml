@@ -101,7 +101,8 @@ jobs:
             variant=Debug
             gradle_args=()
           fi
-          ./gradlew ":TMessagesProj:assemble$variant" "${gradle_args[@]}"
+          ./gradlew -Dorg.gradle.jvmargs="-Xmx5g -XX:+UseG1GC -Dfile.encoding=UTF-8" \
+            ":TMessagesProj:assemble$variant" "${gradle_args[@]}"
 
           shopt -s nullglob
           apks=(TMessagesProj/build/outputs/apk/"${variant,,}"/*.apk)
