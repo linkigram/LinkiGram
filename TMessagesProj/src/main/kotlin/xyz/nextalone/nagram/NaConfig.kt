@@ -182,7 +182,7 @@ object NaConfig {
         addConfig(
             "CustomTitle",
             ConfigItem.configTypeString,
-            "exteraless"
+            "LinkiGram"
         )
     val dateOfForwardedMsg =
         addConfig(

@@ -235,13 +235,13 @@
                 <category android:name="android.intent.category.DEFAULT" />
                 <data android:scheme="tg" />
             </intent-filter>
-            <intent-filter android:icon="@mipmap/ic_launcher" android:roundIcon="@mipmap/ic_launcher_round" android:priority="1">
+            <intent-filter android:icon="@mipmap/ic_launcher_linkigram" android:roundIcon="@mipmap/ic_launcher_linkigram_round" android:priority="1">
                 <action android:name="android.intent.action.VIEW" />
                 <category android:name="android.intent.category.DEFAULT" />
                 <category android:name="android.intent.category.BROWSABLE" />
                 <data android:scheme="ton" android:host="transfer" android:pathPrefix="/" />
             </intent-filter>
-            <intent-filter android:icon="@mipmap/ic_launcher" android:roundIcon="@mipmap/ic_launcher_round" android:priority="1">
+            <intent-filter android:icon="@mipmap/ic_launcher_linkigram" android:roundIcon="@mipmap/ic_launcher_linkigram_round" android:priority="1">
                 <action android:name="android.intent.action.VIEW" />
                 <category android:name="android.intent.category.DEFAULT" />
                 <category android:name="android.intent.category.BROWSABLE" />
@@ -279,8 +279,8 @@
             android:enabled="false"
             android:name="org.telegram.messenger.BlueprintIcon"
             android:targetActivity="org.telegram.ui.LaunchActivity"
-            android:icon="@mipmap/ic_launcher_blueprint"
-            android:roundIcon="@mipmap/ic_launcher_blueprint_round"
+            android:icon="@mipmap/ic_launcher_linkigram"
+            android:roundIcon="@mipmap/ic_launcher_linkigram_round"
             android:exported="true">
 
             <intent-filter>
@@ -295,8 +295,8 @@
             android:enabled="false"
             android:name="org.telegram.messenger.RedIcon"
             android:targetActivity="org.telegram.ui.LaunchActivity"
-            android:icon="@mipmap/ic_launcher_red"
-            android:roundIcon="@mipmap/ic_launcher_red_round"
+            android:icon="@mipmap/ic_launcher_linkigram"
+            android:roundIcon="@mipmap/ic_launcher_linkigram_round"
             android:exported="true">
 
             <intent-filter>
@@ -311,8 +311,8 @@
             android:enabled="false"
             android:name="org.telegram.messenger.NyaIcon"
             android:targetActivity="org.telegram.ui.LaunchActivity"
-            android:icon="@mipmap/ic_launcher_nya"
-            android:roundIcon="@mipmap/ic_launcher_nya_round"
+            android:icon="@mipmap/ic_launcher_linkigram"
+            android:roundIcon="@mipmap/ic_launcher_linkigram_round"
             android:exported="true">
 
             <intent-filter>
@@ -327,8 +327,8 @@
             android:enabled="false"
             android:name="org.telegram.messenger.AyuIcon"
             android:targetActivity="org.telegram.ui.LaunchActivity"
-            android:icon="@mipmap/ic_launcher_ayu"
-            android:roundIcon="@mipmap/ic_launcher_ayu_round"
+            android:icon="@mipmap/ic_launcher_linkigram"
+            android:roundIcon="@mipmap/ic_launcher_linkigram_round"
             android:exported="true">
 
             <intent-filter>
@@ -343,8 +343,8 @@
             android:enabled="false"
             android:name="org.telegram.messenger.QuackIcon"
             android:targetActivity="org.telegram.ui.LaunchActivity"
-            android:icon="@mipmap/ic_launcher_quack"
-            android:roundIcon="@mipmap/ic_launcher_quack_round"
+            android:icon="@mipmap/ic_launcher_linkigram"
+            android:roundIcon="@mipmap/ic_launcher_linkigram_round"
             android:exported="true">
 
             <intent-filter>
@@ -359,8 +359,8 @@
             android:enabled="false"
             android:name="org.telegram.messenger.GoIcon"
             android:targetActivity="org.telegram.ui.LaunchActivity"
-            android:icon="@mipmap/ic_launcher_go"
-            android:roundIcon="@mipmap/ic_launcher_go_round"
+            android:icon="@mipmap/ic_launcher_linkigram"
+            android:roundIcon="@mipmap/ic_launcher_linkigram_round"
             android:exported="true">
 
             <intent-filter>
@@ -375,8 +375,8 @@
             android:enabled="false"
             android:name="org.telegram.messenger.HandIcon"
             android:targetActivity="org.telegram.ui.LaunchActivity"
-            android:icon="@mipmap/ic_launcher_hand"
-            android:roundIcon="@mipmap/ic_launcher_hand_round"
+            android:icon="@mipmap/ic_launcher_linkigram"
+            android:roundIcon="@mipmap/ic_launcher_linkigram_round"
             android:exported="true">
 
             <intent-filter>
@@ -391,8 +391,8 @@
             android:enabled="false"
             android:name="org.telegram.messenger.MonoIcon"
             android:targetActivity="org.telegram.ui.LaunchActivity"
-            android:icon="@mipmap/ic_launcher_mono"
-            android:roundIcon="@mipmap/ic_launcher_mono_round"
+            android:icon="@mipmap/ic_launcher_linkigram"
+            android:roundIcon="@mipmap/ic_launcher_linkigram_round"
             android:exported="true">
 
             <intent-filter>
@@ -407,8 +407,8 @@
             android:enabled="false"
             android:name="org.telegram.messenger.NothingIcon"
             android:targetActivity="org.telegram.ui.LaunchActivity"
-            android:icon="@mipmap/ic_launcher_nothing"
-            android:roundIcon="@mipmap/ic_launcher_nothing_round"
+            android:icon="@mipmap/ic_launcher_linkigram"
+            android:roundIcon="@mipmap/ic_launcher_linkigram_round"
             android:exported="true">
 
             <intent-filter>
@@ -423,8 +423,8 @@
             android:enabled="false"
             android:name="org.telegram.messenger.PlusIcon"
             android:targetActivity="org.telegram.ui.LaunchActivity"
-            android:icon="@mipmap/ic_launcher_plus"
-            android:roundIcon="@mipmap/ic_launcher_plus_round"
+            android:icon="@mipmap/ic_launcher_linkigram"
+            android:roundIcon="@mipmap/ic_launcher_linkigram_round"
             android:exported="true">
 
             <intent-filter>

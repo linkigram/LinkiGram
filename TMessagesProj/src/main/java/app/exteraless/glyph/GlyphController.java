@@ -482,7 +482,7 @@ public final class GlyphController {
         if (matrixLogoBitmap != null) {
             return matrixLogoBitmap;
         }
-        Drawable icon = context.getDrawable(R.drawable.exteraless_icon_monochrome);
+        Drawable icon = context.getDrawable(R.drawable.linkigram_brand_mark);
         if (icon == null) {
             return null;
         }

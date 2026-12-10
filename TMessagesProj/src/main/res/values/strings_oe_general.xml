@@ -171,7 +171,7 @@
     <string name="OEAyuSaveInArchivedInfo">Deleted and edited messages from chats in the archive are saved too.</string>
     <string name="OEAyuDatabaseExport">Export database</string>
     <string name="OEAyuDatabaseImport">Import database</string>
-    <string name="OEAyuDatabaseImportInfo">Deleted and edited messages from this file will be added to the ones already saved. Exports from exteraless and AyuGram are supported. Media from another app may be unavailable.</string>
+    <string name="OEAyuDatabaseImportInfo">Deleted and edited messages from this file will be added to the ones already saved. Exports from LinkiGram and AyuGram are supported. Media from another app may be unavailable.</string>
     <string name="OEAyuDatabaseImportDone">Messages added: %1$d</string>
     <string name="OEAyuDatabaseImportFailed">Couldn\'t import this file</string>
     <string name="OEAyuRegexReversed">Reversed</string>

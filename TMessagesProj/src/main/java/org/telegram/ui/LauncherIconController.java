@@ -8,9 +8,16 @@ import org.telegram.messenger.ApplicationLoader;
 import org.telegram.messenger.R;
 
 public class LauncherIconController {
-    public static void tryFixLauncherIconIfNeeded() {
+    private static final String[] RETIRED_ICON_ALIASES = {
+            "BlueprintIcon", "RedIcon", "NyaIcon", "AyuIcon", "QuackIcon",
+            "GoIcon", "HandIcon", "MonoIcon", "NothingIcon", "PlusIcon"
+    };
+
+    public static synchronized void tryFixLauncherIconIfNeeded() {
+        Context context = ApplicationLoader.applicationContext;
         for (LauncherIcon icon : LauncherIcon.values()) {
             if (isEnabled(icon)) {
+                disableRetiredIcons(context);
                 return;
             }
         }
@@ -48,31 +55,23 @@ public class LauncherIconController {
                         PackageManager.COMPONENT_ENABLED_STATE_DISABLED, PackageManager.DONT_KILL_APP);
             }
         }
+        disableRetiredIcons(context);
+    }
+
+    private static void disableRetiredIcons(Context context) {
+        PackageManager manager = context.getPackageManager();
+        for (String alias : RETIRED_ICON_ALIASES) {
+            ComponentName name = new ComponentName(context.getPackageName(), "org.telegram.messenger." + alias);
+            if (manager.getComponentEnabledSetting(name) == PackageManager.COMPONENT_ENABLED_STATE_ENABLED) {
+                manager.setComponentEnabledSetting(name, PackageManager.COMPONENT_ENABLED_STATE_DISABLED,
+                        PackageManager.DONT_KILL_APP);
+            }
+        }
     }
 
     public enum LauncherIcon {
         DEFAULT("DefaultIcon", R.drawable.linkigram_icon_background,
                 R.mipmap.linkigram_icon_foreground, R.string.AppName),
-        BLUEPRINT("BlueprintIcon", R.drawable.blueprint_icon_background,
-                R.drawable.blueprint_icon_foreground, R.string.AppIconBlueprint),
-        RED("RedIcon", R.drawable.red_icon_background,
-                R.drawable.red_icon_foreground, R.string.AppIconRed),
-        NYA("NyaIcon", R.drawable.nya_icon_background,
-                R.drawable.nya_icon_foreground, R.string.AppIconNya),
-        AYU("AyuIcon", R.drawable.ayu_icon_background,
-                R.drawable.ayu_icon_foreground, R.string.AppIconAyu),
-        QUACK("QuackIcon", R.drawable.quack_icon_background,
-                R.drawable.quack_icon_foreground, R.string.AppIconQuack),
-        GO("GoIcon", R.drawable.go_icon_background,
-                R.drawable.app_icon_empty_foreground, R.string.AppIconGo),
-        HAND("HandIcon", R.drawable.hand_icon_background,
-                R.drawable.app_icon_empty_foreground, R.string.AppIconHand),
-        MONO("MonoIcon", R.drawable.mono_icon_background,
-                R.drawable.app_icon_empty_foreground, R.string.AppIconMono),
-        NOTHING("NothingIcon", R.drawable.nothing_icon_background,
-                R.drawable.app_icon_empty_foreground, R.string.AppIconNothing),
-        PLUS("PlusIcon", R.drawable.plus_icon_background,
-                R.drawable.app_icon_empty_foreground, R.string.AppIconPlus),
         TELEGRAM("TelegramIcon", R.drawable.icon_background_sa, R.mipmap.icon_foreground_sa, R.string.AppIconTelegramOriginal),
         VINTAGE("VintageIcon", R.drawable.icon_6_background_sa, R.mipmap.icon_6_foreground_sa, R.string.AppIconVintage),
         AQUA("AquaIcon", R.drawable.icon_4_background_sa, R.mipmap.icon_foreground_sa, R.string.AppIconAqua),

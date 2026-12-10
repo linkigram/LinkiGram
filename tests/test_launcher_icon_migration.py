@@ -103,6 +103,15 @@ def test_restored_selection_and_switching(tmp_path):
                     var context = ApplicationLoader.applicationContext;
                     var manager = context.getPackageManager();
                     if (LauncherIconController.current() != LauncherIcon.DEFAULT) throw new AssertionError("fresh install");
+                    var retired = new android.content.ComponentName(context.getPackageName(),
+                            "org.telegram.messenger.RedIcon");
+                    manager.setComponentEnabledSetting(retired, 1, 1);
+                    manager.setComponentEnabledSetting(LauncherIcon.DEFAULT.getComponentName(context), 2, 1);
+                    LauncherIconController.tryFixLauncherIconIfNeeded();
+                    if (!LauncherIconController.isEnabled(LauncherIcon.DEFAULT)
+                            || manager.getComponentEnabledSetting(retired) != 2) {
+                        throw new AssertionError("retired icon migration");
+                    }
                     manager.setComponentEnabledSetting(LauncherIcon.CUSTOM_06.getComponentName(context), 1, 1);
                     manager.setComponentEnabledSetting(LauncherIcon.DEFAULT.getComponentName(context), 2, 1);
                     LauncherIconController.tryFixLauncherIconIfNeeded();

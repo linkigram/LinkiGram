@@ -52,6 +52,7 @@ import tw.nekomimi.nekogram.settings.NekoTranslatorSettingsActivity;
 public class SettingsHelper {
 
     private static final String HOST_NAGRAM = "nasettings";
+    private static final String HOST_LINKIGRAM = "linkigram";
     private static final String HOST_EXTERALESS = "exteraless";
 
     private static final Map<String, String> SEARCH_TITLE_ALIASES = new HashMap<>();
@@ -172,10 +173,13 @@ public class SettingsHelper {
         if (path.startsWith(HOST_NAGRAM + "/")) {
             return true;
         }
-        if (!path.startsWith(HOST_EXTERALESS + "/")) {
-            return false;
-        }
-        return EXTERALESS_SCREENS.contains(path.substring(HOST_EXTERALESS.length() + 1));
+        int separator = path.indexOf('/');
+        return separator > 0 && isLinkiSettingsHost(path.substring(0, separator))
+                && EXTERALESS_SCREENS.contains(path.substring(separator + 1));
+    }
+
+    private static boolean isLinkiSettingsHost(String host) {
+        return HOST_LINKIGRAM.equalsIgnoreCase(host) || HOST_EXTERALESS.equalsIgnoreCase(host);
     }
 
     public static String linkPathFor(String key) {
@@ -184,27 +188,27 @@ public class SettingsHelper {
         }
         switch (key) {
             case "exteraless":
-                return HOST_EXTERALESS + "/settings";
+                return HOST_LINKIGRAM + "/settings";
             case "exteraless_general":
-                return HOST_EXTERALESS + "/general";
+                return HOST_LINKIGRAM + "/general";
             case "exteraless_appearance":
-                return HOST_EXTERALESS + "/appearance";
+                return HOST_LINKIGRAM + "/appearance";
             case "exteraless_chats":
-                return HOST_EXTERALESS + "/chats";
+                return HOST_LINKIGRAM + "/chats";
             case "exteraless_menus":
-                return HOST_EXTERALESS + "/menus";
+                return HOST_LINKIGRAM + "/menus";
             case "exteraless_media":
-                return HOST_EXTERALESS + "/media";
+                return HOST_LINKIGRAM + "/media";
             case "exteraless_hiding":
-                return HOST_EXTERALESS + "/hiding";
+                return HOST_LINKIGRAM + "/hiding";
             case "exteraless_other":
-                return HOST_EXTERALESS + "/other";
+                return HOST_LINKIGRAM + "/other";
             case "exteraless_ayumoments":
-                return HOST_EXTERALESS + "/ayumoments";
+                return HOST_LINKIGRAM + "/ayumoments";
             case "pillstack":
-                return HOST_EXTERALESS + "/pillstack";
+                return HOST_LINKIGRAM + "/pillstack";
             case "exteraless_navigation":
-                return HOST_EXTERALESS + "/navigation";
+                return HOST_LINKIGRAM + "/navigation";
             default:
                 return HOST_NAGRAM + "/" + key;
         }
@@ -220,7 +224,7 @@ public class SettingsHelper {
             unknown.run();
             return;
         }
-        final boolean exteraless = HOST_EXTERALESS.equals(segments.get(0));
+        final boolean exteraless = isLinkiSettingsHost(segments.get(0));
         if (!exteraless && !HOST_NAGRAM.equals(segments.get(0))) {
             unknown.run();
             return;

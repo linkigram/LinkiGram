@@ -46,7 +46,7 @@ object NativeExitCollector {
             ApplicationExitInfo.REASON_ANR -> describeAnr(exit)
             else -> return null
         }
-        val report = "exteraless ${BuildConfig.VERSION_NAME} (${BuildConfig.BUILD_COMMIT_ID})\n" +
+        val report = "LinkiGram ${BuildConfig.VERSION_NAME} (${BuildConfig.BUILD_COMMIT_ID})\n" +
             "Android ${Build.VERSION.RELEASE} (API ${Build.VERSION.SDK_INT})\n" +
             "${Build.MANUFACTURER} ${Build.MODEL}\n" +
             "Exited ${Instant.ofEpochMilli(exit.timestamp)}, importance ${exit.importance}, pss ${exit.pss}K, rss ${exit.rss}K\n\n" +

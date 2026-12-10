@@ -805,10 +805,11 @@ object AppearanceConfig {
         }
     }
 
-    private const val LEGACY_DEFAULT_TITLE = "Nagram X"
-
     private fun migrateLegacyTitleName() {
-        if (NaConfig.customTitle.String() != LEGACY_DEFAULT_TITLE) return
+        when (NaConfig.customTitle.String().lowercase(java.util.Locale.ROOT)) {
+            "nagram x", "exteraless", "nimarkogram" -> Unit
+            else -> return
+        }
         NaConfig.customTitle.setConfigString(NaConfig.customTitle.defaultValue as String)
         if (titleText.Int() == TITLE_TEXT_CUSTOM) {
             titleText.setConfigInt(0)

@@ -2,6 +2,8 @@ package app.exteraless.plugins.models;
 
 import com.chaquo.python.PyObject;
 
+import app.exteraless.plugins.PluginsController;
+
 /**
  * Базовая модель строки настроек плагина из SDK exteraGram.
  *
@@ -43,7 +45,7 @@ public abstract class SettingItem {
             return null;
         }
         final String alias = prefix == null ? linkAlias : prefix + ':' + linkAlias;
-        return "https://t.me/exteraSettings?p=" + pluginId + "&s=" + alias;
+        return PluginsController.settingsLink(pluginId, alias);
     }
 
     public final String getType() {

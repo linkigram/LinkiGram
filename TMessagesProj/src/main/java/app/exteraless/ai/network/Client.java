@@ -398,8 +398,8 @@ public class Client {
         Request.Builder builder = new Request.Builder()
                 .url(url)
                 .addHeader("Content-Type", "application/json")
-                .addHeader("HTTP-Referer", "https://github.com/exteraless/exteraless")
-                .addHeader("X-Title", "exteraless");
+                .addHeader("HTTP-Referer", "https://github.com/linkigram/LinkiGram")
+                .addHeader("X-Title", "LinkiGram");
         if (service.sendsKey()) {
             builder.addHeader("Authorization", "Bearer " + service.getKey());
         }
