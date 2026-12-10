@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="LC_Pin">Закрепить локально</string>
+    <string name="LC_Unpin">Открепить локально</string>
+    <string name="LC_PinOverflow">Закреплено на этом устройстве</string>
+</resources>

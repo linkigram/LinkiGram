@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="LC_Pin">Pin locally</string>
+    <string name="LC_Unpin">Unpin locally</string>
+    <string name="LC_PinOverflow">Pinned on this device</string>
+</resources>

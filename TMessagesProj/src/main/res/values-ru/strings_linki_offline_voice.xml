@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="LX_Offline">Офлайн-расшифровка голосовых</string>
+    <string name="LX_Transcribe">Расшифровать офлайн</string>
+    <string name="LX_NoModel">Скачайте языковую модель для офлайн-расшифровки голосовых сообщений.</string>
+    <string name="LX_Transcribing">Распознаём речь…</string>
+    <string name="LX_RecognitionError">Не удалось расшифровать голосовое сообщение.</string>
+    <string name="LX_VoiceNotDownloaded">Скачайте голосовое сообщение перед офлайн-расшифровкой.</string>
+</resources>

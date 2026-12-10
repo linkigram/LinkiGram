@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="LX_Offline">Offline voice transcription</string>
+    <string name="LX_Transcribe">Transcribe offline</string>
+    <string name="LX_NoModel">Download a language model to transcribe voice messages offline.</string>
+    <string name="LX_Transcribing">Transcribing…</string>
+    <string name="LX_RecognitionError">Could not transcribe this voice message.</string>
+    <string name="LX_VoiceNotDownloaded">Download the voice message before transcribing it offline.</string>
+</resources>

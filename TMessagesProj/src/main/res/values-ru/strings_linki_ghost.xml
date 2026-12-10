@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="MarkReadAfterSendNotice">Отмечает диалог прочитанным после того, как Telegram подтвердит отправку сообщения. Отложенные сообщения при постановке в очередь, реакции и голоса в опросах не запускают это действие.</string>
+    <string name="LinkiHideRecordingStatus">Скрывать статус записи</string>
+</resources>

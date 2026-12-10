@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="LinkiArticleEditorDrafts">Article editor</string>
+    <string name="LinkiArticleEditorDraftsInfo">Open the article editor to prepare drafts even when sending articles is unavailable.</string>
+    <string name="LinkiArticleConversionUnavailable">Telegram currently does not allow this account to send articles. Remove rich formatting to send the text as a message.</string>
+    <string name="LinkiArticleSendFailed">Telegram could not send the article. The failed message is still in the chat.</string>
+    <string name="LinkiArticleEditUnavailable">Telegram currently does not allow this account to edit articles.</string>
+</resources>

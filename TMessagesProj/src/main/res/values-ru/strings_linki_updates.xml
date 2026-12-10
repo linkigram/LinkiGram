@@ -1,0 +1,32 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="LUS_AllReleases">Все релизы</string>
+    <string name="LUS_AutoHeader">Автообновление</string>
+    <string name="LUS_AutoInfoOff">Не проверять обновления при запуске</string>
+    <string name="LUS_AutoInfoOn">Проверять обновления при запуске</string>
+    <string name="LUS_Available">Доступна версия %1$s</string>
+    <string name="LUS_Beta">Beta-обновления</string>
+    <string name="LUS_BetaInfo">Учитывать предварительные версии. Предлагать самую новую версию; более свежий стабильный релиз имеет приоритет.</string>
+    <string name="LUS_CheckAgain">Проверить снова</string>
+    <string name="LUS_CheckFailed">Не удалось проверить обновления</string>
+    <string name="LUS_CheckedAt">Проверено: %1$s</string>
+    <string name="LUS_CheckedJustNow">Проверено только что</string>
+    <string name="LUS_Checking">Проверка обновлений…</string>
+    <string name="LUS_Download">Скачать</string>
+    <string name="LUS_DownloadSize">Скачать %1$s</string>
+    <string name="LUS_FailedInfo">Проверьте соединение и попробуйте снова</string>
+    <string name="LUS_Latest">У вас последняя версия LinkiGram</string>
+    <string name="LUS_Off">Выкл</string>
+    <string name="LUS_On">Вкл</string>
+    <string name="LUS_Resume">Продолжить загрузку</string>
+    <string name="LUS_VersionArrow">%1$s → %2$s</string>
+    <string name="LUS_WhatsNew">Что нового</string>
+    <string name="NM_UpdateDownloading">Загрузка обновления…</string>
+    <string name="NM_UpdatePause">Пауза</string>
+    <string name="NM_UpdatePaused">Загрузка приостановлена</string>
+    <string name="NM_UpdateReady">Обновление загружено</string>
+    <string name="NM_UpdateReadyText">Нажмите, чтобы установить %1$s</string>
+    <string name="NM_UpdateResume">Продолжить</string>
+    <string name="UP_DownloadFailed">Ошибка загрузки, нажмите ещё раз</string>
+    <string name="UP_Install">Установить</string>
+</resources>

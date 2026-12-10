@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="LinkiArticleEditorDrafts">Редактор статей</string>
+    <string name="LinkiArticleEditorDraftsInfo">Открывать редактор и готовить черновики, даже когда отправка статей недоступна.</string>
+    <string name="LinkiArticleConversionUnavailable">Telegram сейчас не разрешает этому аккаунту отправлять статьи. Уберите форматирование, чтобы отправить обычное сообщение.</string>
+    <string name="LinkiArticleSendFailed">Telegram не смог отправить статью. Сообщение с ошибкой осталось в чате.</string>
+    <string name="LinkiArticleEditUnavailable">Telegram сейчас не разрешает этому аккаунту редактировать статьи.</string>
+</resources>

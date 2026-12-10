@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="OEAiModelFree">Бесплатно</string>
+    <string name="NM_AiProviders_Title">ИИ-провайдеры</string>
+    <string name="NM_AiProviders_Header">Провайдеры</string>
+    <string name="NM_AiProviders_Add">Добавить провайдера</string>
+    <string name="NM_AiProviders_AddDesc">Новая пара «адрес и модель»</string>
+    <string name="NM_AiProviders_Delete">Удалить провайдера</string>
+    <string name="NM_AiProviders_DeleteConfirm">Удалить «%1$s»?</string>
+</resources>

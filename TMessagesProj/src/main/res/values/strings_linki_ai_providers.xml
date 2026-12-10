@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="OEAiModelFree">Free</string>
+    <string name="NM_AiProviders_Title">AI providers</string>
+    <string name="NM_AiProviders_Header">Providers</string>
+    <string name="NM_AiProviders_Add">Add provider</string>
+    <string name="NM_AiProviders_AddDesc">New endpoint and model pair</string>
+    <string name="NM_AiProviders_Delete">Delete provider</string>
+    <string name="NM_AiProviders_DeleteConfirm">Delete %1$s?</string>
+</resources>

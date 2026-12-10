@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="LinkiPortableBackup">Настройки LinkiGram для переноса</string>
+    <string name="LinkiPortableBackupConfirm">Восстановить настройки LinkiGram из этого файла (%1$d)?</string>
+    <string name="LinkiPortableBackupEmpty">В файле нет поддерживаемых настроек LinkiGram.</string>
+    <string name="LinkiPortableBackupError">Не удалось прочитать или сохранить настройки LinkiGram.</string>
+</resources>

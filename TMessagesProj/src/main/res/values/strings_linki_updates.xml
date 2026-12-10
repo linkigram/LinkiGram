@@ -1,0 +1,32 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="LUS_AllReleases">All releases</string>
+    <string name="LUS_AutoHeader">Automatic updates</string>
+    <string name="LUS_AutoInfoOff">Don\'t check for updates on launch</string>
+    <string name="LUS_AutoInfoOn">Check for updates on launch</string>
+    <string name="LUS_Available">Version %1$s available</string>
+    <string name="LUS_Beta">Beta updates</string>
+    <string name="LUS_BetaInfo">Include prereleases. Offer the newest version; a newer stable release takes priority.</string>
+    <string name="LUS_CheckAgain">Check again</string>
+    <string name="LUS_CheckFailed">Couldn\'t check for updates</string>
+    <string name="LUS_CheckedAt">Checked at %1$s</string>
+    <string name="LUS_CheckedJustNow">Checked just now</string>
+    <string name="LUS_Checking">Checking for updates…</string>
+    <string name="LUS_Download">Download</string>
+    <string name="LUS_DownloadSize">Download %1$s</string>
+    <string name="LUS_FailedInfo">Check your connection and try again</string>
+    <string name="LUS_Latest">LinkiGram is up to date</string>
+    <string name="LUS_Off">Off</string>
+    <string name="LUS_On">On</string>
+    <string name="LUS_Resume">Resume download</string>
+    <string name="LUS_VersionArrow">%1$s → %2$s</string>
+    <string name="LUS_WhatsNew">What\'s new</string>
+    <string name="NM_UpdateDownloading">Downloading update…</string>
+    <string name="NM_UpdatePause">Pause</string>
+    <string name="NM_UpdatePaused">Download paused</string>
+    <string name="NM_UpdateReady">Update downloaded</string>
+    <string name="NM_UpdateReadyText">Tap to install %1$s</string>
+    <string name="NM_UpdateResume">Resume</string>
+    <string name="UP_DownloadFailed">Download failed, tap to retry</string>
+    <string name="UP_Install">Install</string>
+</resources>

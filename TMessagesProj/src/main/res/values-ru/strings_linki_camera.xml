@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="LinkiCameraTypeCamera1">Camera1</string>
+    <string name="LinkiRoundVideoSize">Размер кружка</string>
+    <string name="LinkiRoundVideoBitrate">Битрейт видео кружка</string>
+    <string name="LinkiRoundAudioBitrate">Битрейт звука кружка</string>
+    <string name="LinkiRoundSizePx">%1$d пикс.</string>
+    <string name="LinkiRoundBitrateKbps">%1$d кбит/с</string>
+    <string name="LinkiCameraXFpsRange">Частота кадров CameraX</string>
+    <string name="LinkiAttachmentVideoSize">Размер видео с камеры во вложениях</string>
+    <string name="LinkiAttachmentVideoFps">Частота кадров камеры во вложениях</string>
+    <string name="LinkiAttachmentFpsValue">До %1$d кадр/с</string>
+    <string name="LinkiCameraOpticalStabilization">Оптическая стабилизация</string>
+    <string name="LinkiCameraContinuousFocus">Непрерывный автофокус</string>
+    <string name="LinkiCameraNoiseReduction">Шумоподавление камеры</string>
+    <string name="LinkiCameraFaceDetection">Обнаружение лиц</string>
+    <string name="LinkiCenterCameraButtons">Центрировать кнопки кружков</string>
+    <string name="LinkiCameraXHighFps">Высокий диапазон FPS CameraX</string>
+</resources>

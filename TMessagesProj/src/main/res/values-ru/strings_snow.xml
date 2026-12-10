@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="NM_SnowEverywhere">Снег на фоне чатов</string>
+    <string name="NM_SnowEverywhere_Desc">Снегопад на обоях позади сообщений</string>
+    <string name="NM_HolidayStyle">Новогодний стиль</string>
+    <string name="NM_HolidayStyle_Desc">Гирлянды на вкладках, снежинка в заголовке и зимний фон в списке чатов</string>
+</resources>

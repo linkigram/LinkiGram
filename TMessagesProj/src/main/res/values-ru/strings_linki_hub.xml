@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="LinkiHubGeneral">Поведение приложения и значения по умолчанию</string>
+    <string name="LinkiHubAppearance">Темы, значки и оформление чатов</string>
+    <string name="LinkiHubChats">Сообщения, жесты и инструменты переписки</string>
+    <string name="LinkiHubMedia">Воспроизведение и настройки медиа</string>
+    <string name="LinkiHubPrivacy">Переключение режимов приватности</string>
+    <string name="LinkiHubAyu">Режим призрака и локальная история</string>
+    <string name="LinkiHubPlugins">Управление установленными плагинами</string>
+    <string name="LinkiHubAi">Модели, провайдеры и помощники</string>
+    <string name="LinkiHubShare">Обмен профилями по NFC</string>
+    <string name="LinkiHubPills">Выбор карточек над списком чатов</string>
+    <string name="LinkiHubCloud">Синхронизация и восстановление настроек</string>
+    <string name="LinkiHubOther">Дополнительные настройки и диагностика</string>
+    <string name="LinkiHubProxy">Управление подключениями через прокси</string>
+    <string name="LinkiHubUpdates">Проверить обновления</string>
+    <string name="LinkiHubUpdatesDescription">Стабильные и бета-версии</string>
+    <string name="LinkiHubRestart">Перезапустить приложение</string>
+    <string name="LinkiHubRestartConfirm">Перезапустить LinkiGram сейчас?</string>
+    <string name="LinkiHubAllResults">Показать все найденные настройки</string>
+    <string name="LinkiHubFolders">Внешний вид папок и папка при запуске</string>
+    <string name="LinkiHubNavigation">Нижние вкладки и быстрый доступ</string>
+    <string name="LinkiHubMessages">Сообщения</string>
+    <string name="LinkiHubMessagesDescription">Редактор статей и настройки переписки</string>
+</resources>

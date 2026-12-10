@@ -1,0 +1,36 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="LinkiClientMaterialDescription">Material colors, rounded shapes and controls throughout LinkiGram. On Android 12 and newer, the palette adapts to your wallpaper.</string>
+    <string name="LinkiYouAccent">Accent color</string>
+    <string name="LinkiYouColors">Colors</string>
+    <string name="LinkiYouColorsInfo">The accent generates a Material You palette for light and dark themes.</string>
+    <string name="LinkiYouCustomize">LinkiGram You customization</string>
+    <string name="LinkiYouImport">Import palette</string>
+    <string name="LinkiYouImportError">Could not read the palette. Check the code and format version.</string>
+    <string name="LinkiYouImportHint">Paste the palette code</string>
+    <string name="LinkiYouRadius">Corner radius</string>
+    <string name="LinkiYouRadiusBubble">Message bubbles</string>
+    <string name="LinkiYouRadiusDialog">Dialogs</string>
+    <string name="LinkiYouRadiusPopup">Menus</string>
+    <string name="LinkiYouRadiusSection">Sections</string>
+    <string name="LinkiYouResetColors">Reset color roles</string>
+    <string name="LinkiYouRoleAuto">Automatic</string>
+    <string name="LinkiYouRoleBackground">Background</string>
+    <string name="LinkiYouRoleContainer">Container</string>
+    <string name="LinkiYouRoleInBubble">Incoming messages</string>
+    <string name="LinkiYouRoleOnSurface">Text</string>
+    <string name="LinkiYouRoleOutBubble">Outgoing messages</string>
+    <string name="LinkiYouRoleOutline">Outline</string>
+    <string name="LinkiYouRolePrimary">Accent</string>
+    <string name="LinkiYouRoleSecondary">Secondary text</string>
+    <string name="LinkiYouRoleSurface">Surface</string>
+    <string name="LinkiYouRoleSurfaceHigh">Elevated surface</string>
+    <string name="LinkiYouRoles">Color roles</string>
+    <string name="LinkiYouRolesInfo">Color roles override the palette built from the accent. Each theme (light or dark) is configured separately — long-press a role to reset it.</string>
+    <string name="LinkiYouShare">Share palette</string>
+    <string name="LinkiYouSystemColor">Use system colors</string>
+    <string name="NM_ColorOS17">ColorOS 17</string>
+    <string name="NM_ColorOS17_Desc">Rounded panels, grouped cards and smooth transitions.</string>
+    <string name="NM_LinkiGramYou">LinkiGram You</string>
+    <string name="LinkiYouMonet">Use system Monet palette</string>
+</resources>

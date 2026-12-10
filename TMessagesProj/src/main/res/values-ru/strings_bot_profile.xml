@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="BotProfileViewInfo">О боте</string>
+    <string name="BotProfileOpenChat">Открыть чат</string>
+    <string name="BotProfileStopBot">Остановить бота</string>
+</resources>

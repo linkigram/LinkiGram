@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="BotProfileViewInfo">View Info</string>
+    <string name="BotProfileOpenChat">Open Chat</string>
+    <string name="BotProfileStopBot">Stop Bot</string>
+</resources>

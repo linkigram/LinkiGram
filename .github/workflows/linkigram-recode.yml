@@ -1,0 +1,131 @@
+name: LinkiGram recode APK
+
+on:
+  push:
+    branches:
+      - codex/linkigram-3.0-signed-build
+  workflow_dispatch:
+    inputs:
+      release_signing:
+        description: Use the existing LinkiGram release certificate
+        required: false
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+jobs:
+  arm64:
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    env:
+      NATIVE_TARGET: arm64-v8a
+      RELEASE_CERT_SHA256: 627163ebca3d2b4d0ebe16a2c5aa3622b6eee0b90e425569da9924fca848b0b4
+    steps:
+      - name: Make room for the Android native build
+        run: |
+          sudo rm -rf /usr/share/dotnet /opt/ghc
+          if [[ -d "$ANDROID_HOME/ndk" ]]; then
+            find "$ANDROID_HOME/ndk" -mindepth 1 -maxdepth 1 -type d ! -name 27.2.12479018 -exec sudo rm -rf -- {} +
+          fi
+          df -h "$GITHUB_WORKSPACE"
+      - uses: actions/checkout@v7
+        with:
+          submodules: recursive
+          persist-credentials: false
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: '21'
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - uses: gradle/actions/setup-gradle@v6
+      - uses: android-actions/setup-android@v4
+        with:
+          packages: "build-tools;36.0.0 ndk;27.2.12479018 platforms;android-36 platforms;android-37.0 cmake;3.31.6"
+      - name: Prepare the build environment
+        run: |
+          sudo apt-get update
+          sudo apt-get install --yes --no-install-recommends nasm
+          echo "sdk.dir=$ANDROID_HOME" > local.properties
+          echo "CHAQUOPY_BUILD_PYTHON=$(command -v python3.11)" >> "$GITHUB_ENV"
+      - name: Check OTA, winter and capture contracts
+        run: |
+          curl --fail --location --retry 3 -o "$RUNNER_TEMP/org-json.jar" https://repo.maven.apache.org/maven2/org/json/json/20240303/json-20240303.jar
+          echo "3cf6cd6892e32e2b4c1c39e0f52f5248a2f5b37646fdfbb79a66b46b618414ed  $RUNNER_TEMP/org-json.jar" | sha256sum -c -
+          python3 Tools/test_apk_delta.py
+          python3 Tools/test_delta_updater.py --json-jar "$RUNNER_TEMP/org-json.jar"
+          python3 Tools/test_snow_overlay.py
+          python3 Tools/test_tabs_glass_capture.py
+          python3 Tools/test_linkishare.py
+          python3 Tools/test_client_theme.py --json-jar "$RUNNER_TEMP/org-json.jar"
+      - name: Restore the release key
+        if: github.event_name == 'push' || inputs.release_signing
+        env:
+          RELEASE_KEYSTORE: ${{ secrets.RELEASE_KEYSTORE_B64 }}
+          RELEASE_STORE_PASSWORD: ${{ secrets.RELEASE_STORE_PASSWORD }}
+          RELEASE_KEY_ALIAS: ${{ secrets.RELEASE_KEY_ALIAS }}
+          RELEASE_KEY_PASSWORD: ${{ secrets.RELEASE_KEY_PASSWORD }}
+        run: |
+          if [[ -z "$RELEASE_KEYSTORE" || -z "$RELEASE_STORE_PASSWORD" || -z "$RELEASE_KEY_ALIAS" || -z "$RELEASE_KEY_PASSWORD" ]]; then
+            echo "::error::LinkiGram release-signing secrets are missing"
+            exit 1
+          fi
+          umask 077
+          printf '%s' "$RELEASE_KEYSTORE" | base64 -d > "$RUNNER_TEMP/linkigram.keystore"
+          keytool -exportcert -keystore "$RUNNER_TEMP/linkigram.keystore" \
+            -storepass:env RELEASE_STORE_PASSWORD -alias "$RELEASE_KEY_ALIAS" \
+            > "$RUNNER_TEMP/linkigram-signing-cert.der"
+          echo "$RELEASE_CERT_SHA256  $RUNNER_TEMP/linkigram-signing-cert.der" | sha256sum --check
+          echo "RELEASE_STORE_FILE=$RUNNER_TEMP/linkigram.keystore" >> "$GITHUB_ENV"
+      - name: Build and verify the APK
+        env:
+          RELEASE_SIGNING: ${{ github.event_name == 'push' || inputs.release_signing }}
+          RELEASE_STORE_PASSWORD: ${{ secrets.RELEASE_STORE_PASSWORD }}
+          RELEASE_KEY_ALIAS: ${{ secrets.RELEASE_KEY_ALIAS }}
+          RELEASE_KEY_PASSWORD: ${{ secrets.RELEASE_KEY_PASSWORD }}
+          TELEGRAM_APP_ID: ${{ secrets.TELEGRAM_API_ID }}
+          TELEGRAM_APP_HASH: ${{ secrets.TELEGRAM_API_HASH }}
+          MAPS_API_KEY: ${{ secrets.GOOGLE_MAPS_API_KEY }}
+        run: |
+          set -euo pipefail
+          if [[ "$RELEASE_SIGNING" == true ]]; then
+            test -n "$TELEGRAM_APP_ID"
+            test -n "$TELEGRAM_APP_HASH"
+            variant=Release
+            gradle_args=(-x :TMessagesProj:uploadCrashlyticsMappingFileRelease)
+          else
+            variant=Debug
+            gradle_args=()
+          fi
+          ./gradlew ":TMessagesProj:assemble$variant" "${gradle_args[@]}"
+
+          shopt -s nullglob
+          apks=(TMessagesProj/build/outputs/apk/"${variant,,}"/*.apk)
+          test "${#apks[@]}" -eq 1
+          tools="$ANDROID_HOME/build-tools/36.0.0"
+          badging=$("$tools/aapt2" dump badging "${apks[0]}")
+          version_code=$(sed -n 's/^LINKIGRAM_VERSION_CODE=//p' gradle.properties)
+          version_name=$(sed -n 's/^LINKIGRAM_VERSION_NAME=//p' gradle.properties)
+          grep -F "package: name='app.linkigram.messenger' versionCode='$version_code' versionName='$version_name'" <<< "$badging"
+          grep -Fx "native-code: 'arm64-v8a'" <<< "$badging"
+          certificate=$("$tools/apksigner" verify --print-certs "${apks[0]}")
+          if [[ "$RELEASE_SIGNING" == true ]]; then
+            grep -Fx "Signer #1 certificate SHA-256 digest: $RELEASE_CERT_SHA256" <<< "$certificate"
+            filename="LinkiGram-$version_name-arm64.apk"
+          else
+            filename="LinkiGram-$version_name-arm64-debug.apk"
+          fi
+          mkdir -p apk-artifact
+          cp "${apks[0]}" "apk-artifact/$filename"
+          (cd apk-artifact && sha256sum "$filename" > "$filename.sha256")
+      - name: Remove the signing key
+        if: always()
+        run: rm -f "$RUNNER_TEMP/linkigram.keystore"
+      - uses: actions/upload-artifact@v7
+        with:
+          name: linkigram-recode-arm64
+          path: apk-artifact/
+          if-no-files-found: error

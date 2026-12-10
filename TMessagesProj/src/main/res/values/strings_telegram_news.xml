@@ -1,0 +1,40 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+
+    <string name="NewsCaughtUpSubtitle">The world can wait. Go live a little.</string>
+    <string name="NewsCaughtUpSubtitleHeadlines">Your brain deserves a little vacation.</string>
+    <string name="NewsCaughtUpSubtitleScroll">Go make some news of your own.</string>
+    <string name="NewsCaughtUpTitle">You\'re all caught up!</string>
+    <string name="NewsCaughtUpTitleHeadlines">No more headlines!</string>
+    <string name="NewsCaughtUpTitleScroll">Nothing left to scroll.</string>
+    <string name="NewsCollapsePost">Collapse</string>
+    <string name="NewsCompact">Compact</string>
+    <string name="NewsExpandPost">Expand</string>
+    <string name="NewsExpanded">Expanded</string>
+    <string name="NewsForYou">For you</string>
+    <string name="NewsInteresting">Interesting</string>
+    <string name="NewsInterestingDone">You will see more posts like this.</string>
+    <string name="NewsInterests">What are you interested in?</string>
+    <string name="NewsInterestsError">Could not save your interests. Please try again.</string>
+    <string name="NewsInterestsSaved">Interests saved</string>
+    <string name="NewsNotInterested">Not Interested</string>
+    <string name="NewsNotInterestedDone">You will see fewer posts like this.</string>
+    <string name="NewsSaveInterests">Save Interests</string>
+    <string name="NewsTitle">News</string>
+    <string name="ChannelAddToNews">Add to News</string>
+    <string name="ChannelAddedToNews">Added to News</string>
+    <string name="ChannelAddedToChats">Added to Chats</string>
+    <string name="ChannelAddToChats">Add to Chats</string>
+    <string name="ChannelRemoveFromChats">Remove from Chats</string>
+    <string name="ChannelRemoveFromNews">Remove from News</string>
+    <string name="ChannelNotify">Enable notifications</string>
+    <string name="ChannelDoNotNotify">Disable notifications</string>
+    <string name="ChannelAddedToNewsBulletin">%1$s added to News.</string>
+    <string name="ChannelAddedToChatsBulletin">%1$s added to Chats.</string>
+    <string name="ChannelRemovedFromNewsBulletin">%1$s removed from News.</string>
+    <string name="ChannelRemovedFromChatsBulletin">%1$s removed from Chats.</string>
+    <string name="ChannelNotifyBulletin">Notifications enabled for %1$s.</string>
+    <string name="ChannelDoNotNotifyBulletin">Notifications disabled for %1$s.</string>
+    <string name="ChannelArchivedBulletin">%1$s archived.</string>
+    <string name="ChannelUnarchivedBulletin">%1$s unarchived.</string>
+</resources>

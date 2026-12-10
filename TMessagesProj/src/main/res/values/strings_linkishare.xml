@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="NM_LS_EnableNfc">Turn on NFC</string>
+    <string name="NM_LS_Everywhere">On all LinkiGram screens</string>
+    <string name="NM_LS_EverywhereInfo">Exchange profiles without opening Linki-Share while LinkiGram is visible and the phone is unlocked. Your profile can be read by nearby NFC readers. Turn off when not needed.</string>
+    <string name="NM_LS_Hint">Hold the phones together</string>
+    <string name="NM_LS_HintDetail">Open Linki-Share on both phones and touch them back to back. Each phone opens the other person\'s profile.</string>
+    <string name="NM_LS_NfcOff">NFC is off</string>
+    <string name="NM_LS_NoNfc">This device has no NFC</string>
+    <string name="NM_LS_OpenReceived">Open the profile received via NFC: %1$s?</string>
+    <string name="NM_LS_Received">Profile received</string>
+    <string name="NM_LS_ServiceDesc">Share your LinkiGram profile over NFC</string>
+    <string name="NM_LS_Title">Linki-Share</string>
+    <string name="NM_LS_Unavailable">Profile is not available: the other account has no public username</string>
+</resources>

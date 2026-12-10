@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="LinkiCameraTypeCamera1">Camera1</string>
+    <string name="LinkiRoundVideoSize">Round video size</string>
+    <string name="LinkiRoundVideoBitrate">Round video bitrate</string>
+    <string name="LinkiRoundAudioBitrate">Round video audio bitrate</string>
+    <string name="LinkiRoundSizePx">%1$d px</string>
+    <string name="LinkiRoundBitrateKbps">%1$d kbps</string>
+    <string name="LinkiCameraXFpsRange">CameraX frame rate</string>
+    <string name="LinkiAttachmentVideoSize">Attachment camera video size</string>
+    <string name="LinkiAttachmentVideoFps">Attachment camera frame rate</string>
+    <string name="LinkiAttachmentFpsValue">Up to %1$d fps</string>
+    <string name="LinkiCameraOpticalStabilization">Optical stabilization</string>
+    <string name="LinkiCameraContinuousFocus">Continuous autofocus</string>
+    <string name="LinkiCameraNoiseReduction">Camera noise reduction</string>
+    <string name="LinkiCameraFaceDetection">Face detection</string>
+    <string name="LinkiCenterCameraButtons">Center round video controls</string>
+    <string name="LinkiCameraXHighFps">High CameraX frame-rate range</string>
+</resources>

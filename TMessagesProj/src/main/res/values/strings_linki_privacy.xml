@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="NM_PrivacyPreset">Privacy preset</string>
+    <string name="NM_QuickPrivacyModes">Quick privacy modes</string>
+    <string name="NM_QuickPrivacyModesInfo">Apply a preset to Ghost Mode. You can adjust individual options in AyuMoments.</string>
+    <string name="NM_QuickPrivacyModesApplied">Privacy mode applied</string>
+    <string name="NM_PresetNormal">Normal</string>
+    <string name="NM_PresetGhost">Invisible</string>
+    <string name="NM_PresetParanoia">Paranoia</string>
+    <string name="NM_PresetCustom">Custom</string>
+    <string name="NM_PresetNormalDescription">Show typing, recording, online status, read receipts and story views.</string>
+    <string name="NM_PresetGhostDescription">Hide typing, recording, online status, read receipts and story views.</string>
+    <string name="NM_PresetParanoiaDescription">Same visibility as Invisible, with an offline update after each successful send.</string>
+</resources>

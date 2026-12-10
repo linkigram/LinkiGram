@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="LinkiRepeatSaved">Повторяющееся текстовое сообщение сохранено на этом устройстве</string>
+    <string name="LinkiAutomationError">Не удалось выполнить автоматизацию. Проверьте настройки.</string>
+    <string name="LinkiRepeatTextOnly">Локальные повторы работают для новых текстовых сообщений в обычных чатах. Медиа, пересылка, платные сообщения и правка серверных отложенных сообщений не поддерживаются.</string>
+    <string name="LinkiRepeatingMessages">Повторяющиеся сообщения</string>
+    <string name="LinkiRepeatEmpty">В этом чате нет локальных повторов. Чтобы добавить: зажмите «Отправить» → «Отправить позже» → «Повторять» → минуты или часы.</string>
+    <string name="LinkiRepeatCancel">Отменить повторяющееся сообщение?</string>
+    <string name="LinkiRepeatMinutes">Каждые %1$d мин</string>
+    <string name="LinkiRepeatHours">Каждые %1$d ч</string>
+    <string name="LinkiRepeatInMinutes">Локальный повтор · минуты</string>
+    <string name="LinkiRepeatInHours">Локальный повтор · часы</string>
+    <string name="LinkiRepeatInfo">Для новых текстовых сообщений. Первая отправка — в выбранные дату и время, затем с заданным интервалом. Телефон должен быть включён и подключён к интернету; энергосбережение Android может задерживать отправку. Управление: меню чата → «Повторяющиеся сообщения». Пропущенные отправки не догоняются.</string>
+    <string name="LinkiRepeatInvalid">Введите положительный интервал не больше 31 дня</string>
+    <string name="LinkiRepeatAllowExact">Разрешить точные будильники</string>
+    <string name="LinkiRepeatLocalLabel">Локальный повтор</string>
+</resources>

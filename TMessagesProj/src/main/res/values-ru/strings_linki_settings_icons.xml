@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="LinkiSettingsIconColors">Цвет значков в настройках</string>
+    <string name="LinkiIconsNeutral">Нейтральные</string>
+    <string name="LinkiIconsAccent">Акцент темы</string>
+    <string name="LinkiIconsOriginal">Исходные цвета</string>
+    <string name="LinkiIconsCustom">Свой цвет</string>
+    <string name="LinkiIconsInvalidColor">Введите цвет в формате #RRGGBB</string>
+</resources>

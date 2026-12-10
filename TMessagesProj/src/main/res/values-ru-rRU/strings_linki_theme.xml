@@ -1,0 +1,36 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="LinkiClientMaterialDescription">Цвета Material, округлые формы и элементы управления во всём LinkiGram. На Android 12 и новее палитра подстраивается под обои.</string>
+    <string name="LinkiYouAccent">Акцентный цвет</string>
+    <string name="LinkiYouColors">Цвета</string>
+    <string name="LinkiYouColorsInfo">Из акцентного цвета создаётся палитра Material You для светлой и тёмной темы.</string>
+    <string name="LinkiYouCustomize">Настройка LinkiGram You</string>
+    <string name="LinkiYouImport">Импортировать палитру</string>
+    <string name="LinkiYouImportError">Не удалось прочитать палитру. Проверьте код и версию формата.</string>
+    <string name="LinkiYouImportHint">Вставьте код палитры</string>
+    <string name="LinkiYouRadius">Скругление</string>
+    <string name="LinkiYouRadiusBubble">Сообщения</string>
+    <string name="LinkiYouRadiusDialog">Диалоги</string>
+    <string name="LinkiYouRadiusPopup">Меню</string>
+    <string name="LinkiYouRadiusSection">Секции</string>
+    <string name="LinkiYouResetColors">Сбросить роли цветов</string>
+    <string name="LinkiYouRoleAuto">Автоматически</string>
+    <string name="LinkiYouRoleBackground">Фон</string>
+    <string name="LinkiYouRoleContainer">Контейнер</string>
+    <string name="LinkiYouRoleInBubble">Входящие сообщения</string>
+    <string name="LinkiYouRoleOnSurface">Текст</string>
+    <string name="LinkiYouRoleOutBubble">Исходящие сообщения</string>
+    <string name="LinkiYouRoleOutline">Обводка</string>
+    <string name="LinkiYouRolePrimary">Акцент</string>
+    <string name="LinkiYouRoleSecondary">Вторичный текст</string>
+    <string name="LinkiYouRoleSurface">Поверхность</string>
+    <string name="LinkiYouRoleSurfaceHigh">Приподнятая поверхность</string>
+    <string name="LinkiYouRoles">Роли цветов</string>
+    <string name="LinkiYouRolesInfo">Роли цветов переопределяют палитру, построенную из акцентного цвета. Светлая и тёмная темы настраиваются отдельно — удержание сбрасывает роль.</string>
+    <string name="LinkiYouShare">Поделиться палитрой</string>
+    <string name="LinkiYouSystemColor">Использовать цвета системы</string>
+    <string name="NM_ColorOS17">ColorOS 17</string>
+    <string name="NM_ColorOS17_Desc">Скруглённые панели, общие карточки и плавные переходы.</string>
+    <string name="NM_LinkiGramYou">LinkiGram You</string>
+    <string name="LinkiYouMonet">Использовать системную палитру Monet</string>
+</resources>

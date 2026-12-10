@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="NM_CP_ReadAllInMenu">«Прочитать все» в меню</string>
+    <string name="NM_CP_ReadAllInMenu_Desc">Убрать кнопку с панели и показывать «Прочитать все» в меню из трёх точек.</string>
+    <string name="NM_DM_Title">Меню из трёх точек</string>
+    <string name="NM_DM_Theme">Переключение темы день/ночь</string>
+    <string name="NM_DM_Reorder">Порядок пунктов меню</string>
+    <string name="LinkiSmartCenter">Центр чатов</string>
+    <string name="LinkiAISettings">Настройки LinkiGram AI</string>
+    <string name="LinkiSmartCenterInfo">Непрочитанные чаты и упоминания этого аккаунта. Выберите чат, чтобы открыть его или получить сводку последних сообщений.</string>
+    <string name="LinkiSmartMentions">Упоминания</string>
+    <string name="LinkiSmartUnread">Непрочитанные чаты</string>
+    <string name="LinkiSmartEmpty">Здесь пока пусто</string>
+    <string name="LinkiSmartOpen">Открыть чат</string>
+    <string name="LinkiSmartSummarize">Кратко с LinkiGram AI</string>
+    <string name="LinkiSummaryConsent">До 100 последних сообщений (до 24 000 символов) этого чата будут отправлены выбранному ИИ-провайдеру. Продолжить?</string>
+    <string name="LinkiSummaryEmpty">В выбранном фрагменте нет текстовых сообщений.</string>
+    <string name="LinkiSummaryScope">Сводка ограниченного фрагмента последних сообщений. ИИ может ошибаться. Числа в скобках обозначают номера сообщений.</string>
+    <string name="LinkiSummaryHistoryError">Не удалось загрузить историю Telegram. Проверьте соединение и доступ к чату.</string>
+    <string name="LinkiSummaryProviderError">Выбранный ИИ-провайдер не выполнил запрос. Проверьте его настройки.</string>
+    <string name="LinkiSummaryAuthError">Проверьте API-ключ и доступ к выбранной модели.</string>
+    <string name="LinkiSummaryRateError">Достигнут лимит запросов провайдера. Повторите позже.</string>
+</resources>

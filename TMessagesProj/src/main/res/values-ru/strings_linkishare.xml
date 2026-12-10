@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="NM_LS_EnableNfc">Включить NFC</string>
+    <string name="NM_LS_Everywhere">На всех экранах LinkiGram</string>
+    <string name="NM_LS_EverywhereInfo">Обмен профилями без открытия Linki-Share, пока LinkiGram на экране и телефон разблокирован. Профиль могут прочитать NFC-считыватели рядом. Выключайте, когда обмен не нужен.</string>
+    <string name="NM_LS_Hint">Приложите телефоны друг к другу</string>
+    <string name="NM_LS_HintDetail">Откройте Linki-Share на обоих телефонах и приложите их спинка к спинке. Каждый телефон откроет профиль другого.</string>
+    <string name="NM_LS_NfcOff">NFC выключен</string>
+    <string name="NM_LS_NoNfc">На этом устройстве нет NFC</string>
+    <string name="NM_LS_OpenReceived">Открыть профиль, полученный по NFC: %1$s?</string>
+    <string name="NM_LS_Received">Профиль получен</string>
+    <string name="NM_LS_ServiceDesc">Передача профиля LinkiGram по NFC</string>
+    <string name="NM_LS_Title">Linki-Share</string>
+    <string name="NM_LS_Unavailable">Профиль недоступен: у второго аккаунта нет публичного имени пользователя</string>
+</resources>

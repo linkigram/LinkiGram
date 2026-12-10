@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="NM_PrivacyPreset">Пресет приватности</string>
+    <string name="NM_QuickPrivacyModes">Быстрые режимы приватности</string>
+    <string name="NM_QuickPrivacyModesInfo">Примените пресет режима призрака. Отдельные параметры можно изменить в AyuMoments.</string>
+    <string name="NM_QuickPrivacyModesApplied">Режим приватности применён</string>
+    <string name="NM_PresetNormal">Обычный</string>
+    <string name="NM_PresetGhost">Невидимка</string>
+    <string name="NM_PresetParanoia">Паранойя</string>
+    <string name="NM_PresetCustom">Свой режим</string>
+    <string name="NM_PresetNormalDescription">Показывает ввод, запись, статус «в сети», прочтение и просмотры историй.</string>
+    <string name="NM_PresetGhostDescription">Скрывает ввод, запись, статус «в сети», прочтение и просмотры историй.</string>
+    <string name="NM_PresetParanoiaDescription">Скрывает те же статусы, что и «Невидимка», и отправляет статус офлайн после каждой подтверждённой отправки.</string>
+</resources>

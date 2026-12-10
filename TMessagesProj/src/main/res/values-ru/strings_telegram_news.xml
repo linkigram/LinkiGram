@@ -1,0 +1,39 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="NewsCaughtUpSubtitle">Можно сделать паузу.</string>
+    <string name="NewsCaughtUpSubtitleHeadlines">Самое время отдохнуть.</string>
+    <string name="NewsCaughtUpSubtitleScroll">Загляните сюда позже.</string>
+    <string name="NewsCaughtUpTitle">Вы всё прочитали!</string>
+    <string name="NewsCaughtUpTitleHeadlines">Свежих новостей пока нет</string>
+    <string name="NewsCaughtUpTitleScroll">На этом всё</string>
+    <string name="NewsCollapsePost">Свернуть</string>
+    <string name="NewsCompact">Компактный вид</string>
+    <string name="NewsExpandPost">Развернуть</string>
+    <string name="NewsExpanded">Развёрнутый вид</string>
+    <string name="NewsForYou">Для вас</string>
+    <string name="NewsInteresting">Интересно</string>
+    <string name="NewsInterestingDone">Похожих публикаций будет больше.</string>
+    <string name="NewsInterests">Что вам интересно?</string>
+    <string name="NewsInterestsError">Не удалось сохранить интересы. Попробуйте ещё раз.</string>
+    <string name="NewsInterestsSaved">Интересы сохранены</string>
+    <string name="NewsNotInterested">Неинтересно</string>
+    <string name="NewsNotInterestedDone">Похожих публикаций будет меньше.</string>
+    <string name="NewsSaveInterests">Сохранить интересы</string>
+    <string name="NewsTitle">Новости</string>
+    <string name="ChannelAddToNews">Добавить в новости</string>
+    <string name="ChannelAddedToNews">В новостях</string>
+    <string name="ChannelAddedToChats">В чатах</string>
+    <string name="ChannelAddToChats">Добавить в чаты</string>
+    <string name="ChannelRemoveFromChats">Убрать из чатов</string>
+    <string name="ChannelRemoveFromNews">Убрать из новостей</string>
+    <string name="ChannelNotify">Включить уведомления</string>
+    <string name="ChannelDoNotNotify">Отключить уведомления</string>
+    <string name="ChannelAddedToNewsBulletin">Канал «%1$s» добавлен в новости.</string>
+    <string name="ChannelAddedToChatsBulletin">Канал «%1$s» добавлен в чаты.</string>
+    <string name="ChannelRemovedFromNewsBulletin">Канал «%1$s» убран из новостей.</string>
+    <string name="ChannelRemovedFromChatsBulletin">Канал «%1$s» убран из чатов.</string>
+    <string name="ChannelNotifyBulletin">Уведомления канала «%1$s» включены.</string>
+    <string name="ChannelDoNotNotifyBulletin">Уведомления канала «%1$s» отключены.</string>
+    <string name="ChannelArchivedBulletin">Канал «%1$s» перемещён в архив.</string>
+    <string name="ChannelUnarchivedBulletin">Канал «%1$s» возвращён из архива.</string>
+</resources>

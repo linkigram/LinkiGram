@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="LinkiHubGeneral">App behavior and defaults</string>
+    <string name="LinkiHubAppearance">Themes, icons and chat layout</string>
+    <string name="LinkiHubChats">Messages, gestures and conversation tools</string>
+    <string name="LinkiHubMedia">Playback and media preferences</string>
+    <string name="LinkiHubPrivacy">Switch between privacy presets</string>
+    <string name="LinkiHubAyu">Ghost mode and local message history</string>
+    <string name="LinkiHubPlugins">Manage installed plugins</string>
+    <string name="LinkiHubAi">Models, providers and assistants</string>
+    <string name="LinkiHubShare">Exchange profiles by NFC</string>
+    <string name="LinkiHubPills">Choose what appears above the chat list</string>
+    <string name="LinkiHubCloud">Sync and restore settings</string>
+    <string name="LinkiHubOther">Advanced settings and diagnostics</string>
+    <string name="LinkiHubProxy">Manage proxy connections</string>
+    <string name="LinkiHubUpdates">Check for updates</string>
+    <string name="LinkiHubUpdatesDescription">Stable and beta releases</string>
+    <string name="LinkiHubRestart">Restart app</string>
+    <string name="LinkiHubRestartConfirm">Restart LinkiGram now?</string>
+    <string name="LinkiHubAllResults">Show all matching settings</string>
+    <string name="LinkiHubFolders">Folder appearance and startup folder</string>
+    <string name="LinkiHubNavigation">Bottom tabs and shortcuts</string>
+    <string name="LinkiHubMessages">Messages</string>
+    <string name="LinkiHubMessagesDescription">Article editor and messaging options</string>
+</resources>
