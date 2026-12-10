@@ -2,4 +2,8 @@
 <resources>
     <item type="mipmap" name="ic_launcher_linkigram">@drawable/linkigram_about_icon</item>
     <item type="mipmap" name="ic_launcher_linkigram_round">@drawable/linkigram_about_icon</item>
+    <item type="mipmap" name="linki_icon_graphite">@drawable/linki_icon_graphite_legacy</item>
+    <item type="mipmap" name="linki_icon_prism">@drawable/linki_icon_prism_legacy</item>
+    <item type="mipmap" name="linki_icon_signal">@drawable/linki_icon_signal_legacy</item>
+    <item type="mipmap" name="linki_icon_porcelain">@drawable/linki_icon_porcelain_legacy</item>
 </resources>

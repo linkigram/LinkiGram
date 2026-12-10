@@ -229,10 +229,12 @@ public class LiteMode {
     }
 
     public static void setAllFlags(int flags) {
-        // in settings it is already handled. would you handle it? 🫵
-        // onFlagsUpdate(value, flags);
+        final int oldFlags = value;
         value = flags;
         savePreference();
+        if (((oldFlags ^ flags) & (FLAG_LIQUID_GLASS | FLAG_CHAT_BLUR)) != 0) {
+            GlassEngine.getCurrentGlassSettings();
+        }
     }
 
     public static void updatePresets(TLRPC.TL_jsonObject json) {

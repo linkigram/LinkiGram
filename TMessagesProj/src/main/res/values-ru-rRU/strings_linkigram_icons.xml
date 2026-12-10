@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="LinkiIconGraphite">Графит</string>
+    <string name="LinkiIconPrism">Призма</string>
+    <string name="LinkiIconSignal">Сигнал</string>
+    <string name="LinkiIconPorcelain">Фарфор</string>
+</resources>

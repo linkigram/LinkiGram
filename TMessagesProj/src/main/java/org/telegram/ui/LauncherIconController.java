@@ -72,6 +72,14 @@ public class LauncherIconController {
     public enum LauncherIcon {
         DEFAULT("DefaultIcon", R.drawable.linkigram_icon_background,
                 R.mipmap.linkigram_icon_foreground, R.string.AppName),
+        GRAPHITE("LinkiGraphiteIcon", R.drawable.linki_icon_graphite_background,
+                R.drawable.linki_icon_graphite_foreground, R.string.LinkiIconGraphite),
+        PRISM("LinkiPrismIcon", R.drawable.linki_icon_prism_background,
+                R.drawable.linki_icon_prism_foreground, R.string.LinkiIconPrism),
+        SIGNAL("LinkiSignalIcon", R.drawable.linki_icon_signal_background,
+                R.drawable.linki_icon_signal_foreground, R.string.LinkiIconSignal),
+        PORCELAIN("LinkiPorcelainIcon", R.drawable.linki_icon_porcelain_background,
+                R.drawable.linki_icon_porcelain_foreground, R.string.LinkiIconPorcelain),
         TELEGRAM("TelegramIcon", R.drawable.icon_background_sa, R.mipmap.icon_foreground_sa, R.string.AppIconTelegramOriginal),
         VINTAGE("VintageIcon", R.drawable.icon_6_background_sa, R.mipmap.icon_6_foreground_sa, R.string.AppIconVintage),
         AQUA("AquaIcon", R.drawable.icon_4_background_sa, R.mipmap.icon_foreground_sa, R.string.AppIconAqua),
@@ -144,6 +152,13 @@ public class LauncherIconController {
 
         public String customColorLabel() {
             return String.format(java.util.Locale.ROOT, "#%06X", colorArgb & 0xFFFFFF);
+        }
+
+        public boolean isFeatured() {
+            return switch (this) {
+                case DEFAULT, GRAPHITE, PRISM, SIGNAL, PORCELAIN, NOX, LG_AURORA, LG_MIDNIGHT -> true;
+                default -> false;
+            };
         }
 
         public static LauncherIcon nearestCustom(int rgb) {

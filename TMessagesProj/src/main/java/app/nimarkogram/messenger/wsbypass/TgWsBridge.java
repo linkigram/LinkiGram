@@ -1,5 +1,6 @@
 package app.nimarkogram.messenger.wsbypass;
 
+import android.util.Log;
 import com.chaquo.python.PyObject;
 import com.chaquo.python.Python;
 import com.chaquo.python.android.AndroidPlatform;
@@ -9,6 +10,7 @@ import java.io.File;
 
 /** Android lifecycle bridge to the original MIT-licensed Flowseal/tg-ws-proxy core. */
 public final class TgWsBridge {
+    static final String LOG_TAG = "FlowsealTgWs";
     private TgWsBridge() {}
 
     private static PyObject module() {
@@ -26,6 +28,7 @@ public final class TgWsBridge {
             return true;
         } catch (Throwable t) {
             FileLog.e("Flowseal proxy initialization failed", t);
+            Log.w(LOG_TAG, "Embedded Python module initialization failed (" + t.getClass().getSimpleName() + ")");
             return false;
         }
     }
@@ -35,6 +38,7 @@ public final class TgWsBridge {
             return module().callAttr("start", host, port, secret).toInt();
         } catch (Throwable t) {
             FileLog.e("Flowseal proxy start failed", t);
+            Log.w(LOG_TAG, "Loopback listener startup failed (" + t.getClass().getSimpleName() + ")");
             return -100;
         }
     }

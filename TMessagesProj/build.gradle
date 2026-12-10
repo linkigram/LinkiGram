@@ -160,7 +160,9 @@ android {
                 buildPython chaquopyBuildPython
             }
             pip {
+                options '--find-links', file('python-wheels/arm64-v8a').absolutePath
                 install 'beautifulsoup4'
+                install 'cryptography==42.0.8'
                 install 'debugpy'
                 install 'httpx[http2]==0.28.1'
                 install 'lxml'

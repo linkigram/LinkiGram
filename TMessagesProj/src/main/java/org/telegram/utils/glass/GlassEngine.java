@@ -614,8 +614,9 @@ public class GlassEngine {
     private static int glassSettingsGenerationId;
 
     private static void checkGlassSettings() {
-        final boolean isBlurEnabled = LiteMode.isEnabled(LiteMode.FLAG_CHAT_BLUR);
-        final boolean isLiquidGlassEnabled = LiteMode.isEnabled(LiteMode.FLAG_LIQUID_GLASS);
+        final boolean isLiquidGlassEnabled = Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU
+                && LiteMode.isEnabled(LiteMode.FLAG_LIQUID_GLASS);
+        final boolean isBlurEnabled = isLiquidGlassEnabled || LiteMode.isEnabled(LiteMode.FLAG_CHAT_BLUR);
 
         final boolean glassSettingsInvalidated = glassSettings == null
             || glassSettings.isBlurEnabled != isBlurEnabled

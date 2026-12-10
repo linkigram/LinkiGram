@@ -369,6 +369,7 @@ public final class NimarkoWsBypassController {
             applied = false;
         }
         if (!applied) {
+            android.util.Log.w(TgWsBridge.LOG_TAG, "Loopback listener started, but Telegram proxy settings could not be applied");
             lastError = "proxy apply failed";
             lastStartFailed = true;
             running = false;
@@ -382,6 +383,7 @@ public final class NimarkoWsBypassController {
         running = true;
         lastStartFailed = false;
         lastError = "";
+        android.util.Log.i(TgWsBridge.LOG_TAG, "Loopback listener and Telegram MTProto settings are active");
         ensureWatchdogLocked();
         FileLog.d("NimarkoWsBypassController: tg-ws-linki started on 127.0.0.1:" + desiredPort);
         return true;
@@ -598,6 +600,9 @@ public final class NimarkoWsBypassController {
                 try {
                     String stats = TgWsBridge.stats();
                     coreAlive = stats != null && !stats.isEmpty();
+                    if (coreAlive && !TgWsBridge.hasReceivedTraffic()) {
+                        android.util.Log.i(TgWsBridge.LOG_TAG, "Waiting for upstream traffic " + stats);
+                    }
                 } catch (Throwable t) {
                     coreAlive = false;
                 }
