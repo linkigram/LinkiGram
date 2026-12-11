@@ -166,6 +166,10 @@ public class ReactionsLayoutInBubble {
     }
 
     public void setMessage(MessageObject messageObject, boolean isSmall, boolean isTag, Theme.ResourcesProvider resourcesProvider) {
+        if (this.messageObject != messageObject) {
+            clearReactionPress();
+            reactionGestureActive = false;
+        }
         this.resourcesProvider = resourcesProvider;
         this.isSmall = isSmall;
         this.tags = isTag;
@@ -438,10 +442,14 @@ public class ReactionsLayoutInBubble {
         drawServiceShaderBackground = 0f;
     }
 
+    private float touchAnimationProgress = 1f;
     private final RectF scrimRect = new RectF();
     private final Rect scrimRect2 = new Rect();
 
     public void draw(Canvas canvas, float animationProgress, Integer drawOnlyReaction) {
+        if (drawOnlyReaction == null) {
+            touchAnimationProgress = animationProgress;
+        }
         if (isEmpty && outButtons.isEmpty()) {
             return;
         }
@@ -1503,79 +1511,93 @@ public class ReactionsLayoutInBubble {
         };
     }
 
-    float lastX;
-    float lastY;
-    ReactionButton lastSelectedButton;
-    boolean pressed;
-    Runnable longPressRunnable;
+    private float reactionTouchDownX;
+    private float reactionTouchDownY;
+    private ReactionButton pressedReactionButton;
+    private boolean reactionGestureActive;
+    private Runnable reactionLongPress;
+
+    private void clearReactionPress() {
+        if (reactionLongPress != null) {
+            AndroidUtilities.cancelRunOnUIThread(reactionLongPress);
+            reactionLongPress = null;
+        }
+        if (pressedReactionButton != null) {
+            pressedReactionButton.bounce.setPressed(false);
+            pressedReactionButton = null;
+        }
+    }
+
+    private ReactionButton findTouchedReaction(float eventX, float eventY) {
+        final float progress = touchAnimationProgress;
+        final float originX = animateMove ? AndroidUtilities.lerp(fromX, this.x, progress) : this.x;
+        final float originY = animateMove ? AndroidUtilities.lerp(fromY, this.y, progress) : this.y;
+        for (ReactionButton button : reactionButtons) {
+            float left = originX + button.x;
+            float top = originY + button.y;
+            if (button.animationType == ANIMATION_TYPE_MOVE) {
+                left = originX + AndroidUtilities.lerp(button.animateFromX, button.x, progress);
+                top = originY + AndroidUtilities.lerp(button.animateFromY, button.y, progress);
+            }
+            if (eventX >= left && eventX < left + button.width
+                    && eventY >= top && eventY < top + button.height) {
+                return button;
+            }
+        }
+        return null;
+    }
 
     public boolean checkTouchEvent(MotionEvent event) {
-        if (isEmpty || isSmall || messageObject == null || messageObject.messageOwner == null || messageObject.messageOwner.reactions == null) {
-            return false;
-        }
+        final int action = event.getActionMasked();
         float eventX = event.getX();
         float eventY = event.getY();
-        if (parentView instanceof org.telegram.ui.Cells.IMessageCell) {
+        if (parentView instanceof IMessageCell) {
             eventY -= parentView.getPaddingTop();
             if (parentView instanceof ChatActionCell) {
                 eventX -= ((ChatActionCell) parentView).sideMenuWidth / 2f;
             }
         }
-        float x = eventX - this.x;
-        float y = eventY - this.y;
-        if (event.getAction() == MotionEvent.ACTION_DOWN) {
-            for (int i = 0, n = reactionButtons.size(); i < n; i++) {
-                if (x > reactionButtons.get(i).x && x < reactionButtons.get(i).x + reactionButtons.get(i).width &&
-                    y > reactionButtons.get(i).y && y < reactionButtons.get(i).y + reactionButtons.get(i).height) {
-                    lastX = event.getX();
-                    lastY = eventY;
-                    lastSelectedButton = reactionButtons.get(i);
-                    if (longPressRunnable != null) {
-                        AndroidUtilities.cancelRunOnUIThread(longPressRunnable);
-                        longPressRunnable = null;
-                    }
-                    lastSelectedButton.bounce.setPressed(true);
 
-                    final ReactionButton selectedButtonFinal = lastSelectedButton;
-                    AndroidUtilities.runOnUIThread(longPressRunnable = () -> {
-                        didPressReaction(selectedButtonFinal.reactionCount, true, 0, 0);
-                        selectedButtonFinal.bounce.setPressed(false);
-                        lastSelectedButton = null;
-                        pressed = false;
-                        longPressRunnable = null;
-                        // here
-                    }, ViewConfiguration.getLongPressTimeout());
-                    pressed = true;
-                    break;
-                }
+        if (action == MotionEvent.ACTION_DOWN) {
+            clearReactionPress();
+            reactionGestureActive = false;
+            if (isEmpty || isSmall || messageObject == null || messageObject.messageOwner == null
+                    || messageObject.messageOwner.reactions == null) {
+                return false;
             }
-        } else if (event.getAction() == MotionEvent.ACTION_MOVE) {
-            if (pressed && Math.abs(event.getX() - lastX) > touchSlop || Math.abs(eventY - lastY) > touchSlop) {
-                pressed = false;
-                if (lastSelectedButton != null) {
-                    lastSelectedButton.bounce.setPressed(false);
-                }
-                lastSelectedButton = null;
-                if (longPressRunnable != null) {
-                    AndroidUtilities.cancelRunOnUIThread(longPressRunnable);
-                    longPressRunnable = null;
-                }
+            ReactionButton button = findTouchedReaction(eventX, eventY);
+            if (button == null) {
+                return false;
             }
-        } else if (event.getAction() == MotionEvent.ACTION_UP || event.getAction() == MotionEvent.ACTION_CANCEL) {
-            if (longPressRunnable != null) {
-                AndroidUtilities.cancelRunOnUIThread(longPressRunnable);
-                longPressRunnable = null;
-            }
-            if (pressed && lastSelectedButton != null && event.getAction() == MotionEvent.ACTION_UP) {
-                didPressReaction(lastSelectedButton.reactionCount, false, event.getX(), eventY);
-            }
-            pressed = false;
-            if (lastSelectedButton != null) {
-                lastSelectedButton.bounce.setPressed(false);
-            }
-            lastSelectedButton = null;
+            reactionGestureActive = true;
+            reactionTouchDownX = eventX;
+            reactionTouchDownY = eventY;
+            pressedReactionButton = button;
+            button.bounce.setPressed(true);
+            AndroidUtilities.runOnUIThread(reactionLongPress = () -> {
+                reactionLongPress = null;
+                clearReactionPress();
+                didPressReaction(button.reactionCount, true, 0, 0);
+            }, ViewConfiguration.getLongPressTimeout());
+            return true;
         }
-        return pressed;
+
+        if (!reactionGestureActive) {
+            return false;
+        }
+        if (action == MotionEvent.ACTION_UP || action == MotionEvent.ACTION_CANCEL) {
+            final ReactionButton button = pressedReactionButton;
+            reactionGestureActive = false;
+            clearReactionPress();
+            if (action == MotionEvent.ACTION_UP && button != null && !isEmpty) {
+                didPressReaction(button.reactionCount, false, event.getX(), eventY);
+            }
+        } else if (action == MotionEvent.ACTION_POINTER_DOWN || (action == MotionEvent.ACTION_MOVE
+                && (Math.abs(eventX - reactionTouchDownX) > touchSlop
+                || Math.abs(eventY - reactionTouchDownY) > touchSlop))) {
+            clearReactionPress();
+        }
+        return true;
     }
 
     private boolean hasGradientService() {

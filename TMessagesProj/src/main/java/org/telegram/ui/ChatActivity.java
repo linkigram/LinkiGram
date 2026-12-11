@@ -36611,7 +36611,6 @@ public class ChatActivity extends BaseFragment implements
         }
     }
 
-    Runnable updateReactionRunnable;
 
     private void showMultipleReactionsPromo(View cell, ReactionsLayoutInBubble.VisibleReaction visibleReaction, int currentChosenReactions) {
         if (SharedConfig.multipleReactionsPromoShowed || cell == null || visibleReaction == null || getUserConfig().isPremium()) {
@@ -36706,7 +36705,8 @@ public class ChatActivity extends BaseFragment implements
             return;
         }
 
-        if (!primaryMessage.hasChosenReaction(visibleReaction) && (!(currentChat == null || ChatObject.isChannelAndNotMegaGroup(currentChat) || ChatObject.canUserDoAction(currentChat, ChatObject.ACTION_SEND_REACTIONS)))) {
+        final boolean wasChosen = primaryMessage.hasChosenReaction(visibleReaction);
+        if (!wasChosen && (!(currentChat == null || ChatObject.isChannelAndNotMegaGroup(currentChat) || ChatObject.canUserDoAction(currentChat, ChatObject.ACTION_SEND_REACTIONS)))) {
             BulletinFactory.of(this).createSimpleBulletin(R.raw.e_hand_2, getString(R.string.SendReactionsIsRestrictedInThisChat)).show();
             return;
         }
@@ -36715,6 +36715,13 @@ public class ChatActivity extends BaseFragment implements
         chatMessagesMetadataController.cancelReactionsRequests();
         final int currentChosenReactions = primaryMessage.getChoosenReactions().size();
         final boolean added = primaryMessage.selectReaction(visibleReaction, bigEmoji, fromDoubleTap);
+        final MessageObject messageInList = messagesDict[0].get(primaryMessage.getId());
+        final MessageObject messageToUpdate = messageInList == null || messageInList.getDialogId() != primaryMessage.getDialogId()
+                ? primaryMessage : messageInList;
+        if (messageToUpdate != primaryMessage) {
+            messageToUpdate.messageOwner.reactions = primaryMessage.messageOwner.reactions;
+        }
+        final boolean updateImmediately = fromDoubleTap || withoutAnimation || (wasChosen && !added);
         int messageIdForCell = primaryMessage.getId();
         if (groupedMessagesMap.get(primaryMessage.getGroupId()) != null) {
             int flags = primaryMessage.shouldDrawReactionsInLayout() ? MessageObject.POSITION_FLAG_BOTTOM | MessageObject.POSITION_FLAG_LEFT : MessageObject.POSITION_FLAG_BOTTOM | MessageObject.POSITION_FLAG_RIGHT;
@@ -36738,48 +36745,40 @@ public class ChatActivity extends BaseFragment implements
         }
         ArrayList<ReactionsLayoutInBubble.VisibleReaction> visibleReactions = new ArrayList<>();
         visibleReactions.addAll(primaryMessage.getChoosenReactions());
-        getSendMessagesHelper().sendReaction(primaryMessage, visibleReactions, added ? visibleReaction : null, bigEmoji, addToRecent, ChatActivity.this, updateReactionRunnable = new Runnable() {
+        final Runnable updateReaction = new Runnable() {
+            private boolean completed;
+
             @Override
             public void run() {
-                if (withoutAnimation) {
+                if (completed) {
                     return;
                 }
-                if (updateReactionRunnable != null) {
-                    updateReactionRunnable = null;
-                    if (fromDoubleTap) {
-                        doOnIdle(() -> {
-                            AndroidUtilities.runOnUIThread(() -> {
-                                BaseCell cell = findMessageCell(finalMessageIdForCell, true);
-                                if (added) {
-                                    ReactionsEffectOverlay.show(ChatActivity.this, reactionsLayout, cell, null, x, y, visibleReaction, currentAccount, ReactionsEffectOverlay.SHORT_ANIMATION);
-                                    ReactionsEffectOverlay.startAnimation();
-                                }
-                            }, 50);
-                        });
-                    } else {
-                        doOnIdle(() -> {
-                            MessageObject messageToUpdate = primaryMessage;
-                            MessageObject messageInDict = messagesDict[0].get(primaryMessage.getId());
-                            if (messageInDict != null && messageInDict != primaryMessage) {
-                                messageToUpdate = messagesDict[0].get(primaryMessage.getId());
-                                messageToUpdate.messageOwner.reactions = primaryMessage.messageOwner.reactions;
-                            }
-
-                            updateMessageAnimated(messageToUpdate, true);
-                            ReactionsEffectOverlay.startAnimation();
-                        });
-                    }
-                    closeMenu();
+                completed = true;
+                if (fromDoubleTap && added) {
+                    doOnIdle(() -> AndroidUtilities.runOnUIThread(() -> {
+                        BaseCell cell = findMessageCell(finalMessageIdForCell, true);
+                        ReactionsEffectOverlay.show(ChatActivity.this, reactionsLayout, cell, null, x, y,
+                                visibleReaction, currentAccount, ReactionsEffectOverlay.SHORT_ANIMATION);
+                        ReactionsEffectOverlay.startAnimation();
+                    }, 50));
+                } else if (!updateImmediately) {
+                    doOnIdle(() -> {
+                        updateMessageAnimated(messageToUpdate, true);
+                        ReactionsEffectOverlay.startAnimation();
+                    });
                 }
+                closeMenu();
             }
-        });
-
-        if (fromDoubleTap || withoutAnimation) {
-            updateMessageAnimated(primaryMessage, true);
-            updateReactionRunnable.run();
-        }
-        if (!withoutAnimation) {
-            AndroidUtilities.runOnUIThread(updateReactionRunnable, 50);
+        };
+        getSendMessagesHelper().sendReaction(primaryMessage, visibleReactions, added ? visibleReaction : null,
+                bigEmoji, addToRecent, ChatActivity.this, withoutAnimation ? null : updateReaction);
+        if (updateImmediately) {
+            updateMessageAnimated(messageToUpdate, true);
+            if (!withoutAnimation) {
+                updateReaction.run();
+            }
+        } else {
+            AndroidUtilities.runOnUIThread(updateReaction, 50);
         }
     }
 
