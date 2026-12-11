@@ -2782,6 +2782,19 @@ public class MessagesStorage extends BaseController {
             SQLiteCursor filtersCursor = null;
             SQLitePreparedStatement state = null;
             try {
+                final String migrationKey = "linkigramDialogFiltersMigrated";
+                SharedPreferences preferences = getUserConfig().getPreferences();
+                boolean hasCurrentTable = database.tableExists("dialog_filter_neko");
+                if (!hasCurrentTable || !preferences.getBoolean(migrationKey, false)) {
+                    boolean resync = !hasCurrentTable || database.tableExists("dialog_filter");
+                    DatabaseMigrationHelper.restoreLegacyDialogFilters(database);
+                    SharedPreferences.Editor editor = preferences.edit().putBoolean(migrationKey, true);
+                    if (resync) {
+                        editor.putBoolean("filtersLoaded", false);
+                        AndroidUtilities.runOnUIThread(() -> getUserConfig().filtersLoaded = false);
+                    }
+                    editor.apply();
+                }
                 ArrayList<Long> usersToLoad = new ArrayList<>();
                 ArrayList<Long> chatsToLoad = new ArrayList<>();
                 ArrayList<Integer> encryptedToLoad = new ArrayList<>();

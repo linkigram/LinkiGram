@@ -1727,6 +1727,20 @@ public class DatabaseMigrationHelper {
         return version;
     }
 
+    static void restoreLegacyDialogFilters(SQLiteDatabase database) throws Exception {
+        database.executeFast("CREATE TABLE IF NOT EXISTS dialog_filter_neko(id INTEGER PRIMARY KEY, ord INTEGER, unread_count INTEGER, flags INTEGER, title TEXT, emoticon TEXT, color INTEGER DEFAULT -1, entities BLOB, noanimate INTEGER)").stepThis().dispose();
+        if (database.tableExists("dialog_filter")) {
+            String emoticon = hasColumn(database, "dialog_filter", "emoticon") ? "emoticon" : "NULL";
+            String color = hasColumn(database, "dialog_filter", "color") ? "color" : "-1";
+            String entities = hasColumn(database, "dialog_filter", "entities") ? "entities" : "NULL";
+            String noanimate = hasColumn(database, "dialog_filter", "noanimate") ? "noanimate" : "0";
+            database.executeFast("INSERT OR IGNORE INTO dialog_filter_neko"
+                    + "(id, ord, unread_count, flags, title, emoticon, color, entities, noanimate) "
+                    + "SELECT id, ord, unread_count, flags, title, " + emoticon + ", " + color
+                    + ", " + entities + ", " + noanimate + " FROM dialog_filter").stepThis().dispose();
+        }
+    }
+
     private static boolean hasColumn(SQLiteDatabase database, String table, String column) throws Exception {
         SQLiteCursor cursor = database.queryFinalized("PRAGMA table_info(" + table + ")");
         try {

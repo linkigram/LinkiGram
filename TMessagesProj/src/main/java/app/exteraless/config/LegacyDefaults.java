@@ -11,7 +11,7 @@ public abstract class LegacyDefaults {
     private static final String MARKER = "OELegacyDefaultsPinned";
     private static final String GENERATION = "OELegacyDefaultsGeneration";
 
-    private static final int CURRENT_GENERATION = 2;
+    private static final int CURRENT_GENERATION = 3;
 
     private static final String[] BOOL_KEYS = {
             "showAddToSavedMessages",
@@ -21,10 +21,9 @@ public abstract class LegacyDefaults {
             "showMessageDetails",
             "showTranslate",
             "showRepeat",
-            "UseChatAttachEnterMenu",
     };
 
-    private static final int[] BOOL_GENERATIONS = {1, 1, 1, 1, 1, 1, 1, 2};
+    private static final int[] BOOL_GENERATIONS = {1, 1, 1, 1, 1, 1, 1};
 
     private static final String[] INT_KEYS = {
             "DoubleTapAction",
@@ -46,6 +45,10 @@ public abstract class LegacyDefaults {
         SharedPreferences.Editor editor = preferences.edit();
         editor.putBoolean(MARKER, true);
         editor.putInt(GENERATION, CURRENT_GENERATION);
+        if (pinned == 2 && preferences.getBoolean("UseChatAttachEnterMenu", false)) {
+            // Generation 2 forced the input menu on when the choice was absent.
+            editor.remove("UseChatAttachEnterMenu");
+        }
         if (pinned > 0 || installedBeforeThisBuild()) {
             for (int a = 0; a < BOOL_KEYS.length; a++) {
                 if (BOOL_GENERATIONS[a] > pinned && !preferences.contains(BOOL_KEYS[a])) {
