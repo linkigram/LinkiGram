@@ -13,13 +13,29 @@ start = text.index("        private void syncBitmapSource() {")
 end = text.index("        /** How much the lens", start)
 cache = text[start:end]
 assert "syncBitmapSource();\n            if (!renderNode.hasDisplayList() || invalidated)" in text
+bitmap = (root / "TMessagesProj/src/main/java/org/telegram/utils/glass/source/GlassSourceBitmap.java").read_text()
+start = bitmap.index("    public Canvas beginRecording(int width, int height, float scale)")
+record = bitmap[start:bitmap.index("    public void endRecording()", start)]
 java = r'''
 public class Check {
  static class Build {static class VERSION {static int SDK_INT=36;}static class VERSION_CODES {static final int Q=29;}}
  interface GlassSource {}
  static class GlassSourceColor implements GlassSource {}
  static class GlassSourceBitmap implements GlassSource {Bitmap b;Matrix m=new Matrix();Bitmap getBitmap(){return b;}Matrix getMatrix(){return m;}}
- static class Bitmap {int gen=1;boolean recycled;int getGenerationId(){return gen;}boolean isRecycled(){return recycled;}}
+ static class Bitmap {
+  enum Config { ARGB_8888 }
+  int gen=1,w,h;boolean recycled;
+  int getWidth(){return w;}int getHeight(){return h;}
+  int getGenerationId(){return gen;}boolean isRecycled(){return recycled;}
+  static Bitmap createBitmap(int w,int h,Config config){Bitmap bitmap=new Bitmap();bitmap.w=w;bitmap.h=h;return bitmap;}
+  void eraseColor(int color){}
+ }
+ static class Canvas {
+  Canvas(Bitmap bitmap){}
+  void scale(float x, float y){}
+ }
+ Bitmap bitmapInternal;
+RECORD
  static class Matrix {int value;void set(Matrix m){value=m.value;}public boolean equals(Object o){return o instanceof Matrix&&value==((Matrix)o).value;}}
  static class Color {static int alpha(int c){return c>>>24;}}
  static class BlurredBackgroundDrawableViewFactory {interface DrawableOwner extends GlassSource {}}
@@ -49,10 +65,17 @@ CACHE
   s.b.recycled=true;c.syncBitmapSource();check(c.invalidated);c.invalidated=false;
   s.b=null;c.syncBitmapSource();check(c.invalidated);c.invalidated=false;
   c.syncBitmapSource();check(!c.invalidated);
+  c.beginRecording(120, 40, 2f);
+  Bitmap crop=c.bitmapInternal;
+  check(crop.w==60 && crop.h==20);
+  c.beginRecording(120, 40, 2f);
+  check(c.bitmapInternal==crop);
+  c.beginRecording(100, 40, 2f);
+  check(c.bitmapInternal!=crop && c.bitmapInternal.w==50);
   System.out.println("PASS: "+checks+" bitmap glass routing/cache checks; fallback, new/reused/recycled capture, transform");
  }
 }
-'''.replace("ROUTING", routing).replace("CACHE", cache)
+'''.replace("ROUTING", routing).replace("CACHE", cache).replace("RECORD", record)
 with tempfile.TemporaryDirectory(prefix="bitmap-glass-") as tmp:
     file = Path(tmp) / "Check.java"
     file.write_text(java)
