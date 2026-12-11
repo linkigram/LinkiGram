@@ -51,16 +51,12 @@ public final class GlassSourceBitmap implements GlassSource {
     }
 
 
-    private final Matrix matrixForDraw = new Matrix();
-
     @Override
     public void draw(@NonNull Canvas canvas, float left, float top, float right, float bottom) {
         if (bitmap == null || bitmap.isRecycled() || bitmapShader == null) {
             return;
         }
 
-        matrixForDraw.set(bitmapMatrix);
-        matrixForDraw.postTranslate(left, top);
         bitmapShader.setLocalMatrix(bitmapMatrix);
 
         canvas.drawRect(left, top, right, bottom, bitmapPaint);
@@ -76,8 +72,8 @@ public final class GlassSourceBitmap implements GlassSource {
 
     public Canvas beginRecording(int width, int height, float scale) {
         final int bitmapWidth = Math.round(width / scale);
-        final int bitmapHeight = Math.round(width / scale);
-        if (bitmapInternal == null || bitmapInternal.isRecycled() || bitmapInternal.getWidth() != bitmapHeight || bitmapInternal.getHeight() != bitmapHeight) {
+        final int bitmapHeight = Math.round(height / scale);
+        if (bitmapInternal == null || bitmapInternal.isRecycled() || bitmapInternal.getWidth() != bitmapWidth || bitmapInternal.getHeight() != bitmapHeight) {
             bitmapInternal = Bitmap.createBitmap(bitmapWidth, bitmapHeight, Bitmap.Config.ARGB_8888);
         } else {
             bitmapInternal.eraseColor(0);

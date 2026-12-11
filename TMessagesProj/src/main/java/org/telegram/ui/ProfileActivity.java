@@ -18180,6 +18180,16 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
     private final Paint captureFillPaint = new Paint();
 
     @Override
+    public IBlur3Capture getTabGlassCapture() {
+        return iBlur3Capture;
+    }
+
+    @Override
+    public int getTabGlassBackgroundKey() {
+        return Theme.key_windowBackgroundGray;
+    }
+
+    @Override
     public GlassSourceRenderNode getGlassSource() {
         return getBaseSimpleGlass().getGlassSource();
     }

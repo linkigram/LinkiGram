@@ -6,12 +6,14 @@ import app.nimarkogram.messenger.appearance.HolidayDecorations;
 import static org.telegram.messenger.AndroidUtilities.dp;
 import static org.telegram.messenger.AndroidUtilities.lerp;
 
+import android.animation.ValueAnimator;
 import android.annotation.SuppressLint;
 import android.content.Context;
 import android.content.SharedPreferences;
 import android.graphics.Canvas;
 import android.graphics.Paint;
 import android.graphics.Path;
+import android.os.Build;
 import android.view.MotionEvent;
 import android.view.View;
 import android.view.ViewGroup;
@@ -34,6 +36,8 @@ import org.telegram.ui.Components.CubicBezierInterpolator;
 import org.telegram.ui.Components.ItemOptions;
 import org.telegram.ui.Components.blur3.drawable.BlurredBackgroundDrawable;
 import org.telegram.ui.Components.glass.GlassTabView;
+import org.telegram.ui.Components.glass.TabCapsuleLens;
+import org.telegram.utils.glass.GlassEngine;
 
 import app.exteraless.appearance.MainTabsUiHelper;
 
@@ -408,22 +412,41 @@ public class MainTabsLayout extends AnimatedLinearLayout implements ItemOptions.
 
     @Override
     protected void dispatchDraw(@NonNull Canvas canvas) {
+        final boolean canLift = canvas.isHardwareAccelerated() && canLiftSelector();
         if (drawCustomSelector) {
             final float x = animatedLongSelectedViewCenterX + animatedLongSelectedViewOffsetX;
-            final float sWidth = getInterpolatedWidthByX(x, this);
+            final float width = getInterpolatedWidthByX(x, this);
+            final int height = getHeight() - getPaddingTop() - getPaddingBottom();
             if (MainTabsUiHelper.isMaterial3NavigationBar()) {
-                MainTabsUiHelper.setMainTabSelectedIndicatorBounds(selectorRect, sWidth,
-                        getHeight() - getPaddingTop() - getPaddingBottom());
-                selectorRect.offset(x - sWidth / 2f, getPaddingTop());
-                final float r = selectorRect.height() / 2f;
-                canvas.drawRoundRect(selectorRect, r, r, selectorPaint);
+                MainTabsUiHelper.setMainTabSelectedIndicatorBounds(selectorRect, width, height);
+                selectorRect.offset(x - width / 2f, getPaddingTop());
             } else {
-                final float sHeight = getHeight() - getPaddingTop() - getPaddingBottom();
-                canvas.drawRoundRect(
-                        x - sWidth / 2f, (getHeight() - sHeight) / 2f,
-                        x + sWidth / 2f, (getHeight() + sHeight) / 2f,
-                        sHeight / 2f, sHeight / 2f, selectorPaint);
+                selectorRect.set(x - width / 2f, (getHeight() - height) / 2f,
+                        x + width / 2f, (getHeight() + height) / 2f);
             }
+
+            final float lift = Math.max(0f, Math.min(1f, capsuleLift));
+            final boolean lifted = canLift && lift > 0.01f && !selectorRect.isEmpty() && capsuleLens.draw(
+                    canvas, (BlurredBackgroundDrawable) getBackground(), selectorRect,
+                    selectorRect.width() * (1f + capsuleStretch) + dp(8) * lift,
+                    selectorRect.height() * (1f - 0.48f * capsuleStretch) + dp(8) * lift, lift,
+                    (Theme.getColor(Theme.key_windowBackgroundWhite, resourcesProvider) & 0x00FFFFFF) | 0x60000000);
+            if (!lifted || lift < 0.25f) {
+                final int alpha = selectorPaint.getAlpha();
+                if (lifted) {
+                    selectorPaint.setAlpha(Math.round(alpha * (1f - lift * 4f)));
+                }
+                final float radius = Math.min(selectorRect.width(), selectorRect.height()) / 2f;
+                canvas.drawRoundRect(selectorRect, radius, radius, selectorPaint);
+                selectorPaint.setAlpha(alpha);
+            }
+            if (!lifted && capsuleSceneDrawn) {
+                capsuleLens.clearScene();
+            }
+            capsuleSceneDrawn = lifted;
+        } else if (capsuleSceneDrawn) {
+            capsuleLens.clearScene();
+            capsuleSceneDrawn = false;
         }
 
         super.dispatchDraw(canvas);
@@ -433,6 +456,78 @@ public class MainTabsLayout extends AnimatedLinearLayout implements ItemOptions.
             dividerPaint.setColor(Theme.getDividerColor(resourcesProvider));
             canvas.drawLine(0, 1, getMeasuredWidth(), 1, dividerPaint);
         }
+    }
+
+    private TabCapsuleLens capsuleLens;
+    private boolean capsuleSceneDrawn;
+    private float capsuleLift, capsuleStretch;
+    private float lastCapsuleX, capsuleVelocity;
+    private long lastCapsuleTime;
+    private final Runnable relaxCapsule = () -> setCapsuleStretch(0f);
+
+    private final SpringAnimation capsuleLiftAnimation = new SpringAnimation(this,
+            new FloatPropertyCompat<MainTabsLayout>("capsuleLift") {
+                @Override public float getValue(MainTabsLayout view) { return view.capsuleLift; }
+                @Override public void setValue(MainTabsLayout view, float value) {
+                    view.capsuleLift = value;
+                    view.invalidate();
+                }
+            }).setSpring(new SpringForce(0f).setStiffness(500f).setDampingRatio(0.8f));
+
+    private final SpringAnimation capsuleStretchAnimation = new SpringAnimation(this,
+            new FloatPropertyCompat<MainTabsLayout>("capsuleStretch") {
+                @Override public float getValue(MainTabsLayout view) { return view.capsuleStretch; }
+                @Override public void setValue(MainTabsLayout view, float value) {
+                    view.capsuleStretch = value;
+                    view.invalidate();
+                }
+            }).setSpring(new SpringForce(0f).setStiffness(420f).setDampingRatio(0.65f));
+
+    private boolean canLiftSelector() {
+        if (Build.VERSION.SDK_INT < 33 || !GlassEngine.getCurrentGlassSettings().isLiquidGlassEnabled
+                || !(getBackground() instanceof BlurredBackgroundDrawable)) {
+            return false;
+        }
+        if (capsuleLens == null) {
+            capsuleLens = new TabCapsuleLens();
+        }
+        return capsuleLens.isReady();
+    }
+
+    private void setCapsuleLift(float value) {
+        if (Build.VERSION.SDK_INT < 26 || ValueAnimator.areAnimatorsEnabled()) {
+            capsuleLiftAnimation.animateToFinalPosition(value);
+        } else {
+            capsuleLiftAnimation.cancel();
+            capsuleLift = value;
+            invalidate();
+        }
+    }
+
+    private void setCapsuleStretch(float value) {
+        if (Build.VERSION.SDK_INT < 26 || ValueAnimator.areAnimatorsEnabled()) {
+            capsuleStretchAnimation.animateToFinalPosition(value);
+        } else {
+            capsuleStretchAnimation.cancel();
+            capsuleStretch = 0f;
+            invalidate();
+        }
+    }
+
+    @Override
+    protected void onDetachedFromWindow() {
+        AndroidUtilities.cancelRunOnUIThread(restoreDrawSelector);
+        removeCallbacks(relaxCapsule);
+        capsuleLiftAnimation.cancel();
+        capsuleStretchAnimation.cancel();
+        capsuleLift = capsuleStretch = 0f;
+        isInLongPress = false;
+        capsuleSceneDrawn = false;
+        if (capsuleLens != null) {
+            capsuleLens.clearScene();
+        }
+        setSkipDrawSelector(false);
+        super.onDetachedFromWindow();
     }
 
     private boolean drawTopDivider = true;
@@ -599,6 +694,19 @@ public class MainTabsLayout extends AnimatedLinearLayout implements ItemOptions.
         public void onLongPressMove(View view, MotionEvent e, float x, float y, float startX, float startY) {
             checkPivot(view, x, y);
             checkLongMove(x, y, false, false);
+            if (canLiftSelector()) {
+                final long time = e.getEventTime();
+                if (lastCapsuleTime != 0L) {
+                    final long elapsed = Math.max(1L, time - lastCapsuleTime);
+                    final float speed = Math.abs(x - lastCapsuleX) * 1000f / elapsed;
+                    capsuleVelocity += Math.min(1f, elapsed / 48f) * (speed - capsuleVelocity);
+                    setCapsuleStretch(Math.min(0.16f, capsuleVelocity / dp(6000)));
+                    removeCallbacks(relaxCapsule);
+                    postDelayed(relaxCapsule, 75);
+                }
+                lastCapsuleTime = time;
+                lastCapsuleX = x;
+            }
             invalidate();
         }
 
@@ -633,29 +741,20 @@ public class MainTabsLayout extends AnimatedLinearLayout implements ItemOptions.
         }
 
         private void longTouchStart() {
-            animatorIsScaled.setValue(true, true);
-
-            /*
-            if (!scaleX.isRunning()) {
-                scaleX.setStartVelocity(-0.45f);
-                scaleY.setStartVelocity(-0.45f);
+            lastCapsuleTime = 0L;
+            capsuleVelocity = 0f;
+            if (canLiftSelector()) {
+                setCapsuleLift(1f);
+            } else {
+                animatorIsScaled.setValue(true, true);
             }
-            scaleX.animateToFinalPosition(1.012f);
-            scaleY.animateToFinalPosition(1.012f);
-            */
         }
 
         private void longTouchEnd() {
+            removeCallbacks(relaxCapsule);
+            setCapsuleLift(0f);
+            setCapsuleStretch(0f);
             animatorIsScaled.setValue(false, true);
-
-            /*
-            if (!scaleX.isRunning()) {
-                scaleX.setStartVelocity(0.25f);
-                scaleY.setStartVelocity(0.25f);
-            }
-            scaleX.animateToFinalPosition(1f);
-            scaleY.animateToFinalPosition(1f);
-            */
         }
     });
 

@@ -114,6 +114,7 @@ import org.telegram.ui.ActionBar.SimpleTextView;
 import org.telegram.ui.ActionBar.Theme;
 import org.telegram.ui.ActionBar.ThemeBind;
 import org.telegram.ui.Cells.SettingsSearchCell;
+import org.telegram.ui.Components.blur3.capture.IBlur3Capture;
 import org.telegram.ui.Components.AlertsCreator;
 import org.telegram.ui.Components.AnimatedEmojiDrawable;
 import org.telegram.ui.Components.AvatarDrawable;
@@ -2136,6 +2137,16 @@ public class SettingsActivity extends BaseFragment implements NotificationCenter
 
 
     /* Blur */
+
+    @Override
+    public IBlur3Capture getTabGlassCapture() {
+        return getBaseSimpleGlass().getCapture();
+    }
+
+    @Override
+    public int getTabGlassBackgroundKey() {
+        return Theme.key_windowBackgroundGray;
+    }
 
     @Override
     public GlassSourceRenderNode getGlassSource() {

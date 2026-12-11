@@ -79,4 +79,13 @@ assert "return getBaseSimpleGlass().getGlassSource();" in profile
 assert "return prepareTabFragment(new ProfileActivity(args));" in source
 assert source.index("tabsCapturePosition.offset(-fragmentPosition.left") < source.index("tabsCapturePosition.intersect(0, 0")
 assert "fragment.setParentGlass(tabsCapturePosition, onFragmentGlassCaptured);" in source
-print("PASS: profile scene capture is attached to the tab with page-relative, clipped bounds")
+settings = (root / "TMessagesProj/src/main/java/org/telegram/ui/SettingsActivity.java").read_text()
+assert "public IBlur3Capture getTabGlassCapture()" in profile and "return iBlur3Capture;" in profile
+assert "public IBlur3Capture getTabGlassCapture()" in settings and "return getBaseSimpleGlass().getCapture();" in settings
+assert "capture.capture(canvas, captureInPage);" in source
+assert "setLiquidGlassMaterial(LiquidGlassEffect.Material.CLEAR)" in source
+layout = (root / "TMessagesProj/src/main/java/org/telegram/ui/MainTabsLayout.java").read_text()
+lens = (root / "TMessagesProj/src/main/java/org/telegram/ui/Components/glass/TabCapsuleLens.java").read_text()
+assert "capsuleLens.draw(" in layout and "panel.drawBackdrop(" in lens
+assert "panel.draw(" not in lens
+print("PASS: settings and profile share the live scene for the panel and lifted capsule")

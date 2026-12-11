@@ -279,6 +279,11 @@ public class BaseFragmentSimpleGlass {
         this.clipView = clipView;
     }
 
+    @Nullable
+    public IBlur3Capture getCapture() {
+        return capture;
+    }
+
     public void setCapture(IBlur3Capture capture) {
         this.capture = capture;
     }

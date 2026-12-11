@@ -15094,6 +15094,11 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
     }
 
     @Override
+    public IBlur3Capture getTabGlassCapture() {
+        return iBlur3Capture;
+    }
+
+    @Override
     public GlassSourceRenderNode getGlassSource() {
         return iBlur3SourceGlass;
     }
