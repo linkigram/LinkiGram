@@ -1,5 +1,6 @@
 package org.telegram.utils.glass;
 
+import static org.telegram.messenger.AndroidUtilities.dp;
 import static org.telegram.messenger.AndroidUtilities.dpf2;
 
 import android.content.Context;
@@ -23,6 +24,7 @@ import androidx.annotation.RequiresApi;
 import app.nimarkogram.messenger.appearance.ClientTheme;
 import org.telegram.messenger.utils.RenderNodeEffects;
 import org.telegram.ui.ActionBar.Theme;
+import org.telegram.ui.Components.blur3.LiquidGlassEffect;
 import org.telegram.ui.Components.blur3.capture.IBlur3Capture;
 import org.telegram.utils.glass.positions.GlassPositionsArray;
 import org.telegram.utils.glass.fade.GlassFadeBlurredDrawable;
@@ -70,7 +72,7 @@ public class GlassCaptureSourceCanvas {
 
     private View rootView;
 
-    private final RenderNode debugRenderNode = new RenderNode("debug");
+    private @Nullable RenderNode debugRenderNode;
     private final Source blurredSource = new SourceImpl(SourceIndex.BLURRED);
     private final Source glassSource = new SourceImpl(SourceIndex.GLASS);
     private final Source frostedGlassSource = new SourceImpl(SourceIndex.FROSTED_GLASS);
@@ -89,7 +91,11 @@ public class GlassCaptureSourceCanvas {
     }
 
     public void setPositions(GlassPositionsArray positionsArray) {
-        positionsCount = positionsArray.size();
+        final int count = positionsArray.size();
+        for (int a = count; a < positionsCount; a++) {
+            positions.get(a).discardDisplayLists();
+        }
+        positionsCount = count;
 
         while (positionsCount > positions.size()) {
             positions.add(new Position(positions.size()));
@@ -195,6 +201,9 @@ public class GlassCaptureSourceCanvas {
             position.capture(capture, frostedFilteredRequested, rootView.getWidth(), rootView.getHeight());
         }
 
+        if (debugRenderNode == null) {
+            return;
+        }
         debugRenderNode.setPosition(0, 0, rootView.getWidth(), rootView.getHeight());
         final RecordingCanvas recordingCanvas = debugRenderNode.beginRecording();
         for (int a = 0; a < positionsCount; a++) {
@@ -253,6 +262,8 @@ public class GlassCaptureSourceCanvas {
             float targetOriginX,
             float targetOriginY
     ) {
+        final float outset = index == SourceIndex.GLASS && ClientTheme.glassEnabled()
+                ? dpf2(LiquidGlassEffect.CAPTURE_OUTSET_DP) : targetDownsample * 2f;
         for (int a = 0; a < positionsCount; a++) {
             final Position position = positions.get(a);
             if (!RectF.intersects(position.originalPosition, boundsRelativeRoot)) {
@@ -264,9 +275,6 @@ public class GlassCaptureSourceCanvas {
             final int sourceDownsample = position.getDownsample(index);
 
             canvas.save();
-            // a node goes far beyond its position by the padding of the blur, not over the glass next to it;
-            // what draws it is on the grid with a padding of its own, up to two pixels of the target
-            final float outset = targetDownsample * 2;
             canvas.clipRect(
                     (position.originalPosition.left - outset - targetOriginX) / targetDownsample,
                     (position.originalPosition.top - outset - targetOriginY) / targetDownsample,
@@ -349,6 +357,9 @@ public class GlassCaptureSourceCanvas {
 
 
     public View createDebugView(Context context) {
+        if (debugRenderNode == null) {
+            debugRenderNode = new RenderNode("GlassCaptureDebug");
+        }
         return new GlassCaptureDebugView(context, debugRenderNode);
     }
 
@@ -385,7 +396,6 @@ public class GlassCaptureSourceCanvas {
             renderNode = new RenderNode("cap-" + index);
             renderNode.setUseCompositingLayer(true, null);
             renderNodeGlass = new RenderNode("glass-" + index);
-            renderNodeGlass.setRenderEffect(RenderNodeEffects.getSaturationX3RenderEffect());
             renderNodeGlassFrosted = new RenderNode("glass-frosted-" + index);
             renderNodeFiltered = new RenderNode("filtered-" + index);
             renderNodeFiltered.setRenderEffect(RenderEffect.createColorFilterEffect(IDENTITY_FILTER));
@@ -422,6 +432,7 @@ public class GlassCaptureSourceCanvas {
 
         private final RectF paddedPosition = new RectF();
 
+        private boolean adaptiveColor = true;
         private float glassRadius;
         private float frostedGlassRadius;
 
@@ -434,6 +445,11 @@ public class GlassCaptureSourceCanvas {
                 int normalizationDownsample,
                 float blurRadiusDp
         ) {
+            final boolean adaptive = ClientTheme.glassRefractionEnabled();
+            if (adaptiveColor != adaptive) {
+                adaptiveColor = adaptive;
+                renderNodeGlass.setRenderEffect(adaptive ? null : RenderNodeEffects.getSaturationX3RenderEffect());
+            }
             final float newGlassRadius = blurRadiusForDownsample(dpf2(blurRadiusDp), glassDownsample);
             if (this.glassDownsample != glassDownsample || glassRadius != newGlassRadius) {
                 this.glassDownsample = glassDownsample;
@@ -479,9 +495,18 @@ public class GlassCaptureSourceCanvas {
             originalPosition.set(position);
         }
 
+        public void discardDisplayLists() {
+            renderNode.discardDisplayList();
+            renderNodeGlass.discardDisplayList();
+            renderNodeGlassFrosted.discardDisplayList();
+            renderNodeFiltered.discardDisplayList();
+            renderNodeFrostedFiltered.discardDisplayList();
+        }
+
         public void capture(IBlur3Capture capture, boolean frostedFiltered, int rootWidth, int rootHeight) {
+            final int lensOutset = ClientTheme.glassRefractionEnabled() ? dp(LiquidGlassEffect.CAPTURE_OUTSET_DP) : 0;
             final int padding = blurPadding(glassRadius, glassDownsample)
-                    + blurPadding(frostedGlassRadius, frostedGlassDownsample)
+                    + Math.max(lensOutset, blurPadding(frostedGlassRadius, frostedGlassDownsample))
                     + normalizationDownsample / 2 + 1;
             paddedPosition.set(originalPosition);
             paddedPosition.inset(-padding, -padding);

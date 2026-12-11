@@ -18,7 +18,6 @@ import android.widget.FrameLayout;
 import androidx.annotation.NonNull;
 
 import org.telegram.messenger.AndroidUtilities;
-import org.telegram.messenger.R;
 import org.telegram.ui.ActionBar.ActionBar;
 import org.telegram.ui.ActionBar.Theme;
 import org.telegram.ui.Components.LayoutHelper;
@@ -115,7 +114,7 @@ public class ChatInputViewsContainer extends FrameLayout implements Theme.Colora
         blurredBackgroundDrawable = drawable;
         blurredBackgroundDrawable.setPadding(dp(7));
         blurredBackgroundDrawable.setRadius(dp(INPUT_BUBBLE_RADIUS));
-        blurredBackgroundDrawable.setLiquidGlassMaterial(R.raw.main_tabs_glass_shader);
+
         blurredBackgroundDrawable.setThickness(dp(14));
         blurredBackgroundDrawable.setIntensity(1f);
     }

@@ -1,5 +1,16 @@
 /*
- * Adapted from https://github.com/archisvaze/liquid-glass/blob/main/webgl.html
+ * Copyright 2025 Kyant
+ * Licensed under the Apache License, Version 2.0.
+ * http://www.apache.org/licenses/LICENSE-2.0
+ * Unless required by applicable law or agreed to in writing, software
+ * distributed under the License is distributed on an "AS IS" BASIS,
+ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ * See the License for the specific language governing permissions and
+ * limitations under the License.
+ */
+/*
+ * The previous LinkiGram lens was adapted from
+ * https://github.com/archisvaze/liquid-glass/blob/main/webgl.html
  *
  * MIT License
  * Copyright (c) 2026 Archis Vaze
@@ -23,63 +34,168 @@
  * SOFTWARE.
  */
 uniform shader img;
-uniform float2 center;
-uniform float2 size;
-uniform float4 radius;
-uniform float thickness;
-uniform float refract_index;
-uniform float refract_intensity;
-uniform float4 foreground_color_premultiplied;
+uniform float4 geometry; // center and half size, in input pixels
+uniform float4 radius;   // top left, top right, bottom right, bottom left
+uniform float4 optics;   // bezel, intensity, index, input pixels per dp
+uniform float4 scene;    // sample bounds, inset to the first and last pixel centers
+uniform float4 material; // clear, light position, press, opacity
+uniform float4 tint;     // unpremultiplied theme color and tint strength
+uniform float4 arrow;
+uniform float4 arrow_axis;
+uniform float4 dock;     // secondary capsule in the primary capsule's coordinates
+uniform float4 merge;    // smoothing width, then unused
 
-float distanceToEdge(float2 p) {
-    float2 corners = p.x > 0.0 ? radius.xy : radius.zw;
-    float r = p.y > 0.0 ? corners.x : corners.y;
+float3 roundedBox(float2 p, float2 size, float r) {
     float2 q = abs(p) - size + r;
-    return length(max(q, 0.0)) + min(max(q.x, q.y), 0.0) - r;
+    float2 outside = max(q, 0.0);
+    float len = length(outside);
+    float2 normal = len > 0.0001 ? outside / len
+        : (q.x > q.y ? float2(1.0, 0.0) : float2(0.0, 1.0));
+    return float3(len + min(max(q.x, q.y), 0.0) - r, normal * sign(p));
+}
+
+// the edge with the arrow, u along it (folded), v out of the body: the tip arc, the side at 45°, the fillet, the edge
+float sdArrowEdge(float u, float v) {
+  const float SQ2 = 1.41421356;
+  const float S = 0.70710678;
+  float h = arrow.x, rt = arrow.y, rf = arrow.z;
+  float2 ct = float2(0.0, h - rt);
+  float2 cf = float2(h + (rt + rf) * (SQ2 - 1.0), rf);
+  float2 a = ct + rt * float2(S, S);
+  float2 b = cf - rf * float2(S, S);
+  float2 p = float2(u, v);
+
+  float2 ab = b - a;
+  float t = clamp(dot(p - a, ab) / max(dot(ab, ab), 0.0001), 0.0, 1.0);
+  float d = length(p - a - ab * t);
+  float2 qt = p - ct;
+  if (qt.y >= qt.x) {
+    d = min(d, abs(length(qt) - rt));
+  }
+  float2 qf = p - cf;
+  if (qf.x <= 0.0 && qf.y <= qf.x) {
+    d = min(d, abs(length(qf) - rf));
+  }
+  d = min(d, length(float2(max(cf.x - u, 0.0), v)));
+
+  float f = u <= a.x ? ct.y + sqrt(max(rt * rt - u * u, 0.0))
+          : u <= b.x ? a.y - (u - a.x)
+          : u <= cf.x ? rf - sqrt(max(rf * rf - (u - cf.x) * (u - cf.x), 0.0))
+          : 0.0;
+  return v < f ? -d : d;
+}
+
+float arrowDistance(float2 p, float2 size, float r) {
+    float2 dir = arrow_axis.zw;
+    float2 q = p - arrow_axis.xy;
+    float u = abs(q.x * dir.y - q.y * dir.x);
+    if (u >= arrow.w) return roundedBox(p, size, r).x;
+    float e = (arrow.x + optics.x + 2.0) * 0.5;
+    float body = roundedBox(p - dir * e, size + abs(dir) * e, r).x;
+    return max(body, sdArrowEdge(u, dot(q, dir)));
+}
+
+float3 shape(float2 p, float2 size) {
+    float r = p.x < 0.0 ? (p.y < 0.0 ? radius.x : radius.w)
+                        : (p.y < 0.0 ? radius.y : radius.z);
+    r = min(r, min(size.x, size.y));
+    float3 field = roundedBox(p, size, r);
+    if (arrow.x > 0.0 && abs(dot(p - arrow_axis.xy, arrow_axis.zw)) < arrow.x + optics.x + 2.0) {
+        float e = 0.35;
+        float d = arrowDistance(p, size, r);
+        field = float3(d, (arrowDistance(p + float2(e, 0.0), size, r) - d) / e,
+                          (arrowDistance(p + float2(0.0, e), size, r) - d) / e);
+    }
+    if (merge.x > 0.0) {
+        float3 second = roundedBox(p - dock.xy, dock.zw, min(dock.z, dock.w));
+        float w = max(merge.x - abs(field.x - second.x), 0.0) / merge.x;
+        float h = field.x < second.x ? 0.5 * w : 1.0 - 0.5 * w;
+        field = float3(min(field.x, second.x) - 0.25 * merge.x * w * w, mix(field.yz, second.yz, h));
+    }
+    return field;
+}
+
+float4 sampleScene(float2 p) {
+    return float4(img.eval(clamp(p, scene.xy, scene.zw)));
+}
+
+float4 keepCoverage(float4 sample, float4 local) {
+    return sample + local * (max(local.a - sample.a, 0.0) / max(local.a, 0.0001));
 }
 
 half4 main(float2 coord) {
-    float2 p = coord - center;
-    float distance = distanceToEdge(p);
-    float depth = max(-distance, 0.0);
-    float bezel = max(thickness, 0.5);
-    float edge = 1.0 - clamp(depth / bezel, 0.0, 1.0);
-    float2 gradient = float2(distanceToEdge(p + float2(0.5, 0.0)) - distance,
-                             distanceToEdge(p + float2(0.0, 0.5)) - distance);
-    float2 normal = gradient / max(length(gradient), 0.0001);
-    float2 low = center - size + 0.5;
-    float2 high = max(low, center + size - 0.5);
-    // A shallow convex face across the body; the bevel steepens that same
-    // surface near the outline. Use its normal for transmission and reflection.
-    float2 face = clamp(p / max(size, float2(1.0)), -1.0, 1.0) * 0.54;
-    float2 slope = mix(face, normal * 0.94, edge * edge);
-    float3 surface = float3(slope, sqrt(max(0.001, 1.0 - dot(slope, slope))));
-    float3 ray = refract(float3(0.0, 0.0, -1.0), surface, 1.0 / max(1.0, refract_index));
-    float path = min(min(size.x, size.y) * 0.64, bezel * 3.0);
-    float2 samplePoint = clamp(coord + ray.xy * (path / max(0.1, -ray.z)) * refract_intensity, low, high);
-    float4 backdrop = float4(img.eval(samplePoint));
-    // Preserve the original sample where the warped ray crosses a capture gap.
-    float4 localSample = float4(img.eval(coord));
-    backdrop += localSample * (1.0 - backdrop.a);
-    float3 color = backdrop.rgb / max(backdrop.a, 0.0001);
-    float rim = abs(dot(normal, normalize(float2(0.5, -0.7))));
-    float rimFalloff = 1.0 - smoothstep(0.0, bezel * 0.4, depth);
-    float innerShadow = 1.0 - smoothstep(0.0, bezel * 0.6, depth);
-    float innerRim = smoothstep(0.0, bezel * 0.08, depth)
-        * (1.0 - smoothstep(bezel * 0.08, bezel * 0.20, depth));
-    // x^(3/2) without the GPU pow path that blackens the unlit centre on Mali.
-    float rimLight = rim * rimFalloff;
-    color += rimLight * sqrt(rimLight) * (0.55);
-    color *= 1.0 - innerShadow * 0.09;
-    color += innerRim * 0.0825;
-    // Reflect a broad overhead source. Even a uniform backdrop has a
-    // light-facing and a shaded side, while transmitted detail remains visible.
-    float3 reflected = reflect(float3(0.0, 0.0, -1.0), surface);
-    float sky = smoothstep(-0.55, 0.7, dot(reflected.xy, float2(-0.48, -0.88)));
-    float incidence = 1.0 - surface.z;
-    color = mix(color, float3(sky), 0.105 + 0.16 * incidence * incidence);
+    float2 p = coord - geometry.xy;
+    float2 size = max(geometry.zw, float2(0.5));
+    float3 field = shape(p, size);
+    float coverage = clamp(0.5 - field.x, 0.0, 1.0) * material.w;
+    if (coverage <= 0.0) return half4(0.0);
 
-    float4 glass = float4(clamp(color, 0.0, 1.0) * backdrop.a, backdrop.a);
-    float4 tint = foreground_color_premultiplied;
-    return half4(tint + glass * (1.0 - tint.a));
+    float bezel = max(optics.x, 0.5);
+    float depth = max(-field.x, 0.0);
+    float edge = 1.0 - smoothstep(0.0, bezel, depth);
+    float2 normal = field.yz / max(length(field.yz), 0.0001);
+    float2 face = clamp(p / size, -1.0, 1.0) * (0.17 + 0.09 * material.x);
+    float2 slope = mix(face, 0.955 * normal, edge);
+    float nz = sqrt(max(1.0 - dot(slope, slope), 0.001));
+    float3 surface = float3(slope, nz);
+
+    // Snell transmission through a convex face, projected back onto the page.
+    float eta = 1.0 / max(optics.z, 1.0);
+    float3 ray = refract(float3(0.0, 0.0, -1.0), surface, eta);
+    float path = min(min(size.x, size.y) * 0.93, bezel * 3.4)
+        * (0.87 + 0.38 * material.x + 0.44 * material.z);
+    float2 bend = ray.xy * (path * optics.y / max(-ray.z, 0.1));
+    float maxBend = 12.0 * optics.w;
+    bend *= min(1.0, maxBend / max(length(bend), 0.0001));
+    float2 uv = coord + bend;
+    float4 local = sampleScene(coord);
+    float4 transmitted = keepCoverage(sampleScene(uv), local);
+
+    if (material.x < 0.5) {
+        float blur = optics.w * mix(0.65, 1.75, smoothstep(0.0, bezel, depth));
+        float2 offset = float2(blur, blur * 0.55);
+        transmitted = 0.48 * transmitted + 0.13 * (
+            keepCoverage(sampleScene(uv + offset), local) +
+            keepCoverage(sampleScene(uv - offset), local) +
+            keepCoverage(sampleScene(uv + float2(-offset.y, offset.x)), local) +
+            keepCoverage(sampleScene(uv + float2(offset.y, -offset.x)), local));
+    } else if (edge > 0.02) {
+        float2 split = bend * (0.065 * edge);
+        transmitted.r = keepCoverage(sampleScene(uv + split), transmitted).r;
+        transmitted.b = keepCoverage(sampleScene(uv - split), transmitted).b;
+    }
+
+    float3 color = clamp(transmitted.rgb / max(transmitted.a, 0.0001), 0.0, 1.0);
+    float luma = dot(color, float3(0.2126, 0.7152, 0.0722));
+    float chroma = max(color.r, max(color.g, color.b)) - min(color.r, min(color.g, color.b));
+    float saturation = 1.0 + (1.0 - chroma) * mix(0.21, 0.08, material.x);
+    color = mix(float3(luma), color, saturation);
+
+    float tintLuma = dot(tint.rgb, float3(0.2126, 0.7152, 0.0722));
+    float tintAmount = tint.a * mix(0.62, 0.39, material.x)
+        * (0.85 + 0.35 * abs(tintLuma - luma));
+    color = mix(color, tint.rgb, tintAmount);
+    // Keep the text-facing part of the material legible on the opposite end of the luminance range.
+    float darkSurface = 1.0 - smoothstep(0.35, 0.65, tintLuma);
+    float contrast = smoothstep(0.0, 0.35, tint.a) * mix(0.42, 0.21, material.x)
+        * smoothstep(0.12, 0.75, abs(tintLuma - luma));
+    color = mix(color, float3(mix(0.93, 0.12, darkSurface)), contrast);
+
+    // Schlick reflectance with a broad overhead source and a weaker bounce.
+    float f0 = (1.0 - eta) / (1.0 + eta);
+    f0 *= f0;
+    float grazing = 1.0 - nz;
+    float grazing2 = grazing * grazing;
+    float fresnel = f0 + (1.0 - f0) * grazing2 * grazing2 * grazing;
+    float2 reflected = 2.0 * nz * slope;
+    float2 light = normalize(float2((material.y - 0.55) * 1.45 - 0.23, -0.90));
+    float key = smoothstep(0.08, 0.91, dot(reflected, light));
+    float bounce = smoothstep(0.29, 0.96, -dot(reflected, light));
+    float highlight = (0.075 * key + 0.033 * bounce) * edge
+        + fresnel * (0.50 * key + 0.14 * bounce);
+    color *= 1.0 - 0.11 * edge * (1.0 - key);
+    color = mix(color, float3(1.0), highlight * (1.0 - 0.50 * luma) * (1.0 + 0.24 * material.z));
+
+    float alpha = transmitted.a * coverage;
+    return half4(clamp(color, 0.0, 1.0) * alpha, alpha);
 }

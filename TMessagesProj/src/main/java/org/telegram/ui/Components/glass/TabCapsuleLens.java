@@ -1,70 +1,67 @@
 package org.telegram.ui.Components.glass;
 
 import android.graphics.Canvas;
-import android.graphics.RenderEffect;
+import android.graphics.Color;
+import android.graphics.RectF;
 import android.graphics.RenderNode;
-import android.graphics.RuntimeShader;
 
 import androidx.annotation.RequiresApi;
 
 import org.telegram.messenger.AndroidUtilities;
-import org.telegram.messenger.FileLog;
-import org.telegram.messenger.R;
+import org.telegram.ui.Components.blur3.LiquidGlassEffect;
+import org.telegram.ui.Components.blur3.drawable.BlurredBackgroundDrawable;
 
-/** Replays the existing tab backdrop into the lifted selector's coordinate space. */
-@RequiresApi(api = 33)
+@RequiresApi(33)
 public final class TabCapsuleLens {
-    private final RuntimeShader shader;
-    private final RenderNode scene = new RenderNode("LinkiTabLensScene");
-
-    public TabCapsuleLens() {
-        RuntimeShader compiled = null;
-        try {
-            compiled = new RuntimeShader(AndroidUtilities.readRes(R.raw.tab_capsule_drag_lens));
-        } catch (IllegalArgumentException e) {
-            FileLog.e(e);
-        }
-        shader = compiled;
-    }
-
-    public static int scenePadding() {
-        return AndroidUtilities.dp(20);
-    }
+    private final RenderNode scene = new RenderNode("TabCapsule");
+    private final LiquidGlassEffect lens = LiquidGlassEffect.create(scene);
 
     public boolean isReady() {
-        return shader != null;
+        return lens != null;
     }
 
-    public Canvas beginScene(int width, int height) {
-        final int padding = scenePadding();
-        scene.setPosition(-padding, -padding, width + padding, height + padding);
-        final Canvas canvas = scene.beginRecording();
-        canvas.translate(padding, padding);
-        return canvas;
-    }
+    public boolean draw(Canvas canvas, BlurredBackgroundDrawable panel, RectF dock,
+                        float width, float height, float lift, int tint) {
+        if (lens == null || width <= 0f || height <= 0f) {
+            return false;
+        }
+        final float x = dock.centerX();
+        final float y = dock.centerY() - AndroidUtilities.dpf2(3f) * lift;
+        final float merge = AndroidUtilities.dpf2(3f) * 4f * lift * (1f - lift);
+        final int padding = AndroidUtilities.dp(LiquidGlassEffect.CAPTURE_OUTSET_DP);
+        final int left = (int) Math.floor(Math.min(dock.left, x - width / 2f)) - padding;
+        final int top = (int) Math.floor(Math.min(dock.top, y - height / 2f)) - padding;
+        final int right = (int) Math.ceil(Math.max(dock.right, x + width / 2f)) + padding;
+        final int bottom = (int) Math.ceil(Math.max(dock.bottom, y + height / 2f)) + padding;
+        scene.setPosition(left, top, right, bottom);
+        final Canvas input = scene.beginRecording();
+        final boolean captured;
+        try {
+            input.translate(-left, -top);
+            captured = panel.drawBackdrop(input, left, top, right, bottom);
+        } finally {
+            scene.endRecording();
+        }
+        if (!captured) {
+            scene.discardDisplayList();
+            return false;
+        }
 
-    public void endScene() {
-        scene.endRecording();
+        final float radius = Math.min(width, height) / 2f;
+        lens.setDock(dock.centerY() - y, dock.width() / 2f, dock.height() / 2f, merge);
+        final float light = x / Math.max(1f, panel.getBounds().width());
+        final int glassTint = (tint & 0x00FFFFFF) | (Math.min(Color.alpha(tint), 115) << 24);
+        lens.update(x - left, y - top, width, height, radius, radius, radius, radius,
+                Math.min(radius * 0.6f, AndroidUtilities.dpf2(10)), 1.24f, 1.5f, 1,
+                glassTint, panel.getLiquidGlassMaterial(), light, lift, Math.min(1f, lift * 4f));
+        canvas.drawRenderNode(scene);
+        return true;
     }
 
     public void clearScene() {
         scene.discardDisplayList();
-        scene.setRenderEffect(null);
-    }
-
-    public boolean draw(Canvas canvas, float x, float y, float width, float height, float lift, boolean dark) {
-        if (!isReady() || !scene.hasDisplayList()) {
-            return false;
+        if (lens != null) {
+            lens.detach();
         }
-        final int padding = scenePadding();
-        shader.setFloatUniform("center", x + padding, y + padding);
-        shader.setFloatUniform("half_size", width * 0.5f, height * 0.5f);
-        shader.setFloatUniform("scene_size", scene.getWidth(), scene.getHeight());
-        shader.setFloatUniform("density", AndroidUtilities.density);
-        shader.setFloatUniform("lift", lift);
-        shader.setFloatUniform("dark_theme", dark ? 1f : 0f);
-        scene.setRenderEffect(RenderEffect.createRuntimeShaderEffect(shader, "img"));
-        canvas.drawRenderNode(scene);
-        return true;
     }
 }

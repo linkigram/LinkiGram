@@ -22,6 +22,13 @@ source = (root / "TMessagesProj/src/main/java/org/telegram/utils/glass/GlassCapt
 helpers_start = source.index("    private static int glassDownsampleTarget() {")
 helpers_end = source.index("\n    private final ArrayList<Position> positions", helpers_start)
 helpers = source[helpers_start:helpers_end]
+fade = (root / "TMessagesProj/src/main/java/org/telegram/utils/glass/fade/GlassFadeBlurredDrawable.java").read_text()
+align_start = fade.index("    public static float alignDownsampleOrigin(")
+align = fade[align_start:fade.index("\n    private boolean", align_start)]
+drawable = (root / "TMessagesProj/src/main/java/org/telegram/ui/Components/blur3/drawable/BlurredBackgroundDrawable.java").read_text()
+assert "alignDownsampleOrigin(sL - outset" in drawable
+assert "body.centerX() + getSourceOffsetX() - originX" in drawable
+assert "originX - sL + outset" in drawable
 
 assert "ClientTheme.glassEnabled() ? 2 : GLASS_DOWNSAMPLE" in helpers, "downsample target"
 assert "ClientTheme.glassEnabled() ? 3f : 7f" in helpers, "blur target"
@@ -87,13 +94,25 @@ HELPERS
         float before = bezel / 5f;
         float now = bezel / (float) ds;
         check(now > before * 2f, "the bent band has to gain pixels, before " + before + " now " + now);
+
+        for (int phase = -1; phase <= 1; phase++) {
+            for (float left : new float[] { -25.75f, -0.5f, 0f, 8.25f, 26f }) {
+                float outset = 16f + ds;
+                float origin = alignDownsampleOrigin(left - outset, phase, ds);
+                check(origin <= left - outset && left - outset - origin < ds, "capture overscan");
+                check((origin - phase) % ds == 0f, "capture phase");
+                float centerInNode = (left + 27f - origin) / ds;
+                float renderedCenter = -outset + origin - left + outset + centerInNode * ds;
+                check(Math.abs(renderedCenter - 27f) < 1e-4, "moving source shifted the local shape");
+            }
+        }
     }
 
     static void check(boolean ok, String message) {
         if (!ok) throw new AssertionError(message);
     }
 }
-""".replace("HELPERS", helpers)
+""".replace("HELPERS", helpers + align)
 
 work = Path(tempfile.mkdtemp(prefix="glass-capture-detail-"))
 try:

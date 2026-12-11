@@ -32978,7 +32978,6 @@ public class ChatActivity extends BaseFragment implements
                     .setRadius(dp(app.nimarkogram.messenger.appearance.ColorOs17Theme.isEnabled() ? 24 : liquidMessageMenu ? 20 : 12))
                     .setPadding(dp(8));
                 if (liquidMessageMenu && Build.VERSION.SDK_INT >= 33) {
-                    menuGlass.setLiquidGlassMaterial(R.raw.main_tabs_glass_shader);
                     menuGlass.setIntensity(1.75f);
                 }
                 popupLayout.setBackground(menuGlass);

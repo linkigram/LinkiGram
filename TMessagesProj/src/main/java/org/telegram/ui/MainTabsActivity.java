@@ -72,6 +72,7 @@ import org.telegram.ui.Components.HintsController;
 import org.telegram.ui.Components.ItemOptions;
 import org.telegram.ui.Components.LayoutHelper;
 import org.telegram.ui.Components.Premium.LimitReachedBottomSheet;
+import org.telegram.ui.Components.blur3.LiquidGlassEffect;
 import org.telegram.ui.Components.blur3.BlurredBackgroundDrawableViewFactory;
 import org.telegram.ui.Components.blur3.BlurredBackgroundWithFadeDrawable;
 import org.telegram.ui.Components.blur3.RenderNodeWithHash;
@@ -224,7 +225,7 @@ public class MainTabsActivity extends ViewPagerActivity implements NotificationC
 
                 final boolean capturePageDirectly = !frosted && tabsView != null
                         && ViewPositionWatcher.computeRectInParent(tabsView, contentView, captureInHost);
-                if (capturePageDirectly) captureInHost.inset(-dp(20), -dp(20));
+                if (capturePageDirectly) captureInHost.inset(-tabGlassOverscan(), -tabGlassOverscan());
 
                 for (int a = 0, N = fragmentsArr.size(); a < N; a++) {
                     final FragmentState state = fragmentsArr.valueAt(a);
@@ -594,8 +595,7 @@ public class MainTabsActivity extends ViewPagerActivity implements NotificationC
         tabsViewBackground.setThickness(dp(16));
         tabsViewBackground.setIntensity(1f);
         if (tabsLiquidGlassEnabled) {
-            // the Backdrop lens of the bottom navigation (dispersion, ambient highlight, moving light)
-            tabsViewBackground.setLiquidGlassMaterial(R.raw.main_tabs_glass_shader);
+            tabsViewBackground.setLiquidGlassMaterial(LiquidGlassEffect.Material.CLEAR);
         }
         tabsViewBackground.setRadius(dp(dockedTabs ? 0 : DialogsActivity.MAIN_TABS_HEIGHT / 2f));
         tabsViewBackground.setPadding(dp(dockedTabs ? 0 : DialogsActivity.MAIN_TABS_MARGIN - 0.334f));
@@ -1691,6 +1691,10 @@ public class MainTabsActivity extends ViewPagerActivity implements NotificationC
                 ? iBlur3SourceTabGlass : iBlur3SourceTabFrosted;
     }
 
+    private static int tabGlassOverscan() {
+        return dp(LiquidGlassEffect.CAPTURE_OUTSET_DP + 12);
+    }
+
     private final RectF fragmentPosition = new RectF();
     private final RectF tabsCapturePosition = new RectF();
     private final RectF tabsPositionInRoot = new RectF();
@@ -1719,16 +1723,19 @@ public class MainTabsActivity extends ViewPagerActivity implements NotificationC
             return;
         }
 
-        if (tabsView == null || tabsView.getWidth() == 0 || tabsView.getHeight() == 0
-                || !ViewPositionWatcher.computeRectInParent(tabsView, contentView, tabsPositionInRoot)) {
-            return;
-        }
-        final int overscan = dp(20);
+        final boolean captureTabs = getActiveTabSource() != null && tabsView != null && tabsView.isShown()
+                && tabsView.getWidth() > 0 && tabsView.getHeight() > 0
+                && ViewPositionWatcher.computeRectInParent(tabsView, contentView, tabsPositionInRoot);
+        final int overscan = tabGlassOverscan();
         for (int a = 0, n = fragmentsArr.size(); a < n; a++) {
             final BaseFragment fragment = fragmentsArr.valueAt(a).fragment;
+            if (!(fragment instanceof TabFragmentDelegate)) {
+                continue;
+            }
             final View view = fragment.fragmentView;
-            if (view == null || view.getWidth() <= 0 || !(fragment instanceof TabFragmentDelegate)
+            if (!captureTabs || view == null || view.getWidth() <= 0
                     || !ViewPositionWatcher.computeRectInParent(view, contentView, fragmentPosition)) {
+                fragment.setParentGlass(null, null);
                 continue;
             }
             tabsCapturePosition.set(tabsPositionInRoot);
@@ -1753,7 +1760,7 @@ public class MainTabsActivity extends ViewPagerActivity implements NotificationC
         blur3_updateFragmentsGlass();
         iBlur3SourceColor.setColor(getEstBackgroundColor());
         final GlassSourceRenderNode source = getActiveTabSource();
-        if (source != null) {
+        if (source != null && tabsView != null && tabsView.isShown() && width > 0 && height > 0) {
             source.setSize(width, height);
             source.updateDisplayListIfNeeded();
         }
@@ -1785,7 +1792,7 @@ public class MainTabsActivity extends ViewPagerActivity implements NotificationC
         tabsViewBackground.setThickness(dp(16));
         tabsViewBackground.setIntensity(1f);
         if (enabled) {
-            tabsViewBackground.setLiquidGlassMaterial(R.raw.main_tabs_glass_shader);
+            tabsViewBackground.setLiquidGlassMaterial(LiquidGlassEffect.Material.CLEAR);
         }
         tabsViewBackground.setRadius(dp(tabsDocked ? 0 : DialogsActivity.MAIN_TABS_HEIGHT / 2f));
         tabsViewBackground.setPadding(dp(tabsDocked ? 0 : DialogsActivity.MAIN_TABS_MARGIN - 0.334f));
