@@ -45,7 +45,6 @@ import java.util.IdentityHashMap;
 import java.util.List;
 
 import app.exteraless.plugins.Plugin;
-import app.exteraless.plugins.PluginPermissions;
 import app.exteraless.plugins.PluginsController;
 import app.exteraless.plugins.PluginsWatchdog;
 import com.exteragram.messenger.preferences.BasePreferencesActivity;
@@ -66,9 +65,8 @@ import com.exteragram.messenger.preferences.BasePreferencesActivity;
  */
 public class PluginSettingsActivity extends BasePreferencesActivity {
 
-    private static final int ID_PERMISSIONS = -1;
     private static final int ID_NOT_LOADED = -2;
-    private static final int ID_PERMISSIONS_SHADOW = -3;
+    private static final int ID_WATCHDOG_SHADOW = -3;
     private static final int ID_WATCHDOG_WARNINGS = -4;
 
     static {
@@ -336,7 +334,7 @@ public class PluginSettingsActivity extends BasePreferencesActivity {
             // чужой код, приделанный хуком.
             FileLog.e("PluginSettingsActivity: fillItems failed for " + pluginId, t);
         }
-        appendPermissionsRow(items);
+        appendWatchdogRow(items);
         if (targetSetting != null) {
             AndroidUtilities.runOnUIThread(this::scrollToTargetSetting);
         }
@@ -382,25 +380,15 @@ public class PluginSettingsActivity extends BasePreferencesActivity {
         }
     }
 
-    /**
-     * Вход в разрешения — только на корневом экране плагина: подстраница
-     * (sub_page) принадлежит самому плагину, разрешениям там не место.
-     */
-    private void appendPermissionsRow(ArrayList<UItem> items) {
+    private void appendWatchdogRow(ArrayList<UItem> items) {
         if (subPageIndex != null) {
             return;
         }
         // Разделитель нужен, только когда выше стоит карточка настроек плагина:
         // строка «плагин не загружен» уже рисует тень под собой сама.
         if (!endsWithShadow(items)) {
-            items.add(UItem.asShadow(ID_PERMISSIONS_SHADOW, null));
+            items.add(UItem.asShadow(ID_WATCHDOG_SHADOW, null));
         }
-        items.add(UItem.asButton(ID_PERMISSIONS, getString(R.string.PluginPermissions),
-                permissionsValue()).onBind(view -> {
-            if (view instanceof TextCell) {
-                applyTextCellGeometry((TextCell) view, null);
-            }
-        }));
         items.add(UItem.asCheck(ID_WATCHDOG_WARNINGS, getString(R.string.PluginWatchdogWarnings))
                 .setChecked(!PluginsController.getInstance().getWatchdog().isWarningMuted(pluginId)));
         items.add(UItem.asShadow(-5, getString(R.string.PluginWatchdogWarningsInfo)));
@@ -534,28 +522,6 @@ public class PluginSettingsActivity extends BasePreferencesActivity {
         }
         Plugin target = resolvePlugin();
         return target != null ? target.getDisplayName() : getString(R.string.PluginSettingsTitle);
-    }
-
-    /**
-     * Значение строки «Разрешения»: сколько из запрошенного сейчас выдано.
-     * Цифрами, а не словами, — строка справа узкая, а перевода не требует.
-     */
-    private String permissionsValue() {
-        int total = 0;
-        int granted = 0;
-        for (String perm : PluginPermissionsActivity.requestedFor(resolvePlugin())) {
-            if (!PluginPermissionsActivity.isEnforced(perm)) {
-                continue;
-            }
-            total++;
-            if (PluginPermissions.has(pluginId, perm)) {
-                granted++;
-            }
-        }
-        if (total == 0) {
-            return "";
-        }
-        return granted + "/" + total;
     }
 
     // ---------- строка JSON -> UItem ----------
@@ -809,10 +775,6 @@ public class PluginSettingsActivity extends BasePreferencesActivity {
 
     @Override
     public void onClick(UItem item, View view, int position, float x, float y) {
-        if (item != null && item.id == ID_PERMISSIONS && rowOf(item) == null) {
-            presentFragment(new PluginPermissionsActivity(pluginId));
-            return;
-        }
         if (item != null && item.id == ID_WATCHDOG_WARNINGS && rowOf(item) == null) {
             PluginsWatchdog watchdog = PluginsController.getInstance().getWatchdog();
             boolean warn = watchdog.isWarningMuted(pluginId);

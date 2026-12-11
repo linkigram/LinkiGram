@@ -226,4 +226,10 @@ Source:
     <string name="PluginRequiredDownload">Download</string>
     <string name="PluginRequiredUpdate">Update</string>
     <string name="PluginRequiredInstalled">Installed</string>
+    <string name="PluginGuardTitle">Plugin Guard</string>
+    <string name="PluginFullAccessNotice">Installed plugins have full access to the client. Install plugins only from developers you trust.</string>
+    <string name="PluginGuardBlocked">Plugin Guard blocked this plugin because its code accesses Telegram session files and can upload data.</string>
+    <string name="PluginGuardScanFailed">Plugin Guard could not read this plugin.</string>
+    <string name="PluginGuardLimited">Part of the plugin could not be inspected</string>
+    <string name="PluginGuardLimitedInfo">Plugin Guard can inspect readable Python source. Compiled or obfuscated code may hide behavior.</string>
 </resources>

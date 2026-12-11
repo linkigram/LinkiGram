@@ -55,7 +55,6 @@ import app.exteraless.plugins.PythonPluginsEngine;
 import app.exteraless.plugins.PluginsWatchdog;
 import app.exteraless.plugins.ui.components.PluginCell;
 import app.exteraless.plugins.ui.components.PluginCellDelegate;
-import app.exteraless.plugins.ui.components.PluginPermissionsDelegate;
 import app.exteraless.plugins.ui.components.PluginSettingsLinkDelegate;
 
 /**
@@ -411,7 +410,7 @@ public class PluginsActivity extends BaseFragment {
      * Кнопки под описанием плагина. Раньше всё это жило в меню по долгому
      * нажатию: пункт, о существовании которого нельзя догадаться.
      */
-    private final class PluginRowDelegate implements PluginCellDelegate, PluginPermissionsDelegate, PluginSettingsLinkDelegate {
+    private final class PluginRowDelegate implements PluginCellDelegate, PluginSettingsLinkDelegate {
 
         private final Plugin plugin;
 
@@ -455,11 +454,6 @@ public class PluginsActivity extends BaseFragment {
             if (AndroidUtilities.shouldShowClipboardToast()) {
                 org.telegram.ui.Components.BulletinFactory.of(PluginsActivity.this).createCopyLinkBulletin().show();
             }
-        }
-
-        @Override
-        public void openPluginPermissions() {
-            presentFragment(new PluginPermissionsActivity(plugin.id));
         }
 
         @Override
@@ -652,10 +646,6 @@ public class PluginsActivity extends BaseFragment {
             labels.add(getString(R.string.PluginsMenuReload));
             actions.add(1);
         }
-        // Разрешения — рядом с настройками плагина: это второе, что о плагине
-        // хотят узнать после того, что он умеет настраивать.
-        labels.add(getString(R.string.PluginPermissions));
-        actions.add(4);
         labels.add(getString(R.string.PluginsMenuInfo));
         actions.add(5);
         labels.add(getString(R.string.PluginsMenuCopyId));
@@ -678,8 +668,6 @@ public class PluginsActivity extends BaseFragment {
                 AndroidUtilities.addToClipboard(plugin.id);
             } else if (action == 3) {
                 showDeleteDialog(plugin);
-            } else if (action == 4) {
-                presentFragment(new PluginPermissionsActivity(plugin.id));
             } else if (action == 5) {
                 showPluginInfo(plugin);
             }

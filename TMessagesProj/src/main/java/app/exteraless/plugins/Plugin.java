@@ -53,7 +53,7 @@ public class Plugin extends com.exteragram.messenger.plugins.Plugin {
     /**
      * Было ли объявление {@code __permissions__} в файле вообще. Отличать «объявил пусто»
      * от «не объявлял»: плагин без объявления, установленный до появления модели,
-     * работает в режиме совместимости (см. PluginPermissions.getEffective).
+     * доступен для старых плагинов как метаданные.
      */
     public boolean permissionsDeclared;
 

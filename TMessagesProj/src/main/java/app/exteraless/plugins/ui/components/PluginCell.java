@@ -60,7 +60,6 @@ public class PluginCell extends FrameLayout implements NotificationCenter.Notifi
     private final ImageView shareButton;
     private final ImageView pinButton;
     private final ImageView settingsButton;
-    private final ImageView permissionsButton;
     private final ImageView deleteButton;
     private final Switch checkBox;
     private final NewBadgeDrawable newBadge = new NewBadgeDrawable(LocaleController.getString(R.string.PluginsNewBadge));
@@ -270,9 +269,6 @@ public class PluginCell extends FrameLayout implements NotificationCenter.Notifi
         pinButton = createButton(context, R.drawable.msg_pin, false,
                 v -> callDelegate(Action.PIN));
         actions.addView(pinButton, LayoutHelper.createLinear(40, 40, Gravity.LEFT, 0, 0, 8, 0));
-        permissionsButton = createButton(context, R.drawable.msg_permissions, false,
-                v -> callDelegate(Action.PERMISSIONS));
-        actions.addView(permissionsButton, LayoutHelper.createLinear(40, 40, Gravity.LEFT, 0, 0, 8, 0));
         settingsButton = createButton(context, R.drawable.msg_settings, false,
                 v -> callDelegate(Action.SETTINGS));
         settingsButton.setOnLongClickListener(v -> {
@@ -317,7 +313,7 @@ public class PluginCell extends FrameLayout implements NotificationCenter.Notifi
                 Theme.getColor(Theme.key_windowBackgroundWhite)));
     }
 
-    private enum Action { TOGGLE, SHARE, PIN, SETTINGS, PERMISSIONS, DELETE }
+    private enum Action { TOGGLE, SHARE, PIN, SETTINGS, DELETE }
 
     private void callDelegate(Action action) {
         if (delegate == null || pluginId == null) {
@@ -329,11 +325,6 @@ public class PluginCell extends FrameLayout implements NotificationCenter.Notifi
             case PIN: delegate.pinPlugin(pinButton); break;
             case SETTINGS: delegate.openPluginSettings(); break;
             case DELETE: delegate.deletePlugin(); break;
-            case PERMISSIONS:
-                if (delegate instanceof PluginPermissionsDelegate) {
-                    ((PluginPermissionsDelegate) delegate).openPluginPermissions();
-                }
-                break;
         }
     }
 
@@ -416,8 +407,6 @@ public class PluginCell extends FrameLayout implements NotificationCenter.Notifi
 
     public void setDelegate(PluginCellDelegate delegate) {
         this.delegate = delegate;
-        permissionsButton.setVisibility(
-                delegate instanceof PluginPermissionsDelegate ? VISIBLE : GONE);
     }
 
     private static final android.util.LruCache<String, CharSequence> FORMATTED_DESCRIPTIONS = new android.util.LruCache<>(64);

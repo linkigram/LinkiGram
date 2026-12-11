@@ -221,4 +221,10 @@
     <string name="PluginRequiredDownload">Скачать</string>
     <string name="PluginRequiredUpdate">Обновить</string>
     <string name="PluginRequiredInstalled">Установлен</string>
+    <string name="PluginGuardTitle">Plugin Guard</string>
+    <string name="PluginFullAccessNotice">Установленные плагины получают полный доступ к клиенту. Устанавливайте плагины от разработчиков, которым доверяете.</string>
+    <string name="PluginGuardBlocked">Plugin Guard заблокировал плагин. Его код обращается к файлам сессии Telegram и может отправлять данные.</string>
+    <string name="PluginGuardScanFailed">Plugin Guard не удалось прочитать плагин.</string>
+    <string name="PluginGuardLimited">Часть плагина не удалось проверить</string>
+    <string name="PluginGuardLimitedInfo">Plugin Guard проверяет доступный исходный код Python. Скомпилированный или обфусцированный код может скрывать действия плагина.</string>
 </resources>

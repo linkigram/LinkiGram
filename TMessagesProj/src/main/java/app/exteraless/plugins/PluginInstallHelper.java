@@ -20,14 +20,11 @@ import org.telegram.ui.ActionBar.AlertDialog;
 import java.io.File;
 import java.io.FileOutputStream;
 import java.io.InputStream;
-import java.util.ArrayList;
-import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Locale;
+import java.util.Map;
 
 import app.exteraless.plugins.ui.PluginInstallBottomSheet;
-import app.exteraless.plugins.ui.PluginPermissionsActivity;
-import java.util.Map;
 
 /**
  * Установка плагина из файла, открытого снаружи: тап по .plugin в чате, файловый
@@ -187,22 +184,6 @@ public final class PluginInstallHelper {
         }
     }
 
-    /**
-     * Спросить подтверждение, показав то, что удалось прочитать из метаданных
-     * (имя, версия, автор) и что плагин просит уметь. Метаданные читаются
-     * AST-разбором, без выполнения кода плагина, — до подтверждения ничего
-     * чужого не запускается.
-     *
-     * Нажатие «Установить» и есть согласие на перечисленное: оно пишется
-     * в prefs (PluginPermissions.setGranted) прежде установки. Отказ —
-     * установки нет, ничего не записывается.
-     */
-    /**
-     * Показать согласие и установить. Публичный, потому что через него обязаны
-     * идти ВСЕ пути установки: тап по файлу в чате, внешний интент и выбор
-     * файла на экране плагинов. Установка мимо этого метода означала бы выдачу
-     * разрешений без ведома пользователя.
-     */
     public static void confirmAndInstall(Activity activity, File file) {
         confirmAndInstall(activity, new com.exteragram.messenger.plugins.ui.components
                 .InstallPluginBottomSheet.PluginInstallParams(file.getAbsolutePath(), false));
@@ -234,116 +215,15 @@ public final class PluginInstallHelper {
         controller.readMetadataAsync(file, plugin -> {
             // Разбор исходника — на фоновом потоке: это чтение файла и AST.
             final Map<String, List<String>> capabilities = PluginCapabilityScan.scan(file);
-            final Map<String, List<String>> offered = offeredPermissions(plugin, capabilities);
             AndroidUtilities.runOnUIThread(() -> {
                 if (activity.isFinishing()) {
                     return;
                 }
-                showConsentSheet(activity, file, params, plugin, offered, capabilities);
+                new PluginInstallBottomSheet(activity, file, params, plugin, capabilities,
+                        enableAfterInstall -> install(activity, file, plugin != null ? plugin.id : null,
+                                enableAfterInstall)).show();
             });
         });
-    }
-
-    /**
-     * Что показать галочками.
-     *
-     * Обычный плагин спрашивает по уликам разбора. У обфусцированного улик нет
-     * по построению — имена переписаны, ни один маркер не совпадает, — и
-     * короткий список читался бы как «плагин почти ничего не умеет». Поэтому
-     * для него перечисляем всё: разбор не смог сказать ничего, решает человек.
-     */
-    private static Map<String, List<String>> offeredPermissions(
-            Plugin plugin, Map<String, List<String>> capabilities) {
-        final boolean obfuscated = PluginCapabilityScan.isObfuscated(capabilities);
-        if (!capabilities.isEmpty() && !obfuscated) {
-            Map<String, List<String>> offered = new LinkedHashMap<>(capabilities);
-            List<String> extra = new ArrayList<>();
-            if (plugin != null && plugin.permissionsDeclared) {
-                extra.addAll(PluginPermissions.getRequested(plugin));
-            }
-            List<String> stored = plugin != null ? PluginPermissions.getStored(plugin.id) : null;
-            if (stored != null) {
-                extra.addAll(stored);
-            }
-            for (String permission : PluginPermissions.sanitize(extra)) {
-                if (!PluginPermissions.UI.equals(permission) && !offered.containsKey(permission)) {
-                    offered.put(permission, PluginCapabilityScan.evidenceOf(capabilities, permission));
-                }
-            }
-            return offered;
-        }
-        List<String> fallback = new ArrayList<>(!obfuscated && plugin != null && plugin.permissionsDeclared
-                ? PluginPermissions.getRequested(plugin)
-                : PluginPermissions.REQUESTABLE);
-        List<String> stored = plugin != null ? PluginPermissions.getStored(plugin.id) : null;
-        if (stored != null) {
-            fallback.addAll(stored);
-            fallback.remove(PluginPermissions.UI);
-        }
-        Map<String, List<String>> offered = new LinkedHashMap<>();
-        for (String permission : PluginPermissions.sanitize(fallback)) {
-            offered.put(permission, PluginCapabilityScan.evidenceOf(capabilities, permission));
-        }
-        if (obfuscated) {
-            offered.put(PluginCapabilityScan.KEY_OBFUSCATION,
-                    PluginCapabilityScan.obfuscationEvidence(capabilities));
-        }
-        return offered;
-    }
-
-    /**
-     * Лист установки: карточка плагина и галочки найденного.
-     *
-     * Разбор перечисляет не `__permissions__` (их объявляет меньшинство из 512
-     * плагинов двух каталогов), а то, что нашлось в исходнике; каждая находка —
-     * галочка, и у каждой раскрывашка с именами, по которым она нашлась.
-     *
-     * Галочки по умолчанию сняты. Плагин ставится ровно с тем, что отметили:
-     * ничего не отметили — уровень «Изоляция», отметили что-то — «Ограниченный»,
-     * отметили переписывание кода — «Доверенный».
-     */
-    private static void showConsentSheet(Activity activity, File file,
-                                         com.exteragram.messenger.plugins.ui.components
-                                                 .InstallPluginBottomSheet.PluginInstallParams params,
-                                         Plugin plugin,
-                                         Map<String, List<String>> offered,
-                                         Map<String, List<String>> capabilities) {
-        new PluginInstallBottomSheet(activity, file, params, plugin, offered,
-                (granted, enableAfterInstall) -> {
-                    grantOnConsent(plugin, granted);
-                    if (plugin != null && plugin.id != null) {
-                        // Разбор нужен и потом — на экране разрешений, где
-                        // спрашивают «почему приложение решило, что плагину
-                        // нужна сеть». Перечитывать файл ради этого нельзя.
-                        PluginCapabilityScan.store(plugin.id, capabilities);
-                    }
-                    install(activity, file, plugin != null ? plugin.id : null, enableAfterInstall);
-                }).show();
-    }
-
-    /**
-     * Зафиксировать выбор пользователя: отмеченные разрешения и уровень под них.
-     *
-     * Запись делается всегда, даже пустая: именно её наличие отличает плагин,
-     * поставленный при модели разрешений, от старого, которому иначе достался
-     * бы режим совместимости со всеми правами сразу.
-     */
-    private static void grantOnConsent(Plugin plugin, List<String> granted) {
-        if (plugin == null || TextUtils.isEmpty(plugin.id)) {
-            return;
-        }
-        PluginPermissions.setGranted(plugin.id, granted);
-        final int level;
-        if (granted.isEmpty()) {
-            level = PluginTrustLevel.ISOLATED;
-        } else if (granted.contains(PluginPermissions.HOOKS)
-                || granted.contains(PluginPermissions.NATIVE)) {
-            // Хуки живут только на доверенном уровне: там про это и сказано.
-            level = PluginTrustLevel.TRUSTED;
-        } else {
-            level = PluginTrustLevel.GATED;
-        }
-        PluginTrustLevel.setLevel(plugin.id, level);
     }
 
     /**
@@ -369,75 +249,12 @@ public final class PluginInstallHelper {
                         return;
                     }
                     if (!ok) {
-                        Plugin registered = plugin;
-                        if (registered == null && consentedId != null) {
-                            registered = PluginsController.getInstance().getPlugin(consentedId);
-                        }
-                        if (enableAfterInstall && isPermissionDenial(error)
-                                && registered != null && registered.id != null) {
-                            PluginsController.getInstance().setPluginEnabled(registered.id, true);
-                            showError(activity, humanError(error, consentedId),
-                                    plugin == null ? null : plugin.loadDebug);
-                            return;
-                        }
-                        // Установка сорвалась — согласие, записанное авансом, ни к чему
-                        // не относится. Стираем, но только если плагина и правда нет:
-                        // при перезаписи существующего файл мог уже подмениться.
-                        if (consentedId != null
-                                && PluginsController.getInstance().getPlugin(consentedId) == null) {
-                            PluginPermissions.clear(consentedId);
-                        }
-                        showError(activity, humanError(error, consentedId),
+                        showError(activity, error != null ? error : LocaleController.getString(R.string.PluginsInstallError),
                                 plugin == null ? null : plugin.loadDebug);
                         return;
                     }
-                    if (enableAfterInstall && plugin != null && plugin.id != null) {
-                        PluginsController.getInstance().setPluginEnabled(plugin.id, true);
-                    }
                     showInstalled(plugin, update);
                 }));
-    }
-
-    /**
-     * Ошибка установки человеческим языком.
-     *
-     * Плагин, которому не хватило разрешения, падал с текстом вида
-     * «PermissionError: plugin 'quotecreate' is not allowed to modify files
-     * (/storage/.../cache/quotecreate): missing the 'files' permission» — это
-     * сообщение для разработчика, а не для того, кто ставит плагин. Разбираем
-     * его обратно в понятное: чего не хватило и что с этим делать.
-     *
-     * Остальные ошибки оставляем как есть: там текст обычно и есть суть
-     * (битый архив, нет метаданных), а прятать её было бы хуже.
-     */
-    private static boolean isPermissionDenial(CharSequence error) {
-        if (error == null) {
-            return false;
-        }
-        String text = error.toString();
-        return text.contains("PermissionError") || text.contains("missing the");
-    }
-
-    private static CharSequence humanError(CharSequence error, String pluginId) {
-        if (error == null) {
-            return LocaleController.getString(R.string.PluginsInstallError);
-        }
-        if (!isPermissionDenial(error)) {
-            return error;
-        }
-        String text = error.toString();
-        String permission = null;
-        for (String candidate : PluginPermissions.ALL) {
-            if (text.contains("'" + candidate + "'")) {
-                permission = candidate;
-                break;
-            }
-        }
-        if (permission == null) {
-            return LocaleController.getString(R.string.PluginsInstallDeniedGeneric);
-        }
-        return LocaleController.formatString(R.string.PluginsInstallDenied,
-                PluginPermissionsActivity.titleOf(permission));
     }
 
     /**

@@ -6,12 +6,14 @@ import android.content.pm.PackageInfo;
 import org.telegram.messenger.ApplicationLoader;
 import org.telegram.messenger.FileLog;
 
+import xyz.nextalone.nagram.helper.DoubleTap;
+
 public abstract class LegacyDefaults {
 
     private static final String MARKER = "OELegacyDefaultsPinned";
     private static final String GENERATION = "OELegacyDefaultsGeneration";
 
-    private static final int CURRENT_GENERATION = 3;
+    private static final int CURRENT_GENERATION = 4;
 
     private static final String[] BOOL_KEYS = {
             "showAddToSavedMessages",
@@ -24,15 +26,6 @@ public abstract class LegacyDefaults {
     };
 
     private static final int[] BOOL_GENERATIONS = {1, 1, 1, 1, 1, 1, 1};
-
-    private static final String[] INT_KEYS = {
-            "DoubleTapAction",
-            "DoubleTapActionOut",
-    };
-
-    private static final int[] INT_VALUES = {3, 8};
-
-    private static final int[] INT_GENERATIONS = {1, 1};
 
     public static void pin(SharedPreferences preferences) {
         if (preferences == null) {
@@ -49,15 +42,22 @@ public abstract class LegacyDefaults {
             // Generation 2 forced the input menu on when the choice was absent.
             editor.remove("UseChatAttachEnterMenu");
         }
+        if (pinned > 0) {
+            var previousActions = preferences.getAll();
+            Object previousIncoming = previousActions.get("DoubleTapAction");
+            Object previousOutgoing = previousActions.get("DoubleTapActionOut");
+            // Earlier generations wrote these actions for users without an explicit choice.
+            if (Integer.valueOf(DoubleTap.DOUBLE_TAP_ACTION_TRANSLATE).equals(previousIncoming)) {
+                editor.remove("DoubleTapAction");
+            }
+            if (Integer.valueOf(DoubleTap.DOUBLE_TAP_ACTION_EDIT).equals(previousOutgoing)) {
+                editor.remove("DoubleTapActionOut");
+            }
+        }
         if (pinned > 0 || installedBeforeThisBuild()) {
             for (int a = 0; a < BOOL_KEYS.length; a++) {
                 if (BOOL_GENERATIONS[a] > pinned && !preferences.contains(BOOL_KEYS[a])) {
                     editor.putBoolean(BOOL_KEYS[a], true);
-                }
-            }
-            for (int a = 0; a < INT_KEYS.length; a++) {
-                if (INT_GENERATIONS[a] > pinned && !preferences.contains(INT_KEYS[a])) {
-                    editor.putInt(INT_KEYS[a], INT_VALUES[a]);
                 }
             }
         }

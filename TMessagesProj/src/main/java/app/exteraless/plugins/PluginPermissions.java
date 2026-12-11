@@ -6,26 +6,12 @@ import org.telegram.messenger.FileLog;
 
 import java.util.ArrayList;
 import java.util.Arrays;
-import java.util.Collection;
 import java.util.Collections;
-import java.util.HashSet;
 import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Set;
 import java.util.concurrent.ConcurrentHashMap;
 
-/**
- * Модель разрешений плагинов: набор ключей, хранение выданного, проверка в точках вызова.
- *
- * Модель разрешений плагинов. У exteraGram exteraGram 12.9.0 модели разрешений
- * нет вовсе (там только «источник доверенный/неизвестный»), так что это не перенос —
- * ссылаться на файл exteraGram не на что.
- *
- * Честная граница: плагины исполняются в том же процессе и через Chaquopy достают Java
- * напрямую ({@code from java.lang import ...}), поэтому враждебный код обойдёт любую
- * проверку мимо SDK. Задача модели — сделать намерения плагина видимыми и ограничить
- * случайный вред, а не построить границу против атакующего.
- */
 public final class PluginPermissions {
 
     private PluginPermissions() {
@@ -68,19 +54,8 @@ public final class PluginPermissions {
      * регистрации хуков, но hookMethod плагин может звать в цикле — иначе лог зальёт.
      */
     private static final Set<String> LOGGED_DENIALS = ConcurrentHashMap.newKeySet();
-    /** Один раз на плагин пишем, что у него нет записи о согласии. */
-    private static final Set<String> LOGGED_LEGACY = ConcurrentHashMap.newKeySet();
-
     public static boolean isKnown(String perm) {
         return perm != null && KNOWN.contains(perm);
-    }
-
-    /**
-     * Корневое разрешение: обладая {@code hooks}, плагин технически может всё остальное.
-     * Помечается в интерфейсе особо (отдельное предупреждение в диалоге установки).
-     */
-    public static boolean isDangerous(String perm) {
-        return HOOKS.equals(perm) || NATIVE.equals(perm);
     }
 
     /** Короткий английский текст для логов и как fallback, если строки локали ещё нет. */
@@ -102,232 +77,27 @@ public final class PluginPermissions {
         }
     }
 
-    /** Отбросить неизвестные ключи и дубли, порядок — как в {@link #ALL}. */
-    public static List<String> sanitize(Collection<String> perms) {
-        List<String> out = new ArrayList<>();
-        if (perms == null) {
-            return out;
-        }
-        for (String key : ALL) {
-            if (perms.contains(key)) {
-                out.add(key);
-            }
-        }
-        return out;
-    }
-
-    // ---------- хранилище ----------
-
-    /**
-     * Полный ключ выданных разрешений плагина: {@code plugin_perms_<id>},
-     * значение — ключи через запятую. Пустая строка — выдан только {@link #UI}.
-     */
-    public static String prefsKey(String pluginId) {
-        return PluginsConstants.KEY_PLUGIN_PERMS_PREFIX + pluginId;
-    }
-
-    private static SharedPreferences prefs() {
-        return PluginGrantStore.get();
-    }
-
-    /**
-     * Есть ли запись о согласии. Отличать «нет записи» (плагин попал в каталог мимо
-     * листа установки и ещё не разобран) от пустой записи (пользователь снял всё).
-     */
-    public static boolean hasRecord(String pluginId) {
-        SharedPreferences p = prefs();
-        return p != null && pluginId != null && p.contains(prefsKey(pluginId));
-    }
-
-    /** Разрешения, записанные в prefs. null — записи нет вовсе. */
-    public static List<String> getStored(String pluginId) {
-        SharedPreferences p = prefs();
-        if (p == null || pluginId == null) {
-            return null;
-        }
-        String raw = p.getString(prefsKey(pluginId), null);
-        if (raw == null) {
-            return null;
-        }
-        List<String> out = new ArrayList<>();
-        for (String part : raw.split(",")) {
-            String key = part.trim();
-            if (!key.isEmpty() && isKnown(key) && !out.contains(key)) {
-                out.add(key);
-            }
-        }
-        return out;
-    }
-
-    /**
-     * Записать согласие пользователя. Запись появляется всегда, даже пустая — именно
-     * её наличие отличает разобранный плагин от попавшего в каталог мимо согласия.
-     */
-    public static void setGranted(String pluginId, Collection<String> perms) {
-        if (PluginSinkGate.refuseFromPlugin("setGranted", false)) {
-            return;
-        }
-        SharedPreferences p = prefs();
-        if (p == null || pluginId == null) {
-            return;
-        }
-        List<String> clean = sanitize(perms);
-        clean.remove(UI); // ui подразумевается, в строке не храним
-        p.edit().putString(prefsKey(pluginId), String.join(",", clean)).apply();
-        invalidateCache();
-        LOGGED_DENIALS.removeIf(k -> k.startsWith(pluginId + "|"));
-        LOGGED_LEGACY.remove(pluginId);
-        PluginDenialNotice.reset(pluginId);
-    }
-
-    public static void grant(String pluginId, String perm) {
-        if (!isKnown(perm)) {
-            return;
-        }
-        Set<String> current = new LinkedHashSet<>(getEffective(pluginId));
-        current.add(perm);
-        setGranted(pluginId, current);
-        PluginDenialNotice.reset(pluginId);
-    }
-
-    public static void revoke(String pluginId, String perm) {
-        if (UI.equals(perm)) {
-            return; // ui не отзывается
-        }
-        Set<String> current = new LinkedHashSet<>(getEffective(pluginId));
-        current.remove(perm);
-        setGranted(pluginId, current);
-        PluginDenialNotice.reset(pluginId);
-    }
-
     /** Стереть запись (вызывается при удалении плагина). */
     public static void clear(String pluginId) {
         if (PluginSinkGate.refuseFromPlugin("clearGrants", true)) {
             return;
         }
-        SharedPreferences p = prefs();
+        SharedPreferences p = PluginGrantStore.get();
         if (p == null || pluginId == null) {
             return;
         }
-        p.edit().remove(prefsKey(pluginId)).apply();
-        invalidateCache();
+        p.edit().remove(PluginsConstants.KEY_PLUGIN_PERMS_PREFIX + pluginId)
+                .remove(PluginsConstants.KEY_PLUGIN_LEVEL_PREFIX + pluginId).apply();
         LOGGED_DENIALS.removeIf(k -> k.startsWith(pluginId + "|"));
-        LOGGED_LEGACY.remove(pluginId);
-        PluginDenialNotice.reset(pluginId);
     }
 
-    // ---------- эффективные разрешения ----------
-
-    /**
-     * Что плагин имеет на самом деле, с учётом уровня доступа.
-     *
-     * Запись о согласии есть — она и есть ответ (плюс {@link #UI}). Записи нет —
-     * плагин попал в каталог мимо листа установки (импорт, другой плагин, файл
-     * из старой версии): только {@link #UI}, пока пользователь не выдаст сам.
-     */
-    public static List<String> getEffective(String pluginId) {
-        List<String> raw = getEffectiveRaw(pluginId);
-        int level = PluginTrustLevel.getLevel(pluginId);
-        if (level == PluginTrustLevel.ISOLATED) {
-            return new ArrayList<>(Collections.singletonList(UI));
-        }
-        if (level != PluginTrustLevel.TRUSTED) {
-            raw.remove(HOOKS);
-            raw.remove(NATIVE);
-        }
-        return raw;
-    }
-
-    /**
-     * То же, но без учёта уровня доступа. Нужен самому
-     * {@link PluginTrustLevel} при выводе уровня для плагина, установленного до
-     * появления рычага, — иначе вычисление ходило бы по кругу.
-     */
-    public static List<String> getEffectiveRaw(String pluginId) {
-        List<String> stored = getStored(pluginId);
-        if (stored != null) {
-            if (!stored.contains(UI)) {
-                stored.add(0, UI);
-            }
-            return stored;
-        }
-        if (pluginId != null && LOGGED_LEGACY.add(pluginId)) {
-            FileLog.w("PluginPermissions: no consent record for " + pluginId
-                    + ", granting nothing but ui");
-        }
-        return new ArrayList<>(Collections.singletonList(UI));
-    }
-
-    /** Разрешения, о которых плагин просит при установке (объявленные минус {@link #UI}). */
-    public static List<String> getRequested(Plugin plugin) {
-        List<String> out = plugin == null ? new ArrayList<>() : sanitize(plugin.permissions);
-        out.remove(UI);
-        return out;
-    }
-
-    // ---------- проверка ----------
-
-    /** Тихая проверка (для UI: нарисовать состояние тумблера). Ничего не пишет в лог. */
+    /** All supported SDK capabilities are available to plugins. Android and engine guards still apply. */
     public static boolean has(String pluginId, String perm) {
-        if (UI.equals(perm)) {
-            return true;
-        }
-        if (isUnsafeMode()) {
-            return true;
-        }
-        if (pluginId == null || !isKnown(perm)) {
-            return false;
-        }
-        return effectiveCached(pluginId).contains(perm);
-    }
-
-    private static final class CachedEffective {
-        final Set<String> perms;
-        final Plugin plugin;
-        final List<String> declared;
-        final boolean declaredFlag;
-        final int generation;
-
-        CachedEffective(Set<String> perms, Plugin plugin, int generation) {
-            this.perms = perms;
-            this.plugin = plugin;
-            this.declared = plugin == null ? null : plugin.permissions;
-            this.declaredFlag = plugin != null && plugin.permissionsDeclared;
-            this.generation = generation;
-        }
-
-        boolean valid(Plugin current, int currentGeneration) {
-            return generation == currentGeneration && plugin == current
-                    && (current == null || (declared == current.permissions && declaredFlag == current.permissionsDeclared));
-        }
-    }
-
-    private static final ConcurrentHashMap<String, CachedEffective> EFFECTIVE = new ConcurrentHashMap<>();
-    private static volatile int cacheGeneration;
-
-    public static void invalidateCache() {
-        cacheGeneration++;
-        EFFECTIVE.clear();
-    }
-
-    private static Set<String> effectiveCached(String pluginId) {
-        int generation = cacheGeneration;
-        Plugin plugin = PluginsController.getInstance().getPlugin(pluginId);
-        CachedEffective cached = EFFECTIVE.get(pluginId);
-        if (cached != null && cached.valid(plugin, generation)) {
-            return cached.perms;
-        }
-        Set<String> perms = Collections.unmodifiableSet(new HashSet<>(getEffective(pluginId)));
-        EFFECTIVE.put(pluginId, new CachedEffective(perms, plugin, generation));
-        return perms;
+        return UI.equals(perm) || pluginId != null && isKnown(perm);
     }
 
     public static boolean isUnsafeMode() {
-        try {
-            return PluginsController.getInstance().isUnsafeMode();
-        } catch (Throwable t) {
-            return false;
-        }
+        return false;
     }
 
     /**
@@ -343,7 +113,6 @@ public final class PluginPermissions {
             FileLog.w("PluginPermissions: denied '" + perm + "' (" + describe(perm)
                     + ") to plugin " + pluginId + " — not granted");
         }
-        PluginDenialNotice.note(pluginId, perm);
         return false;
     }
 
@@ -357,7 +126,6 @@ public final class PluginPermissions {
             FileLog.w("PluginPermissions: denied " + what + " to plugin " + pluginId
                     + " — missing '" + perm + "' (" + describe(perm) + ")");
         }
-        PluginDenialNotice.note(pluginId, perm);
         return false;
     }
 }

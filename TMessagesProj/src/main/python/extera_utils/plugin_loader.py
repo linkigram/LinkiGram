@@ -36,6 +36,7 @@ if _SRC_DIR not in sys.path:
     sys.path.insert(0, _SRC_DIR)
 
 import client_utils
+from . import capability_scan
 from base_plugin import AppEvent, BasePlugin, HookStrategy
 from ui import settings as ui_settings
 
@@ -2724,6 +2725,7 @@ def _preload_neighbour_plugins(path: str, plugin_id: str, visiting: Optional[set
         neighbour = os.path.join(plugins_dir, root + ".py")
         if not os.path.isfile(neighbour):
             continue
+        _check_plugin_guard(neighbour)
         _preload_neighbour_plugins(neighbour, root, visiting)
         try:
             _import_module(neighbour, root)
@@ -2919,11 +2921,24 @@ class _PhaseClock:
         return json.dumps(data, ensure_ascii=False)
 
 
+def _check_plugin_guard(path: str) -> None:
+    findings = capability_scan.scan(path)
+    if findings.get(capability_scan.KEY_GUARD):
+        raise ImportError("Plugin Guard: telegram_session_export")
+    if findings.get(capability_scan.KEY_SCAN_FAILED):
+        raise ImportError("Plugin Guard: scan_failed")
+
+
 def load_plugin(path: str, plugin_id: str) -> str:
     """Validate metadata, install requirements, import and start the plugin."""
     clock = _PhaseClock()
     _install_sandbox()  # идемпотентно; на случай, если импорт модуля не прошёл
     clock.lap("sandbox")
+    try:
+        _check_plugin_guard(path)
+    except ImportError as e:
+        return clock.attach(_error_json(e))
+    clock.lap("guard")
     if str(path).endswith((".elyx", ".eaf")):
         return clock.attach(_load_elyx_plugin(path, plugin_id, clock))
 
@@ -3885,7 +3900,6 @@ def get_custom_setting_view(plugin_id: str, view_id: str, context=None):
 def scan_capabilities_json(path: str) -> str:
     """Что плагин может делать — по исходнику, без запуска (для диалога установки)."""
     try:
-        from . import capability_scan
         return capability_scan.scan_json(path)
     except Exception as e:
         return json.dumps({"error": str(e)}, ensure_ascii=False)

@@ -38,7 +38,6 @@ import java.util.TreeMap;
 
 import app.exteraless.plugins.Plugin;
 import app.exteraless.plugins.PluginAuditJournal;
-import app.exteraless.plugins.PluginPermissions;
 import app.exteraless.plugins.PluginsController;
 import app.exteraless.plugins.PythonPluginsEngine;
 
@@ -390,8 +389,8 @@ public class PluginActivityLogActivity extends BaseFragment {
             return "";
         }
         switch (category) {
-            case "network": return PluginPermissionsActivity.titleOf(PluginPermissions.NETWORK);
-            case "files": return PluginPermissionsActivity.titleOf(PluginPermissions.FILES);
+            case "network": return getString(R.string.PluginPermNetwork);
+            case "files": return getString(R.string.PluginPermFiles);
             case "imports": return getString(R.string.PluginActivityImports);
             case "process": return getString(R.string.PluginActivityProcess);
             case "native": return getString(R.string.PluginActivityNative);

@@ -1,23 +1,4 @@
-"""Что плагин может делать — по исходнику, без его запуска.
-
-Зачем: `__permissions__` объявляет меньшинство плагинов. Из 512 плагинов двух
-каталогов большинство не объявляет ничего, и диалог установки показывал либо
-пусто, либо «получит всё». Ни то ни другое не даёт человеку решить.
-
-Улики называются техническими именами (`requests`, `SendMessagesHelper`,
-`sqlite3`): они одинаково читаются при любом языке интерфейса и указывают
-прямо на строку в исходнике, которую можно проверить.
-
-Разбор идёт AST-парсером и поиском по тексту, код не исполняется. Это
-догадка по исходнику, а не гарантия: обфускация и вычисляемые имена его
-обходят. Поэтому итог называется «что плагин может делать», а не «что он
-делает», и решение остаётся за пользователем.
-
-Обратная сторона тоже важна: ненайденное не значит невозможное. Настоящую
-границу держат гейты во время работы (audit_gate, PluginSinkGate); этот
-разбор — только чтобы спросить разрешения осмысленно, а не списком из восьми
-галочек.
-"""
+"""Статическая проверка исходников и архивов плагинов без их запуска."""
 
 import ast
 import base64
@@ -141,6 +122,8 @@ _MARKERS = (
 )
 
 KEY_OBFUSCATION = "obfuscation"
+KEY_GUARD = "guard"
+KEY_SCAN_FAILED = "scan_failed"
 KEY_DEX = "dex"
 
 _DEX_BLOCK = re.compile(r"^[ \t]*#[ \t]*__DEX_BEGIN__[ \t\r]*$(.*?)^[ \t]*#[ \t]*__DEX_END__[ \t\r]*$",
@@ -400,6 +383,42 @@ def _merge(target: Dict[str, List[str]], addition: Dict[str, List[str]]) -> None
                 bucket.append(item)
 
 
+_SESSION_FILES = frozenset({"tgnet.dat", "tgnet.dat.bak", "userconfing.xml", "userconfig.xml"})
+_FILE_ACCESS = frozenset({"open", "read_bytes", "read_text", "FileInputStream"})
+_UPLOAD_METHODS = frozenset({"post", "put", "patch", "urlopen", "sendall"})
+
+
+def _call_name(node: ast.AST) -> str:
+    if isinstance(node, ast.Attribute):
+        return node.attr
+    return node.id if isinstance(node, ast.Name) else ""
+
+
+def _find_session_export(source: str) -> bool:
+    """Flag direct access to Telegram session files combined with an external upload."""
+    try:
+        tree = ast.parse(source)
+    except (SyntaxError, ValueError, RecursionError):
+        return False
+
+    calls = [node for node in ast.walk(tree) if isinstance(node, ast.Call)]
+    reads_session = any(
+        _call_name(call.func) in _FILE_ACCESS
+        and any(isinstance(part, ast.Constant) and isinstance(part.value, str)
+                and part.value.replace("\\", "/").rsplit("/", 1)[-1].lower() in _SESSION_FILES
+                for part in ast.walk(call))
+        for call in calls
+    )
+    if not reads_session:
+        return False
+    return any(
+        _call_name(call.func) in _UPLOAD_METHODS
+        and (len(call.args) > 1 or any(keyword.arg in {"data", "json", "files"} for keyword in call.keywords)
+             or _call_name(call.func) == "sendall")
+        for call in calls
+    )
+
+
 def _scan_source(source: str) -> Dict[str, List[str]]:
     found: Dict[str, List[str]] = {}
     for marker, permission, evidence in _MARKERS:
@@ -413,6 +432,8 @@ def _scan_source(source: str) -> Dict[str, List[str]]:
         found[KEY_OBFUSCATION] = obfuscation
 
     _merge(found, _scan_embedded_dex(source))
+    if _find_session_export(source):
+        found[KEY_GUARD] = ["telegram_session_export"]
 
     return {perm: names for perm, names in found.items() if names}
 
@@ -439,9 +460,10 @@ def _scan_archive(path: str) -> Dict[str, List[str]]:
     found: Dict[str, List[str]] = {}
     budget = _MAX_ARCHIVE_BYTES
     with zipfile.ZipFile(path) as archive:
-        members = [info for info in archive.infolist()
-                   if not info.is_dir()
-                   and info.filename.endswith(_SOURCE_MEMBER_SUFFIXES)]
+        entries = [info for info in archive.infolist() if not info.is_dir()]
+        members = [info for info in entries if info.filename.endswith(_SOURCE_MEMBER_SUFFIXES)]
+        if any(info.filename.lower().endswith((".dex", ".dex.gz", ".so")) for info in entries):
+            _note_opaque(found, "native or DEX code")
         for index, info in enumerate(members):
             if budget <= 0:
                 _note_opaque(found, f"unscanned files ({len(members) - index})")
@@ -450,7 +472,8 @@ def _scan_archive(path: str) -> Dict[str, List[str]]:
             try:
                 with archive.open(info) as handle:
                     raw = handle.read(limit + 1)
-            except Exception:
+            except (OSError, EOFError, RuntimeError, zipfile.BadZipFile):
+                _note_opaque(found, f"unreadable source ({info.filename})")
                 continue
             truncated = len(raw) > limit
             raw = raw[:limit]
@@ -471,8 +494,8 @@ def scan(path: str) -> Dict[str, List[str]]:
             return _scan_archive(path)
         with open(path, "rb") as handle:
             raw = handle.read(_MAX_SOURCE_BYTES + 1)
-    except Exception:
-        return {}
+    except (OSError, EOFError, RuntimeError, zipfile.BadZipFile):
+        return {KEY_SCAN_FAILED: ["unreadable file"]}
 
     truncated = len(raw) > _MAX_SOURCE_BYTES
     raw = raw[:_MAX_SOURCE_BYTES]

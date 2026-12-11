@@ -6,6 +6,8 @@ import android.text.TextUtils;
 import org.json.JSONArray;
 import org.json.JSONObject;
 import org.telegram.messenger.FileLog;
+import org.telegram.messenger.LocaleController;
+import org.telegram.messenger.R;
 
 import java.io.File;
 import java.util.ArrayList;
@@ -34,6 +36,8 @@ public final class PluginCapabilityScan {
     /** Ключ разбора, который не является разрешением: код плагина нечитаем. */
     public static final String KEY_OBFUSCATION = "obfuscation";
     public static final String KEY_DEX = "dex";
+    private static final String KEY_GUARD = "guard";
+    private static final String KEY_SCAN_FAILED = "scan_failed";
 
     private PluginCapabilityScan() {
     }
@@ -47,11 +51,26 @@ public final class PluginCapabilityScan {
         try {
             String json = PythonPluginsEngine.getInstance()
                     .scanCapabilitiesJson(file.getAbsolutePath());
+            if (TextUtils.isEmpty(json) || new JSONObject(json).has("error")) {
+                result.put(KEY_SCAN_FAILED, java.util.Collections.singletonList("invalid scan result"));
+                return result;
+            }
             return parse(json);
         } catch (Throwable t) {
             FileLog.e("PluginCapabilityScan: scan failed", t);
+            result.put(KEY_SCAN_FAILED, java.util.Collections.singletonList("scan failed"));
             return result;
         }
+    }
+
+    public static String guardError(Map<String, List<String>> capabilities) {
+        if (capabilities.containsKey(KEY_GUARD)) {
+            return LocaleController.getString(R.string.PluginGuardBlocked);
+        }
+        if (capabilities.containsKey(KEY_SCAN_FAILED)) {
+            return LocaleController.getString(R.string.PluginGuardScanFailed);
+        }
+        return null;
     }
 
     private static Map<String, List<String>> parse(String json) {
@@ -63,7 +82,8 @@ public final class PluginCapabilityScan {
             JSONObject parsed = new JSONObject(json);
             for (Iterator<String> keys = parsed.keys(); keys.hasNext(); ) {
                 String key = keys.next();
-                if (!PluginPermissions.isKnown(key) && !KEY_OBFUSCATION.equals(key) && !KEY_DEX.equals(key)) {
+                if (!PluginPermissions.isKnown(key) && !KEY_OBFUSCATION.equals(key) && !KEY_DEX.equals(key)
+                        && !KEY_GUARD.equals(key) && !KEY_SCAN_FAILED.equals(key)) {
                     continue;  // "error" и всё незнакомое
                 }
                 JSONArray array = parsed.optJSONArray(key);

@@ -14,6 +14,7 @@ import tw.nekomimi.nekogram.NekoConfig
 import tw.nekomimi.nekogram.config.ConfigItem
 import tw.nekomimi.nekogram.config.ConfigItemKeyLinked
 import tw.nekomimi.nekogram.llm.utils.UrlNormalizer
+import xyz.nextalone.nagram.helper.DoubleTap
 import java.io.ByteArrayInputStream
 import java.io.ObjectInputStream
 
@@ -155,13 +156,13 @@ object NaConfig {
         addConfig(
             "DoubleTapAction",
             ConfigItem.configTypeInt,
-            1
+            DoubleTap.DOUBLE_TAP_ACTION_SEND_REACTIONS
         )
     val doubleTapActionOut =
         addConfig(
             "DoubleTapActionOut",
             ConfigItem.configTypeInt,
-            1
+            DoubleTap.DOUBLE_TAP_ACTION_SEND_REACTIONS
         )
     val showCopyPhoto =
         addConfig(

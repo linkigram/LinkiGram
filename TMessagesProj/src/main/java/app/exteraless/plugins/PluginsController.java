@@ -238,33 +238,8 @@ public class PluginsController extends com.exteragram.messenger.plugins.PluginsC
     }
 
     public boolean isUnsafeMode() {
-        Boolean cached = unsafeMode;
-        if (cached != null) {
-            return cached;
-        }
-        SharedPreferences store = PluginGrantStore.get();
-        if (store == null) {
-            return false;
-        }
-        cached = store.getBoolean(PluginsConstants.KEY_UNSAFE_MODE, false);
-        unsafeMode = cached;
-        return cached;
+        return false;
     }
-
-    public void setUnsafeMode(boolean value) {
-        if (PluginSinkGate.refuseFromPlugin("setUnsafeMode", false)) {
-            return;
-        }
-        unsafeMode = value;
-        SharedPreferences store = PluginGrantStore.get();
-        if (store != null) {
-            store.edit().putBoolean(PluginsConstants.KEY_UNSAFE_MODE, value).apply();
-        }
-        FileLog.w("PluginsController: unsafe mode " + (value ? "ON" : "off"));
-        PythonPluginsEngine.getInstance().setUnsafeMode(value);
-    }
-
-    private volatile Boolean unsafeMode;
 
     public boolean isDeveloperMode() {
         return preferences != null && preferences.getBoolean(PluginsConstants.KEY_DEVELOPER_MODE, false);
@@ -434,11 +409,6 @@ public class PluginsController extends com.exteragram.messenger.plugins.PluginsC
         return renamed;
     }
 
-    private void markUnconsented(String id) {
-        PluginTrustLevel.setLevel(id, PluginTrustLevel.ISOLATED);
-        PluginDenialNotice.noteUnconsented(id);
-    }
-
     private static final String[] PLUGIN_FILE_EXTS = {
             PluginsConstants.PLUGIN_EXT_PY, PluginsConstants.PLUGIN_EXT,
             PluginsConstants.PLUGIN_EXT_ELYX, PluginsConstants.PLUGIN_EXT_EAF};
@@ -494,9 +464,6 @@ public class PluginsController extends com.exteragram.messenger.plugins.PluginsC
                 continue;
             }
             seen.add(fresh.id);
-            if (!PluginPermissions.hasRecord(fresh.id)) {
-                markUnconsented(fresh.id);
-            }
             boolean enabled = preferences.getBoolean(
                     PluginsConstants.KEY_PLUGIN_ENABLED_PREFIX + fresh.id, true);
             Plugin existing = plugins.get(fresh.id);
@@ -629,10 +596,7 @@ public class PluginsController extends com.exteragram.messenger.plugins.PluginsC
                     p.requirements.add(reqs.optString(i));
                 }
             }
-            // __permissions__: ключи уже проверены AST-парсером, неизвестный ключ
-            // приезжает как ok=false выше. permissions_declared отличает
-            // «объявил пусто» от «не объявлял» — от этого зависит режим
-            // совместимости в PluginPermissions.getEffective.
+            // Legacy permission declarations remain available as metadata for SDK compatibility.
             p.permissions = new ArrayList<>();
             p.permissionsDeclared = meta.optBoolean("permissions_declared", false);
             JSONArray perms = meta.optJSONArray("permissions");
@@ -859,7 +823,14 @@ public class PluginsController extends com.exteragram.messenger.plugins.PluginsC
                 return true;
             }
             p.loaded = false;
-            p.loadError = root.optString("error", "load failed");
+            String error = root.optString("error", "load failed");
+            if (error.startsWith("ImportError: Plugin Guard: telegram_session_export")) {
+                p.loadError = LocaleController.getString(R.string.PluginGuardBlocked);
+            } else if (error.startsWith("ImportError: Plugin Guard: scan_failed")) {
+                p.loadError = LocaleController.getString(R.string.PluginGuardScanFailed);
+            } else {
+                p.loadError = error;
+            }
             p.loadDebug = root.optString("debug", null);
             return false;
         } catch (Exception e) {
@@ -1085,8 +1056,8 @@ public class PluginsController extends com.exteragram.messenger.plugins.PluginsC
     }
 
     /**
-     * Установить плагин из .py/.plugin-файла. Асинхронно, колбэк на UI-потоке.
-     * Валидация метаданных — до копирования; при совпадении id — перезапись.
+     * Install or update a plugin after checking a private copy of the input.
+     * The callback runs on the UI thread.
      */
     public void installPlugin(File source, InstallCallback callback) {
         installPlugin(source, true, callback);
@@ -1097,21 +1068,34 @@ public class PluginsController extends com.exteragram.messenger.plugins.PluginsC
     }
 
     public void installPlugin(File source, boolean enable, boolean keepEnabledState, InstallCallback callback) {
-        final String installer = PluginSinkGate.callingPlugin();
-        final boolean installerTrusted = installer != null
-                && PluginPermissions.has(installer, PluginPermissions.HOOKS);
         fileExecutor.execute(() -> {
             PythonPluginsEngine engine = PythonPluginsEngine.getInstance();
             if (!awaitEngineStarted()) {
                 deliver(callback, false, "Python engine failed to start", null);
                 return;
             }
-            String json = engine.readMetadataJson(source.getAbsolutePath());
-            if (json == null) {
-                deliver(callback, false, "failed to read metadata", null);
-                return;
+            String name = source.getName().toLowerCase(Locale.ROOT);
+            String ext = PluginsConstants.PLUGIN_EXT_PY;
+            if (name.endsWith(PluginsConstants.PLUGIN_EXT_ELYX)) {
+                ext = PluginsConstants.PLUGIN_EXT_ELYX;
+            } else if (name.endsWith(PluginsConstants.PLUGIN_EXT_EAF)) {
+                ext = PluginsConstants.PLUGIN_EXT_EAF;
             }
+            File staged = null;
             try {
+                staged = File.createTempFile(".plugin-install-", ext, getPluginsDir());
+                copyFile(source, staged);
+                Map<String, List<String>> capabilities = PluginCapabilityScan.scan(staged);
+                String guardError = PluginCapabilityScan.guardError(capabilities);
+                if (guardError != null) {
+                    deliver(callback, false, guardError, null);
+                    return;
+                }
+                String json = engine.readMetadataJson(staged.getAbsolutePath());
+                if (json == null) {
+                    deliver(callback, false, "failed to read metadata", null);
+                    return;
+                }
                 JSONObject root = new JSONObject(json);
                 if (!root.optBoolean("ok")) {
                     deliver(callback, false, root.optString("error", "invalid plugin"), null);
@@ -1122,23 +1106,13 @@ public class PluginsController extends com.exteragram.messenger.plugins.PluginsC
                     deliver(callback, false, "invalid plugin id", null);
                     return;
                 }
-                // Сохраняем исходное расширение: .elyx/.eaf — ZIP-архивы, их нельзя
-                // переименовывать в .py.
-                String srcName = source.getName().toLowerCase();
-                String ext = PluginsConstants.PLUGIN_EXT_PY;
-                if (srcName.endsWith(PluginsConstants.PLUGIN_EXT_ELYX)) {
-                    ext = PluginsConstants.PLUGIN_EXT_ELYX;
-                } else if (srcName.endsWith(PluginsConstants.PLUGIN_EXT_EAF)) {
-                    ext = PluginsConstants.PLUGIN_EXT_EAF;
-                }
                 File dest = new File(getPluginsDir(), id + ext);
-                copyFile(source, dest);
+                if (!staged.renameTo(dest)) {
+                    throw new java.io.IOException("Could not save plugin " + id);
+                }
+                PluginCapabilityScan.store(id, capabilities);
 
                 Plugin existing = getPlugin(id);
-                if (installer != null && !installerTrusted && !installer.equals(id)) {
-                    PluginPermissions.clear(id);
-                    PluginTrustLevel.clear(id);
-                }
                 final boolean enabled = keepEnabledState && existing != null ? existing.enabled : enable;
                 if (existing != null && existing.loaded) {
                     unregisterPluginHooks(id);
@@ -1157,12 +1131,6 @@ public class PluginsController extends com.exteragram.messenger.plugins.PluginsC
                 }
                 p.enabled = enabled;
                 preferences.edit().putBoolean(PluginsConstants.KEY_PLUGIN_ENABLED_PREFIX + id, enabled).apply();
-                // Согласие пользователя записывает диалог установки (PluginPermissions.setGranted).
-                // Если он этого не сделал (установка другим плагином, dev-сервер), плагин
-                // не получает ничего, а пользователю показывается, что он появился.
-                if (!PluginPermissions.hasRecord(id)) {
-                    markUnconsented(id);
-                }
                 synchronized (this) {
                     knownPaths.put(id, dest.getAbsolutePath());
                     plugins.put(id, p);
@@ -1182,6 +1150,10 @@ public class PluginsController extends com.exteragram.messenger.plugins.PluginsC
             } catch (Exception e) {
                 FileLog.e("PluginsController: install failed", e);
                 deliver(callback, false, e.getMessage(), null);
+            } finally {
+                if (staged != null && staged.exists() && !staged.delete()) {
+                    FileLog.w("PluginsController: failed to remove " + staged.getName());
+                }
             }
         });
     }
@@ -1207,7 +1179,6 @@ public class PluginsController extends com.exteragram.messenger.plugins.PluginsC
         preferences.edit().remove(PluginsConstants.KEY_PLUGIN_ENABLED_PREFIX + id).apply();
         // Иначе переустановка того же id молча унаследует старое согласие.
         PluginPermissions.clear(id);
-        PluginTrustLevel.clear(id);
         PluginCapabilityScan.clear(id);
         setPluginPinned(id, false);
         setPluginNew(id, false);
