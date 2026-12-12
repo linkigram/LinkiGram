@@ -46,5 +46,15 @@
     <string name="LinkiMedium">Каждые 15–30 с</string>
     <string name="LinkiSlow">Каждые 1–2 мин</string>
     <string name="LinkiRelocate">Пересадить Серость</string>
-    <string name="LinkiPetInfo">Серость садится на сообщения, поле ввода и строки настроек. Нажатия проходят сквозь питомца.</string>
+    <string name="LinkiPetCount">Количество питомцев</string>
+    <string name="LinkiPetJump">Подпрыгивать при сообщении</string>
+    <string name="LinkiPetPurr">Мурчать при поглаживании</string>
+    <string name="LinkiPetDrag">Перетаскивание и поглаживание</string>
+    <string name="LinkiCustomPic">Своя картинка</string>
+    <string name="LinkiCustomSound">Свой звук</string>
+    <string name="LinkiPickFun">Выбрать файл</string>
+    <string name="LinkiReplaceFun">Заменить файл</string>
+    <string name="LinkiResetFun">Вернуть стандартный</string>
+    <string name="LinkiBadFunFile">Не удалось открыть файл. Выберите изображение или звук до 10 МБ. Длительность звука — до 30 секунд.</string>
+    <string name="LinkiPetInfo">Серость садится на сообщения, поле ввода и строки настроек. Проведите по питомцу, чтобы погладить, или перетащите его на новое место.</string>
 </resources>

@@ -46,5 +46,15 @@
     <string name="LinkiMedium">Every 15–30 sec</string>
     <string name="LinkiSlow">Every 1–2 min</string>
     <string name="LinkiRelocate">Move Serost</string>
-    <string name="LinkiPetInfo">Serost sits on messages, the input field and settings rows. Taps pass through the pet.</string>
+    <string name="LinkiPetCount">Number of pets</string>
+    <string name="LinkiPetJump">Jump on incoming messages</string>
+    <string name="LinkiPetPurr">Purr when stroked</string>
+    <string name="LinkiPetDrag">Dragging and petting</string>
+    <string name="LinkiCustomPic">Custom picture</string>
+    <string name="LinkiCustomSound">Custom sound</string>
+    <string name="LinkiPickFun">Choose file</string>
+    <string name="LinkiReplaceFun">Replace file</string>
+    <string name="LinkiResetFun">Restore default</string>
+    <string name="LinkiBadFunFile">Cannot open file. Choose an image or sound up to 10 MB. Audio can be up to 30 seconds long.</string>
+    <string name="LinkiPetInfo">Serost sits on messages, the input field and settings rows. Stroke a pet or drag it to a new spot.</string>
 </resources>
