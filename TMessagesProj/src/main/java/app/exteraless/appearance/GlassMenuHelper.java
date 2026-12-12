@@ -46,7 +46,7 @@ public abstract class GlassMenuHelper {
     private static BlurredBackgroundProviderBuilder scrimMenuGlass(Theme.ResourcesProvider resourcesProvider) {
         return new BlurredBackgroundProviderBuilder(resourcesProvider)
             .setBackgroundColor((r, isDark) -> Theme.multAlpha(
-                Theme.getColor(Theme.key_actionBarDefaultSubmenuBackground), isDark ? 0.85f : 0.76f))
+                Theme.getColor(Theme.key_actionBarDefaultSubmenuBackground, r), isDark ? 0.85f : 0.76f))
             .setStrokeColorTop(0, 0)
             .setStrokeColorBottom(0, 0)
             .setStrokeColorFull(0, 0)

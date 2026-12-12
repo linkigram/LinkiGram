@@ -88,6 +88,7 @@ import me.vkryl.android.animator.ReplaceAnimator;
 import java.util.HashSet;
 
 import app.exteraless.appearance.AppearanceConfig;
+import app.nimarkogram.messenger.appearance.HolidayDecorations;
 import tw.nekomimi.nekogram.NekoConfig;
 import xyz.nextalone.nagram.NaConfig;
 
@@ -2649,6 +2650,14 @@ public class ActionBar extends FrameLayout implements FactorAnimator.Target, The
 
     public boolean doNotDrawGlassMenu;
     private boolean drawGlassTitle = true;
+    private HolidayDecorations.Garland chatHolidayGarland;
+
+    public void enableChatHolidayGarland() {
+        if (chatHolidayGarland == null) {
+            chatHolidayGarland = new HolidayDecorations.Garland(this);
+            invalidate();
+        }
+    }
 
     public void setDrawGlassTitle(boolean draw) {
         if (drawGlassTitle != draw) {
@@ -2811,6 +2820,16 @@ public class ActionBar extends FrameLayout implements FactorAnimator.Target, The
             return;
         }
 
+        if (chatHolidayGarland != null && drawGlassTitle && !doNotDrawCenterGlass
+                && searchFactor == 0 && actionModeFactor == 0) {
+            final boolean dark = resourcesProvider == null ? Theme.isCurrentThemeDark() : resourcesProvider.isDark();
+            if (getCenterGlassRect(rectTmp)) {
+                chatHolidayGarland.draw(canvas, dark, rectTmp.left, rectTmp.top, rectTmp.width(), rectTmp.height(),
+                        glassDrawable.getAlpha());
+            } else if (!drawGlassMiddlePill) {
+                chatHolidayGarland.draw(canvas, dark, s + p, t + p, getWidth() - 2 * (s + p), s, customHeaderAlpha);
+            }
+        }
         super.dispatchDraw(canvas);
     }
 

@@ -6,6 +6,9 @@ import tempfile
 
 root = Path(__file__).resolve().parents[1]
 text = (root / "TMessagesProj/src/main/java/org/telegram/ui/Components/blur3/drawable/BlurredBackgroundDrawable.java").read_text()
+start = text.index("    public BlurredBackgroundDrawable setRadius(float radius)")
+radii = text[start:text.index("    public BlurredBackgroundDrawable setThickness", start)]
+radii = radii.replace("BlurredBackgroundDrawable", "Check")
 start = text.index("    private Impl resolveImpl() {")
 end = text.index("    /** The implementation drawing", start)
 routing = text[start:end]
@@ -17,7 +20,16 @@ bitmap = (root / "TMessagesProj/src/main/java/org/telegram/utils/glass/source/Gl
 start = bitmap.index("    public Canvas beginRecording(int width, int height, float scale)")
 record = bitmap[start:bitmap.index("    public void endRecording()", start)]
 java = r'''
+import java.util.Arrays;
+
 public class Check {
+ static class Props {
+   float[] radii = new float[8], shaderRadii = new float[8];
+   void build() {}
+ }
+ final Props boundProps = new Props();
+ void onBoundPropsChanged() {}
+RADII
  static class Build {static class VERSION {static int SDK_INT=36;}static class VERSION_CODES {static final int Q=29;}}
  interface GlassSource {}
  static class GlassSourceColor implements GlassSource {}
@@ -65,6 +77,12 @@ CACHE
   s.b.recycled=true;c.syncBitmapSource();check(c.invalidated);c.invalidated=false;
   s.b=null;c.syncBitmapSource();check(c.invalidated);c.invalidated=false;
   c.syncBitmapSource();check(!c.invalidated);
+  c.setRadius(12, 23, 21, 14);
+  check(Arrays.equals(c.boundProps.radii, c.boundProps.shaderRadii));
+  check(Arrays.equals(c.boundProps.shaderRadii, new float[]{12, 12, 23, 23, 21, 21, 14, 14}));
+  c.setRadius(12, 23, 21, 14, true);
+  check(Arrays.equals(c.boundProps.radii, new float[]{12, 12, 23, 23, 0, 0, 0, 0}));
+  check(Arrays.equals(c.boundProps.shaderRadii, new float[]{12, 12, 23, 23, 21, 21, 14, 14}));
   c.beginRecording(120, 40, 2f);
   Bitmap crop=c.bitmapInternal;
   check(crop.w==60 && crop.h==20);
@@ -72,10 +90,20 @@ CACHE
   check(c.bitmapInternal==crop);
   c.beginRecording(100, 40, 2f);
   check(c.bitmapInternal!=crop && c.bitmapInternal.w==50);
-  System.out.println("PASS: "+checks+" bitmap glass routing/cache checks; fallback, new/reused/recycled capture, transform");
+  System.out.println("PASS: "+checks+" bitmap glass routing/cache checks; fallback, new/reused/recycled capture, transform, body and shader corners");
  }
 }
-'''.replace("ROUTING", routing).replace("CACHE", cache).replace("RECORD", record)
+'''.replace("RADII", radii).replace("ROUTING", routing).replace("CACHE", cache).replace("RECORD", record)
+chat = (root / "TMessagesProj/src/main/java/org/telegram/ui/ChatActivity.java").read_text()
+start = chat.index("final boolean glassMenu = GlassMenuHelper.isEnabled")
+end = chat.index("            return true;", chat.index("Runnable showMenu =", start))
+menu = chat[start:end]
+assert "messageMenuFactory.setSourceRootView(viewPositionWatcher, contentView)" in menu
+assert menu.index("messageMenuFactory.setLiquidGlassEffectAllowed(true)") < menu.index("GlassMenuHelper.applyToPopup(messageMenuFactory")
+assert "reactionsLayout.setBackgroundFactory(messageMenuFactory" in menu
+assert "updateScrimSourceBitmap()" not in menu and "popupLayout.setBackground(" not in menu
+assert menu.index("captureMessageMenuBackdrop(menuBackdrop)") < menu.index("messageMenu.showAtLocation") < menu.index("dimBehindView(v, true)")
+
 with tempfile.TemporaryDirectory(prefix="bitmap-glass-") as tmp:
     file = Path(tmp) / "Check.java"
     file.write_text(java)

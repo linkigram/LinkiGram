@@ -346,6 +346,7 @@ import org.telegram.ui.Components.chat.ViewPositionWatcher;
 import org.telegram.ui.Components.chat.WallpaperBitmapProvider;
 import org.telegram.utils.glass.source.GlassSource;
 import org.telegram.utils.glass.source.GlassSourceBitmap;
+import org.telegram.utils.glass.source.GlassSourceColor;
 import org.telegram.utils.glass.source.GlassSourceRenderNode;
 import org.telegram.ui.Components.blur3.drawable.BlurredBackgroundDrawable;
 import org.telegram.ui.Components.chat.layouts.ChatActivityFadeView;
@@ -5338,6 +5339,7 @@ public class ChatActivity extends BaseFragment implements
             BlurredBackgroundProviderImpl.topPanelChatActivity(themeDelegate),
             ChatObject.isForum(currentChat));
         app.exteraless.appearance.ChatHeaderUiHelper.applyChatHeaderGlassStyle(actionBar);
+        actionBar.enableChatHolidayGarland();
         //actionBar.setChatAvatarContainer(avatarContainer);
         //avatarContainer.setActionBar(actionBar);
         setupHeaderMenuOverlay(parentView);
@@ -13601,6 +13603,30 @@ public class ChatActivity extends BaseFragment implements
                 fragmentView.invalidate();
             }
         }
+    }
+
+    private void captureMessageMenuBackdrop(GlassSourceWrapped backdrop) {
+        final int width = contentView.getWidth();
+        final int height = contentView.getHeight();
+        if (width < dp(16) || height < dp(16)) {
+            return;
+        }
+        final boolean liquid = GlassEngine.getCurrentGlassSettings().isLiquidGlassEnabled;
+        final GlassSourceBitmap frame = new GlassSourceBitmap();
+        final Canvas canvas = frame.beginRecording(width, height, liquid ? 4f : 8f);
+        canvas.drawColor(getThemedColor(Theme.key_windowBackgroundWhite));
+        try {
+            contentView.draw(canvas);
+        } catch (RuntimeException e) {
+            FileLog.e(e);
+            return;
+        }
+        frame.endRecording();
+        if (!liquid) {
+            Utilities.stackBlurBitmap(frame.getBitmap(), Math.max(2, dp(12) / 8));
+        }
+        Blur3Utils.checkBitmapSourceMatrixScale(frame, contentView);
+        backdrop.setSource(frame);
     }
 
     private void updateScrimSourceBitmap() {
@@ -34733,22 +34759,20 @@ public class ChatActivity extends BaseFragment implements
             Rect backgroundPaddings = new Rect();
             Drawable shadowDrawable = getParentActivity().getResources().getDrawable(R.drawable.popup_fixed_alert4).mutate();
             shadowDrawable.getPadding(backgroundPaddings);
-            ThemeBind.backgroundColor(popupLayout, Theme.key_actionBarDefaultSubmenuBackground, getResourceProvider());
-            // openExtera: матовое стекло под меню сообщения.
-            // Гейт тот же, что в exteraGram: настройка + доступный блюр.
-            // Флаг выключен или блюр недоступен -> ниже ничего не меняется, popup остаётся прежним.
+            popupLayout.enableChatHolidayGarland();
             final boolean glassMenu = GlassMenuHelper.isEnabled(currentAccount, themeDelegate);
+            final GlassSourceColor menuBase = new GlassSourceColor();
+            menuBase.setColor(getThemedColor(Theme.key_actionBarDefaultSubmenuBackground));
+            final GlassSourceWrapped menuBackdrop = new GlassSourceWrapped();
+            menuBackdrop.setSource(menuBase);
+            final BlurredBackgroundDrawableViewFactory messageMenuFactory =
+                    new BlurredBackgroundDrawableViewFactory(menuBackdrop, menuBackdrop, menuBase);
             if (glassMenu) {
-                GlassMenuHelper.applyToPopup(scrimBlur3Factory, themeDelegate, popupLayout);
+                messageMenuFactory.setSourceRootView(viewPositionWatcher, contentView);
+                messageMenuFactory.setLiquidGlassEffectAllowed(true);
+                GlassMenuHelper.applyToPopup(messageMenuFactory, themeDelegate, popupLayout);
             }
             MessageSeenView messageSeenView = null;
-
-            updateScrimSourceBitmap();
-
-            popupLayout.setBackground(scrimBlur3Factory.create(popupLayout, true)
-                .setColorProvider(BlurredBackgroundProviderImpl.messageMenuBackground(resourceProvider))
-                .setRadius(dp(12))
-                .setPadding(dp(8)));
 
             boolean addGap = false;
 
@@ -35908,7 +35932,7 @@ public class ChatActivity extends BaseFragment implements
             } else {
                 final boolean tags = getUserConfig().getClientUserId() == getDialogId();
                 reactionsLayout = new ReactionsContainerLayout(tags ? ReactionsContainerLayout.TYPE_TAGS : ReactionsContainerLayout.TYPE_DEFAULT, ChatActivity.this, contentView.getContext(), currentAccount, getResourceProvider());
-                reactionsLayout.setBackgroundFactory(scrimBlur3Factory, BlurredBackgroundProviderImpl.messageMenuReactionsBackground(resourceProvider));
+                reactionsLayout.setBackgroundFactory(messageMenuFactory, BlurredBackgroundProviderImpl.messageMenuReactionsBackground(resourceProvider));
                 if (tags) {
                     reactionsLayout.setHint(getUserConfig().isPremium() ? LocaleController.getString(R.string.SavedTagReactionsHint2) : AndroidUtilities.replaceSingleTag(LocaleController.getString(R.string.SavedTagReactionsPremiumHint), Theme.key_windowBackgroundWhiteBlueText2, 0, () -> {
                         closeMenu(false);
@@ -35966,7 +35990,7 @@ public class ChatActivity extends BaseFragment implements
                     scrimPopupContainerLayout.setClipChildren(false);
                     // openExtera: стекло под панелью реакций
                     if (glassMenu) {
-                        GlassMenuHelper.applyToReactions(scrimBlur3Factory, themeDelegate, reactionsLayout);
+                        GlassMenuHelper.applyToReactions(messageMenuFactory, themeDelegate, reactionsLayout);
                     }
                     MessageObject messageWithReactions = message;
                     MessageObject.GroupedMessages group = getValidGroupedMessage(message);
@@ -36032,7 +36056,7 @@ public class ChatActivity extends BaseFragment implements
                     FrameLayout fl = new FrameLayout(contentView.getContext());
                     // openExtera: нижняя плашка тоже стеклянная
                     if (glassMenu) {
-                        fl.setBackground(GlassMenuHelper.createPanelBackground(scrimBlur3Factory, themeDelegate, fl));
+                        fl.setBackground(GlassMenuHelper.createPanelBackground(messageMenuFactory, themeDelegate, fl));
                     } else {
                         fl.setBackground(shadowDrawable2);
                         ThemeBind.drawableColorFilter(fl, shadowDrawable2, Theme.key_actionBarDefaultSubmenuBackground, getResourceProvider(), PorterDuff.Mode.MULTIPLY);
@@ -36061,7 +36085,7 @@ public class ChatActivity extends BaseFragment implements
                     FrameLayout fl = new FrameLayout(contentView.getContext());
                     // openExtera: нижняя плашка тоже стеклянная
                     if (glassMenu) {
-                        fl.setBackground(GlassMenuHelper.createPanelBackground(scrimBlur3Factory, themeDelegate, fl));
+                        fl.setBackground(GlassMenuHelper.createPanelBackground(messageMenuFactory, themeDelegate, fl));
                     } else {
                         fl.setBackground(shadowDrawable2);
                         ThemeBind.drawableColorFilter(fl, shadowDrawable2, Theme.key_actionBarDefaultSubmenuBackground, getResourceProvider(), PorterDuff.Mode.MULTIPLY);
@@ -36228,12 +36252,18 @@ public class ChatActivity extends BaseFragment implements
             final int finalPopupY = scrimPopupY = popupY;
             scrimPopupContainerLayout.setMaxHeight(maxY + height - popupY);
             ReactionsContainerLayout finalReactionsLayout = reactionsLayout;
+            final ActionBarPopupWindow messageMenu = scrimPopupWindow;
             Runnable showMenu = () -> {
-                if (scrimPopupWindow == null || fragmentView == null || scrimPopupWindow.isShowing() || !AndroidUtilities.isActivityRunning(getParentActivity())) {
+                if (scrimPopupWindow != messageMenu || contentView == null || !contentView.isAttachedToWindow()
+                        || messageMenu.isShowing() || !AndroidUtilities.isActivityRunning(getParentActivity())) {
                     return;
                 }
-                scrimPopupWindow.showAtLocation(chatListView, Gravity.LEFT | Gravity.TOP, finalPopupX, finalPopupY);
-                keepScrimPopupAboveKeyboard(scrimPopupWindow);
+                if (glassMenu) {
+                    captureMessageMenuBackdrop(menuBackdrop);
+                }
+                messageMenu.showAtLocation(chatListView, Gravity.LEFT | Gravity.TOP, finalPopupX, finalPopupY);
+                keepScrimPopupAboveKeyboard(messageMenu);
+                dimBehindView(v, true);
                 if (isReactionsAvailableFinal && finalReactionsLayout != null) {
                     finalReactionsLayout.startEnterAnimation(true);
                 }
@@ -36245,19 +36275,13 @@ public class ChatActivity extends BaseFragment implements
                     }
                 }, 420);
             };
+            chatListView.stopScroll();
+            chatLayoutManager.setCanScrollVertically(false);
             if (waitForLangDetection.get()) {
                 onLangDetectionDone.set(showMenu);
             } else {
                 showMenu.run();
             }
-            chatListView.stopScroll();
-            chatLayoutManager.setCanScrollVertically(false);
-            // openExtera: снимок экрана как источник блюра для меню
-            // dimBehindView(v, true) идёт без блюра, поэтому scrimBlur3SourceBitmap иначе остался бы пустым.
-            if (glassMenu && scrimBlur3SourceBitmap.getBitmap() == null) {
-                GlassMenuHelper.captureBlur(scrimBlur3SourceBitmap, scrimBlur3Factory, fragmentView);
-            }
-            dimBehindView(v, true);
             hideHints(false);
             if (topUndoView != null) {
                 topUndoView.hide(true, 1);

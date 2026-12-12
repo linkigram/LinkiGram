@@ -11,6 +11,7 @@ package org.telegram.ui.ActionBar;
 import static org.telegram.messenger.AndroidUtilities.dp;
 
 import app.nimarkogram.messenger.appearance.ClientTheme;
+import app.nimarkogram.messenger.appearance.HolidayDecorations;
 
 import android.animation.Animator;
 import android.animation.AnimatorListenerAdapter;
@@ -55,6 +56,7 @@ import org.telegram.messenger.UserConfig;
 import org.telegram.messenger.utils.ViewOutlineProviderImpl;
 import org.telegram.ui.Components.LayoutHelper;
 import org.telegram.ui.Components.PopupSwipeBackLayout;
+import org.telegram.ui.Components.blur3.drawable.BlurredBackgroundDrawable;
 
 import java.lang.reflect.Field;
 import java.lang.reflect.Method;
@@ -132,6 +134,7 @@ public class ActionBarPopupWindow extends PopupWindow {
         private ScrollView scrollView;
         protected LinearLayout linearLayout;
 
+        private HolidayDecorations.Garland holidayGarland;
         private int backgroundColor = Color.WHITE;
         protected Drawable backgroundDrawable;
 
@@ -282,6 +285,13 @@ public class ActionBarPopupWindow extends PopupWindow {
 
         public void setFitItems(boolean value) {
             fitItems = value;
+        }
+
+        public void enableChatHolidayGarland() {
+            if (holidayGarland == null) {
+                holidayGarland = new HolidayDecorations.Garland(this);
+                invalidate();
+            }
         }
 
         public void setShownFromBottom(boolean value) {
@@ -537,6 +547,16 @@ public class ActionBarPopupWindow extends PopupWindow {
                     }
                     backgroundDrawable.setBounds(AndroidUtilities.rectTmp2);
                     backgroundDrawable.draw(canvas);
+                    if (a == 0 && holidayGarland != null) {
+                        final boolean glass = backgroundDrawable instanceof BlurredBackgroundDrawable;
+                        final Rect body = glass ? ((BlurredBackgroundDrawable) backgroundDrawable).getPaddedBounds()
+                                : backgroundDrawable.getBounds();
+                        final int left = glass ? 0 : bgPaddings.left;
+                        final int top = glass ? 0 : bgPaddings.top;
+                        final boolean dark = resourcesProvider == null ? Theme.isCurrentThemeDark() : resourcesProvider.isDark();
+                        holidayGarland.draw(canvas, dark, body.left + left, body.top + top,
+                                body.width() - 2 * left, body.height() - 2 * top, applyAlpha ? backAlpha : 255);
+                    }
                     if (clipChildren) {
                         AndroidUtilities.rectTmp2.left += bgPaddings.left;
                         AndroidUtilities.rectTmp2.top += bgPaddings.top;

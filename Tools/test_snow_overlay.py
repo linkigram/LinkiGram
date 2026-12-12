@@ -89,6 +89,12 @@ check(
     "holidaySnow.draw(canvas" in read("TMessagesProj/src/main/java/org/telegram/ui/DialogsActivity.java")
     and "title.getRightDrawable2() == holidayTitleBadge" in read("TMessagesProj/src/main/java/org/telegram/ui/DialogsActivity.java"),
 )
+check(
+    "the chat header and message menu opt in to the same winter garland",
+    chat.count("enableChatHolidayGarland()") == 2
+    and "chatHolidayGarland.draw(canvas" in read("TMessagesProj/src/main/java/org/telegram/ui/ActionBar/ActionBar.java")
+    and "holidayGarland.draw(canvas" in read("TMessagesProj/src/main/java/org/telegram/ui/ActionBar/ActionBarPopupWindow.java"),
+)
 if failures:
     print("\n%d check(s) failed" % len(failures))
     sys.exit(1)

@@ -58,16 +58,17 @@ public final class HolidayDecorations {
         }
 
         public void draw(Canvas canvas, boolean dark) {
-            if (!WinterAppearance.isHolidayStyleEnabled()) {
-                return;
-            }
             final Drawable background = owner.getBackground();
             final Rect bounds = background instanceof BlurredBackgroundDrawable
                     ? ((BlurredBackgroundDrawable) background).getPaddedBounds() : null;
             final boolean useBounds = bounds != null && !bounds.isEmpty();
-            final int width = useBounds ? bounds.width() : owner.getWidth();
+            draw(canvas, dark, useBounds ? bounds.left : 0, useBounds ? bounds.top : 0,
+                    useBounds ? bounds.width() : owner.getWidth(), useBounds ? bounds.height() : owner.getHeight(), 255);
+        }
+
+        public void draw(Canvas canvas, boolean dark, int left, int top, int width, int height, int alpha) {
             final float density = AndroidUtilities.density;
-            if (width < 56 * density || owner.getHeight() < 12 * density) {
+            if (!WinterAppearance.isHolidayStyleEnabled() || alpha <= 0 || width < 56 * density || height < 12 * density) {
                 return;
             }
             if (picture == null || picture.getWidth() != width || lastDensity != density || lastDark != dark) {
@@ -76,10 +77,12 @@ public final class HolidayDecorations {
                 picture = recordGarland(width, density, dark);
             }
 
-            canvas.save();
-            canvas.translate(useBounds ? bounds.left : 0, useBounds ? bounds.top : 0);
+            final int save = alpha < 255
+                    ? canvas.saveLayerAlpha(left, top, left + width, top + picture.getHeight(), alpha)
+                    : canvas.save();
+            canvas.translate(left, top);
             canvas.drawPicture(picture);
-            canvas.restore();
+            canvas.restoreToCount(save);
         }
 
         private static Picture recordGarland(int width, float density, boolean dark) {

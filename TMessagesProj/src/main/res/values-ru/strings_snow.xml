@@ -3,5 +3,5 @@
     <string name="NM_SnowEverywhere">Снег на фоне чатов</string>
     <string name="NM_SnowEverywhere_Desc">Снегопад на обоях позади сообщений</string>
     <string name="NM_HolidayStyle">Новогодний стиль</string>
-    <string name="NM_HolidayStyle_Desc">Гирлянды на вкладках, снежинка в заголовке и зимний фон в списке чатов</string>
+    <string name="NM_HolidayStyle_Desc">Гирлянды на вкладках, в шапке чата и в меню сообщения, зимний фон в списке чатов</string>
 </resources>
