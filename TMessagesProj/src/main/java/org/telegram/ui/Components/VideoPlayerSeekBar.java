@@ -48,6 +48,7 @@ public class VideoPlayerSeekBar {
     }
 
     private Md3ProgressTrack md3Track;
+    private float waveDrag;
     private boolean wavePlaying;
     private float waveAmplitude;
     private float wavePhase;
@@ -387,7 +388,7 @@ public class VideoPlayerSeekBar {
             final int buffer = ColorUtils.blendARGB(track, active, 0.48f);
             updateWave();
             md3Track.drawLine(canvas, left, right, center, handle, bufferedProgress,
-                    AndroidUtilities.dpf2(3) * waveAmplitude, wavePhase, active, track, buffer);
+                    AndroidUtilities.dpf2(3.5f) * waveAmplitude, wavePhase, waveDrag, active, track, buffer);
             if (timestamps != null) {
                 setPaintColor(active, 0.65f);
                 for (int i = 0, count = timestamps.size(); i < count; i++) {
@@ -517,12 +518,15 @@ public class VideoPlayerSeekBar {
         final float delta = waveLastFrame == 0 ? 0f : Math.min(0.1f, (now - waveLastFrame) / 1000f);
         waveLastFrame = now;
         final boolean motion = Build.VERSION.SDK_INT < 26 || android.animation.ValueAnimator.areAnimatorsEnabled();
-        final float target = motion && (wavePlaying || pressed) ? 1f : 0f;
+        final float target = motion && wavePlaying ? (pressed ? .25f : 1f) : 0f;
+        final float grip = pressed ? 1f : 0f;
+        waveDrag = motion ? waveDrag + (grip - waveDrag) * (1f - (float) Math.exp(-delta * 24f)) : grip;
+        if (Math.abs(grip - waveDrag) < .001f) waveDrag = grip;
         if (!motion) waveAmplitude = 0f;
         waveAmplitude += (target - waveAmplitude) * (1f - (float) Math.exp(-delta * 9f));
         if (Math.abs(target - waveAmplitude) < 0.001f) waveAmplitude = target;
         if (target > 0f) wavePhase = (wavePhase + delta * 4.5f) % (float) (2 * Math.PI);
-        if (parentView != null && parentView.isAttachedToWindow() && parentView.isShown() && (target > 0f || waveAmplitude > 0f)) {
+        if (parentView != null && parentView.isAttachedToWindow() && parentView.isShown() && (target > 0f || waveAmplitude > 0f || grip != waveDrag)) {
             parentView.postInvalidateOnAnimation();
         } else {
             waveLastFrame = 0;
