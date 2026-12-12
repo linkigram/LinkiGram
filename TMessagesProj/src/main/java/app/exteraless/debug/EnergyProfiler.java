@@ -749,7 +749,7 @@ public final class EnergyProfiler {
         final SimpleDateFormat format = new SimpleDateFormat("yyyy-MM-dd HH:mm:ss", Locale.US);
         final StringBuilder out = new StringBuilder();
         out.append("LinkiGram energy profile\n");
-        out.append("app ").append(BuildVars.BUILD_VERSION_STRING).append(" (").append(BuildConfig.VERSION_CODE)
+        out.append("app ").append(BuildVars.DISPLAY_VERSION).append(" (").append(BuildConfig.VERSION_CODE)
                 .append(BuildVars.BUILD_COMMIT_ID.isEmpty() ? "" : ", " + BuildVars.BUILD_COMMIT_ID).append(")")
                 .append(", ").append(Build.MANUFACTURER).append(' ').append(Build.MODEL)
                 .append(", Android ").append(Build.VERSION.RELEASE).append(" (API ").append(Build.VERSION.SDK_INT).append(")\n");

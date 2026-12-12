@@ -28,6 +28,7 @@ import android.widget.TextView;
 import androidx.core.content.ContextCompat;
 import androidx.core.graphics.ColorUtils;
 
+import org.telegram.messenger.BuildVars;
 import org.telegram.messenger.AndroidUtilities;
 import org.telegram.messenger.Emoji;
 import org.telegram.messenger.LocaleController;
@@ -147,8 +148,7 @@ public class LinkiUpdateSheet extends BottomSheet implements NimarkoUpdater.Down
         versionTransition.setTypeface(AndroidUtilities.bold());
         versionTransition.setTextColor(accent);
         versionTransition.setGravity(Gravity.CENTER);
-        versionTransition.setSingleLine(true);
-        versionTransition.setEllipsize(TextUtils.TruncateAt.END);
+        versionTransition.setMaxLines(2);
         versionTransition.setBackground(Theme.createRoundRectDrawable(dp(11),
                 ColorUtils.setAlphaComponent(accent, 0x1F)));
         versionTransition.setPadding(dp(12), dp(5), dp(12), dp(5));
@@ -423,7 +423,7 @@ public class LinkiUpdateSheet extends BottomSheet implements NimarkoUpdater.Down
         versionTransition.setVisibility(hasRelease ? View.VISIBLE : View.GONE);
         if (hasRelease) {
             versionTransition.setText(LocaleController.formatString(R.string.LUS_VersionArrow,
-                    NimarkoUpdater.getCurrentVersionName(), release.version));
+                    BuildVars.DISPLAY_VERSION, release.version));
         }
         if (!checking) {
             boolean hasNotes = hasRelease && !TextUtils.isEmpty(release.changelog);

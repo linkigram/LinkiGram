@@ -1,5 +1,6 @@
 package app.exteraless.plugins;
 
+import org.telegram.messenger.BuildVars;
 import org.telegram.messenger.AndroidUtilities;
 import org.telegram.messenger.ApplicationLoader;
 import org.telegram.messenger.BuildConfig;
@@ -105,7 +106,7 @@ public final class PluginLog {
         }
         File out = new File(target, "plugins-" + fileTime.format(new Date()) + ".log");
         try (OutputStream stream = new FileOutputStream(out)) {
-            String header = "exteraless " + BuildConfig.BUILD_VERSION_STRING
+            String header = "LinkiGram " + BuildVars.DISPLAY_VERSION
                     + (BuildConfig.BUILD_COMMIT_ID.isEmpty() ? "" : " (" + BuildConfig.BUILD_COMMIT_ID + ")")
                     + ", Android " + android.os.Build.VERSION.RELEASE
                     + ", " + android.os.Build.MANUFACTURER + " " + android.os.Build.MODEL + "\n\n";

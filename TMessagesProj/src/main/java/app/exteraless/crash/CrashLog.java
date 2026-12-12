@@ -11,6 +11,7 @@ import com.google.firebase.crashlytics.FirebaseCrashlytics;
 
 import org.json.JSONObject;
 import org.lsposed.hiddenapibypass.HiddenApiBypass;
+import org.telegram.messenger.BuildVars;
 import org.telegram.messenger.ApplicationLoader;
 import org.telegram.messenger.BuildConfig;
 import org.telegram.messenger.MessagesController;
@@ -86,8 +87,8 @@ public final class CrashLog {
             printer.flush();
 
             final StringBuilder report = new StringBuilder();
-            report.append("LinkiGram ").append(BuildConfig.VERSION_NAME)
-                    .append(" (").append(BuildConfig.BUILD_COMMIT_ID).append(")\n");
+            report.append("LinkiGram ").append(BuildVars.DISPLAY_VERSION)
+                    .append(" · ").append(BuildConfig.VERSION_CODE).append(" · ").append(BuildConfig.BUILD_COMMIT_ID).append('\n');
             report.append("Android ").append(android.os.Build.VERSION.RELEASE)
                     .append(" (API ").append(android.os.Build.VERSION.SDK_INT).append(")\n");
             report.append(android.os.Build.MANUFACTURER).append(' ').append(android.os.Build.MODEL).append('\n');

@@ -634,7 +634,7 @@ public final class JankProfiler {
         final StringBuilder out = new StringBuilder(64 * 1024);
         final long sessionMs = SystemClock.elapsedRealtime() - startedAt;
         out.append("LinkiGram jank profile\n");
-        out.append("app: ").append(BuildVars.BUILD_VERSION_STRING).append(" (").append(BuildConfig.VERSION_CODE).append(")\n");
+        out.append("app: ").append(BuildVars.DISPLAY_VERSION).append(" (").append(BuildConfig.VERSION_CODE).append(")\n");
         out.append("device: ").append(Build.MANUFACTURER).append(' ').append(Build.MODEL)
                 .append(", Android ").append(Build.VERSION.RELEASE).append(" (API ").append(Build.VERSION.SDK_INT).append(")")
                 .append(", refresh ").append(Math.round(refreshRate)).append(" Hz\n");

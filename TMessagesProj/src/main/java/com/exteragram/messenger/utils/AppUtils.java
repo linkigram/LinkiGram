@@ -211,13 +211,11 @@ public final class AppUtils {
         StringBuilder builder = new StringBuilder();
         builder.append(LocaleUtils.getAppName());
         builder.append(" ");
-        builder.append(BuildVars.BUILD_VERSION_STRING);
+        builder.append(BuildVars.DISPLAY_VERSION);
         try {
             PackageInfo info = ApplicationLoader.applicationContext.getPackageManager()
                     .getPackageInfo(ApplicationLoader.applicationContext.getPackageName(), 0);
-            builder.append(" (");
-            builder.append(info.versionCode);
-            builder.append(")");
+            builder.append(" · ").append(info.versionCode);
         } catch (Exception e) {
             FileLog.e(e);
         }
