@@ -79,6 +79,7 @@ run `NATIVE_TARGET=arm64-v8a ./gradlew :TMessagesProj:assembleDebug`.
 
 ## Авторы и лицензия
 
+- База LinkiGram 3.0. [exteraless](https://github.com/exteraless/exteraless)
 - Основа клиента и открытые компоненты. [Telegram для Android](https://github.com/DrKLO/Telegram), [NagramX](https://github.com/risin42/NagramX), [Nagram](https://github.com/NextAlone/Nagram), [Nekogram](https://github.com/Nekogram/Nekogram)
 - Другие проекты, компоненты и подходы которых использованы в клиенте. [AyuGram](https://github.com/AyuGram/AyuGram4A), [Cherrygram](https://github.com/arsLan4k1390/Cherrygram), [Dr4iv3rNope](https://github.com/Dr4iv3rNope/NotSoAndroidAyuGram), [exteraGram](https://github.com/exteraSquad/exteraGram), [Inugram](https://github.com/teidesu/inugram), [OctoGram](https://github.com/OctoGramApp/OctoGram)
 - Авторы унаследованных элементов оформления. [@the8055u](https://t.me/the8055u), [@BlueprintDsgn](https://t.me/BlueprintDsgn)
