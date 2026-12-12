@@ -14,25 +14,24 @@ import android.graphics.Canvas;
 import android.graphics.Paint;
 import android.graphics.Path;
 import android.os.Build;
+import android.os.SystemClock;
 import android.view.MotionEvent;
 import android.view.View;
 import android.view.ViewGroup;
+import android.view.ViewConfiguration;
 
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
-import androidx.dynamicanimation.animation.DynamicAnimation;
 import androidx.dynamicanimation.animation.FloatPropertyCompat;
 import androidx.dynamicanimation.animation.SpringAnimation;
 import androidx.dynamicanimation.animation.SpringForce;
 
-import android.util.Log;
 
 import org.telegram.messenger.AndroidUtilities;
 import org.telegram.messenger.ApplicationLoader;
 import org.telegram.messenger.Utilities;
 import org.telegram.ui.ActionBar.Theme;
 import org.telegram.ui.Components.AnimatedLinearLayout;
-import org.telegram.ui.Components.CubicBezierInterpolator;
 import org.telegram.ui.Components.ItemOptions;
 import org.telegram.ui.Components.blur3.drawable.BlurredBackgroundDrawable;
 import org.telegram.ui.Components.glass.GlassTabView;
@@ -41,12 +40,8 @@ import org.telegram.utils.glass.GlassEngine;
 
 import app.exteraless.appearance.MainTabsUiHelper;
 
-import java.util.HashSet;
-import java.util.Set;
 
-import me.vkryl.android.animator.BoolAnimator;
 import me.vkryl.android.animator.ListAnimator;
-import me.vkryl.android.util.ClickHelper;
 
 import tw.nekomimi.nekogram.NekoConfig;
 import xyz.nextalone.nagram.NaConfig;
@@ -359,22 +354,18 @@ public class MainTabsLayout extends AnimatedLinearLayout implements ItemOptions.
 
 
     public void setTabSelected(View tab, boolean animated) {
-        for (int a = 0, N = getChildCount(); a < N; a++) {
-            final View child = getChildAt(a);
-            if (child instanceof GlassTabView) {
-                ((GlassTabView) child).setSelected(child == tab, animated);
+        for (int i = 0; i < getChildCount(); i++) {
+            if (getChildAt(i) instanceof GlassTabView) {
+                ((GlassTabView) getChildAt(i)).setSelected(getChildAt(i) == tab, animated);
             }
         }
+        onTabSelectionChanged();
     }
 
     private View findSelectedTab() {
         for (int a = 0, N = getChildCount(); a < N; a++) {
             final View child = getChildAt(a);
-            if (child.getVisibility() != View.VISIBLE) {
-                continue;
-            }
-
-            if (child instanceof GlassTabView) {
+            if (isAvailableTab(child)) {
                 if (((GlassTabView) child).isTabSelected()) {
                     return child;
                 }
@@ -382,8 +373,6 @@ public class MainTabsLayout extends AnimatedLinearLayout implements ItemOptions.
         }
         return null;
     }
-
-    private final Runnable restoreDrawSelector = () -> setSkipDrawSelector(false);
 
     private boolean drawCustomSelector;
     private void setSkipDrawSelector(boolean skipDrawSelector) {
@@ -393,10 +382,6 @@ public class MainTabsLayout extends AnimatedLinearLayout implements ItemOptions.
         }
         for (int a = 0, N = getChildCount(); a < N; a++) {
             final View child = getChildAt(a);
-            if (child.getVisibility() != View.VISIBLE) {
-                continue;
-            }
-
             if (child instanceof GlassTabView) {
                 ((GlassTabView) child).setSkipDrawSelector(skipDrawSelector);
             }
@@ -414,8 +399,8 @@ public class MainTabsLayout extends AnimatedLinearLayout implements ItemOptions.
     protected void dispatchDraw(@NonNull Canvas canvas) {
         final boolean canLift = canvas.isHardwareAccelerated() && canLiftSelector();
         if (drawCustomSelector) {
-            final float x = animatedLongSelectedViewCenterX + animatedLongSelectedViewOffsetX;
-            final float width = getInterpolatedWidthByX(x, this);
+            final float x = capsuleX;
+            final float width = getInterpolatedWidthByX(x);
             final int height = getHeight() - getPaddingTop() - getPaddingBottom();
             if (MainTabsUiHelper.isMaterial3NavigationBar()) {
                 MainTabsUiHelper.setMainTabSelectedIndicatorBounds(selectorRect, width, height);
@@ -460,10 +445,13 @@ public class MainTabsLayout extends AnimatedLinearLayout implements ItemOptions.
 
     private TabCapsuleLens capsuleLens;
     private boolean capsuleSceneDrawn;
-    private float capsuleLift, capsuleStretch;
+    private float capsuleX, capsuleLift, capsuleStretch;
     private float lastCapsuleX, capsuleVelocity;
     private long lastCapsuleTime;
-    private final Runnable relaxCapsule = () -> setCapsuleStretch(0f);
+    private final Runnable relaxCapsule = () -> {
+        capsuleVelocity = 0f;
+        setCapsuleStretch(0f);
+    };
 
     private final SpringAnimation capsuleLiftAnimation = new SpringAnimation(this,
             new FloatPropertyCompat<MainTabsLayout>("capsuleLift") {
@@ -516,12 +504,13 @@ public class MainTabsLayout extends AnimatedLinearLayout implements ItemOptions.
 
     @Override
     protected void onDetachedFromWindow() {
-        AndroidUtilities.cancelRunOnUIThread(restoreDrawSelector);
+        resetCapsuleTouch();
+        swallowCapsuleTouch = false;
         removeCallbacks(relaxCapsule);
+        capsulePositionAnimation.cancel();
         capsuleLiftAnimation.cancel();
         capsuleStretchAnimation.cancel();
         capsuleLift = capsuleStretch = 0f;
-        isInLongPress = false;
         capsuleSceneDrawn = false;
         if (capsuleLens != null) {
             capsuleLens.clearScene();
@@ -542,323 +531,212 @@ public class MainTabsLayout extends AnimatedLinearLayout implements ItemOptions.
     final Paint dividerPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
     final Paint selectorPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
     private final android.graphics.RectF selectorRect = new android.graphics.RectF();
-    final SpringAnimation scaleX = new SpringAnimation(this, DynamicAnimation.SCALE_X, 1f);
-    final SpringAnimation scaleY = new SpringAnimation(this, DynamicAnimation.SCALE_Y, 1f);
-
-    final SpringAnimation selectedTabPositionOffsetX = new SpringAnimation(this, new FloatPropertyCompat<MainTabsLayout>("selectedTabPositionOffsetX") {
-        @Override
-        public float getValue(MainTabsLayout object) {
-            return object.animatedLongSelectedViewOffsetX;
-        }
-
-        @Override
-        public void setValue(MainTabsLayout object, float value) {
-            object.animatedLongSelectedViewOffsetX = value;
-            object.invalidate();
-        }
-    });
-    final SpringAnimation selectedTabPositionX = new SpringAnimation(this, new FloatPropertyCompat<MainTabsLayout>("selectedTabPositionX") {
-        @Override
-        public float getValue(MainTabsLayout object) {
-            return object.animatedLongSelectedViewCenterX;
-        }
-
-        @Override
-        public void setValue(MainTabsLayout object, float value) {
-            object.animatedLongSelectedViewCenterX = value;
-            object.invalidate();
-        }
-    });
+    private final SpringAnimation capsulePositionAnimation = new SpringAnimation(this,
+            new FloatPropertyCompat<MainTabsLayout>("capsuleX") {
+                @Override public float getValue(MainTabsLayout view) { return view.capsuleX; }
+                @Override public void setValue(MainTabsLayout view, float value) {
+                    view.capsuleX = value;
+                    view.invalidate();
+                }
+            }).setSpring(new SpringForce(0f).setStiffness(440f).setDampingRatio(0.82f));
 
     {
-        selectedTabPositionOffsetX.setSpring(new SpringForce(1)
-            .setStiffness(SpringForce.STIFFNESS_MEDIUM)
-            .setDampingRatio(SpringForce.DAMPING_RATIO_LOW_BOUNCY));
-        scaleX.setSpring(new SpringForce(1f)
-            .setStiffness(250)
-            .setDampingRatio(0.25f));
-        scaleY.setSpring(new SpringForce(1f)
-            .setStiffness(250)
-            .setDampingRatio(0.25f));
-        selectedTabPositionX.setSpring(new SpringForce(1f)
-            .setStiffness(SpringForce.STIFFNESS_MEDIUM)
-            .setDampingRatio(SpringForce.DAMPING_RATIO_LOW_BOUNCY));
+        capsulePositionAnimation.addEndListener((animation, canceled, value, velocity) -> finishCapsuleAnimation());
+        capsuleLiftAnimation.addEndListener((animation, canceled, value, velocity) -> finishCapsuleAnimation());
+        capsuleStretchAnimation.addEndListener((animation, canceled, value, velocity) -> finishCapsuleAnimation());
     }
 
-    private float animatedLongSelectedViewCenterX;
-    private float animatedLongSelectedViewOffsetX;
+    private View capsuleOrigin;
+    private int capsulePointer = -1;
+    private long capsuleDownTime;
+    private float downX, downY, grabOffset;
+    private boolean capsuleDragged, swallowCapsuleTouch;
+    private final Runnable liftCapsule = this::beginCapsuleDrag;
 
-    private boolean isInLongPress;
-    private float lastLongSelectedViewCenterX;
-    private float lastLongSelectedViewWidth;
-    private View lastLongSelectedView;
-
-
-
-
-    public static View findChildUnder(ViewGroup parent, float x, float y) {
-        for (int i = parent.getChildCount() - 1; i >= 0; i--) {
-            View child = parent.getChildAt(i);
-
-            if (child.getVisibility() != View.VISIBLE) continue;
-
-            if (x >= child.getLeft() && x <= child.getRight()
-                    && y >= child.getTop() && y <= child.getBottom()) {
-                return child;
-            }
-        }
-        return null;
+    private boolean isAvailableTab(View tab) {
+        return tab instanceof GlassTabView && tab.getParent() == this && tab.isEnabled() && tab.isClickable()
+                && tab.getVisibility() == View.VISIBLE && isViewVisible(tab);
     }
 
-    private void checkLongMove(float x_, float y, boolean start, boolean end) {
-        final float x = clampXToChildrenCenters(x_, this);
-        final View found = findNearestVisibleChildByX(x, this);
-        if (start) {
-            View selected = findSelectedTab();
-            if (selected != null) {
-                animatedLongSelectedViewCenterX = selected.getX() + selected.getWidth() / 2f;
-                animatedLongSelectedViewOffsetX = animatedLongSelectedViewCenterX - x;
-                selectedTabPositionOffsetX.animateToFinalPosition(0);
-                if (selected != found && found != null) {
-                    found.performClick();
-                }
-            }
-            selectedTabPositionX.cancel();
-        }
-
-        if (!end) {
-            animatedLongSelectedViewCenterX = x;
-            invalidate();
-        }
-
-        if (found != null) {
-            lastLongSelectedView = found;
-            setTabSelected(found, true);
-
-            if (end) {
-                final float vw = found.getWidth();
-                final float cx = found.getX() + vw / 2f;
-                if (lastLongSelectedViewWidth != vw || lastLongSelectedViewCenterX != cx) {
-                    selectedTabPositionX.animateToFinalPosition(cx);
-                }
-            }
-        }
-    }
-
-    private final Set<View> tabsWithIgnoreClick = new HashSet<>();
-    public void addTabToIgnoreClick(View v) {
-        tabsWithIgnoreClick.add(v);
-    }
-
-    private final BoolAnimator animatorIsScaled = new BoolAnimator(0, (a, factor, c, g) -> {
-        setScaleX(lerp(1, 1.019f, factor));
-        setScaleY(lerp(1, 1.019f, factor));
-    }, CubicBezierInterpolator.EASE_OUT_QUINT, 380);
-
-    private final ClickHelper clickHelper = new ClickHelper(new ClickHelper.Delegate() {
-        @Override
-        public boolean needClickAt(View view, float x, float y) {
-            lastLongSelectedView = null;
-            final View found = findChildUnder(MainTabsLayout.this, x, y);
-            return found != null && !tabsWithIgnoreClick.contains(found);
-        }
-
-        @Override
-        public void onClickAt(View view, float x, float y) {
-        }
-
-        @Override
-        public boolean needLongPress(float x, float y) {
-            return true;
-        }
-
-        @Override
-        public boolean needCancelTouchBySlopMove() {
-            return false;
-        }
-
-
-        @Override
-        public boolean onLongPressRequestedAt(View view, float x, float y) {
-            checkPivot(view, x, y);
-            isInLongPress = true;
-            AndroidUtilities.cancelRunOnUIThread(restoreDrawSelector);
-            setSkipDrawSelector(true);
-            checkLongMove(x, y, true, false);
-            invalidate();
-            longTouchStart();
-            return true;
-        }
-
-        @Override
-        public void onLongPressMove(View view, MotionEvent e, float x, float y, float startX, float startY) {
-            checkPivot(view, x, y);
-            checkLongMove(x, y, false, false);
-            if (canLiftSelector()) {
-                final long time = e.getEventTime();
-                if (lastCapsuleTime != 0L) {
-                    final long elapsed = Math.max(1L, time - lastCapsuleTime);
-                    final float speed = Math.abs(x - lastCapsuleX) * 1000f / elapsed;
-                    capsuleVelocity += Math.min(1f, elapsed / 48f) * (speed - capsuleVelocity);
-                    setCapsuleStretch(Math.min(0.16f, capsuleVelocity / dp(6000)));
-                    removeCallbacks(relaxCapsule);
-                    postDelayed(relaxCapsule, 75);
-                }
-                lastCapsuleTime = time;
-                lastCapsuleX = x;
-            }
-            invalidate();
-        }
-
-        @Override
-        public long getLongPressDuration() {
-            return ClickHelper.Delegate.super.getLongPressDuration() * 750 / 1000;
-        }
-
-        @Override
-        public void onLongPressFinish(View view, float x, float y) {
-            checkPivot(view, x, y);
-            checkLongMove(x, y, false, true);
-            isInLongPress = false;
-            AndroidUtilities.runOnUIThread(restoreDrawSelector, 450);
-            if (lastLongSelectedView != null) {
-                lastLongSelectedView.performClick();
-            }
-            lastLongSelectedView = null;
-            invalidate();
-            longTouchEnd();
-        }
-
-        @Override
-        public void onLongPressCancelled(View view, float x, float y) {
-            checkPivot(view, x, y);
-            checkLongMove(x, y, false, true);
-            isInLongPress = false;
-            AndroidUtilities.runOnUIThread(restoreDrawSelector, 450);
-            lastLongSelectedView = null;
-            invalidate();
-            longTouchEnd();
-        }
-
-        private void longTouchStart() {
-            lastCapsuleTime = 0L;
-            capsuleVelocity = 0f;
-            if (canLiftSelector()) {
-                setCapsuleLift(1f);
-            } else {
-                animatorIsScaled.setValue(true, true);
-            }
-        }
-
-        private void longTouchEnd() {
-            removeCallbacks(relaxCapsule);
-            setCapsuleLift(0f);
-            setCapsuleStretch(0f);
-            animatorIsScaled.setValue(false, true);
-        }
-    });
-
-    @Override
-    public void setScaleY(float scaleY) {
-        super.setScaleY(scaleY);
-        checkLayerType();
-    }
-
-    @Override
-    public void setScaleX(float scaleX) {
-        super.setScaleX(scaleX);
-        checkLayerType();
-    }
-
-    private void checkLayerType() {
-        final int layerType = Math.abs(getScaleX() - 1f) < 0.0001f && Math.abs(getScaleY() - 1f) < 0.0001f ?
-            View.LAYER_TYPE_NONE : View.LAYER_TYPE_HARDWARE;
-
-        if (getLayerType() != layerType) {
-            setLayerType(layerType, null);
-            invalidate();
-        }
-    }
-
-
-    private void checkPivot(View view, float x, float y) {
-        float w = view.getWidth();
-        float h = view.getHeight();
-
-        if (w <= 0f || h <= 0f) {
+    private void beginCapsuleDrag() {
+        if (capsulePointer < 0 || !isAvailableTab(capsuleOrigin) || findSelectedTab() != capsuleOrigin) {
             return;
         }
-
-        float cx = w * 0.5f;
-        float cy = h * 0.5f;
-
-        float dx = x - cx;
-        float dy = y - cy;
-
-        float halfW = w * 0.5f;
-        float halfH = h * 0.5f;
-
-        float nx = dx / halfW;
-        float ny = dy / halfH;
-
-        float r = (float) Math.sqrt(nx * nx + ny * ny);
-
-        float pivotX;
-        float pivotY;
-
-        if (r > 1e-4f) {
-            float mappedR = 1.5f * r / (r + 0.5f);
-
-            float scale = mappedR / r;
-            pivotX = cx + dx * scale;
-            pivotY = cy + dy * scale;
-        } else {
-            pivotX = cx;
-            pivotY = cy;
+        swallowCapsuleTouch = true;
+        if (getParent() != null) {
+            getParent().requestDisallowInterceptTouchEvent(true);
         }
+        final MotionEvent cancel = MotionEvent.obtain(capsuleDownTime, SystemClock.uptimeMillis(),
+                MotionEvent.ACTION_CANCEL, downX, downY, 0);
+        super.dispatchTouchEvent(cancel);
+        cancel.recycle();
 
-        pivotX = lerp(cx, pivotX, 1f);
-        pivotY = lerp(cy, pivotY, 3f);
+        if (!drawCustomSelector) {
+            capsuleX = getCenterX(capsuleOrigin);
+        }
+        capsulePositionAnimation.cancel();
+        grabOffset = capsuleX - downX;
+        lastCapsuleX = capsuleX;
+        lastCapsuleTime = SystemClock.uptimeMillis();
+        capsuleVelocity = 0f;
+        capsuleDragged = false;
+        setSkipDrawSelector(true);
+        setCapsuleLift(1f);
+    }
 
-        view.setPivotX(pivotX);
-        view.setPivotY(pivotY);
+    private void moveCapsule(float x, long time) {
+        capsuleX = clampXToChildrenCenters(x + grabOffset);
+        final long elapsed = Math.max(1L, time - lastCapsuleTime);
+        final float speed = (capsuleX - lastCapsuleX) * 1000f / elapsed;
+        capsuleVelocity += Math.min(1f, elapsed / 40f) * (speed - capsuleVelocity);
+        setCapsuleStretch(Math.min(0.15f, Math.abs(capsuleVelocity) / dp(6000)));
+        lastCapsuleX = capsuleX;
+        lastCapsuleTime = time;
+        removeCallbacks(relaxCapsule);
+        postDelayed(relaxCapsule, 75);
+        invalidate();
+    }
+
+    private void releaseCapsule(boolean commit) {
+        final View origin = capsuleOrigin;
+        final boolean showMenu = commit && !capsuleDragged && isAvailableTab(origin);
+        final View target = commit && capsuleDragged ? findNearestVisibleChildByX(capsuleX) : null;
+        final float velocity = capsuleVelocity;
+        resetCapsuleTouch();
+        removeCallbacks(relaxCapsule);
+        if (target != null && target != origin) {
+            target.performClick();
+        }
+        // The pager may reject a click while another transition owns navigation.
+        final View selected = findSelectedTab();
+        if (selected != null && (Build.VERSION.SDK_INT < 26 || ValueAnimator.areAnimatorsEnabled())) {
+            final float center = getCenterX(selected);
+            if (!capsulePositionAnimation.isRunning()) {
+                final float towardTab = Math.signum(center - capsuleX);
+                capsulePositionAnimation.setStartVelocity(commit
+                        ? towardTab * Math.min(dp(1200), Math.max(0f, velocity * towardTab)) : 0f);
+            }
+            capsulePositionAnimation.animateToFinalPosition(center);
+        } else if (selected != null) {
+            capsuleX = getCenterX(selected);
+        }
+        setCapsuleLift(0f);
+        setCapsuleStretch(0f);
+        finishCapsuleAnimation();
+        if (showMenu) {
+            origin.performLongClick();
+        }
+    }
+
+    void onTabSelectionChanged() {
+        if (drawCustomSelector && capsuleOrigin == null && !swallowCapsuleTouch) {
+            final View selected = findSelectedTab();
+            if (selected != null) {
+                if (Build.VERSION.SDK_INT < 26 || ValueAnimator.areAnimatorsEnabled()) {
+                    capsulePositionAnimation.animateToFinalPosition(getCenterX(selected));
+                } else {
+                    capsulePositionAnimation.cancel();
+                    capsuleX = getCenterX(selected);
+                    invalidate();
+                }
+            }
+        }
+    }
+
+    private void finishCapsuleAnimation() {
+        if (drawCustomSelector && capsuleOrigin == null
+                && !capsuleLiftAnimation.isRunning() && capsuleLift <= 0.01f
+                && !capsuleStretchAnimation.isRunning() && !capsulePositionAnimation.isRunning()) {
+            setSkipDrawSelector(false);
+        }
+    }
+
+    private void resetCapsuleTouch() {
+        removeCallbacks(liftCapsule);
+        if (swallowCapsuleTouch && getParent() != null) {
+            getParent().requestDisallowInterceptTouchEvent(false);
+        }
+        capsuleOrigin = null;
+        capsulePointer = -1;
+        capsuleVelocity = 0f;
     }
 
     @Override
-    public boolean dispatchTouchEvent(MotionEvent ev) {
-        clickHelper.onTouchEvent(this, ev);
-        boolean handled = super.dispatchTouchEvent(ev);
-        if (getBackground() instanceof BlurredBackgroundDrawable && getWidth() > 0) {
-            final BlurredBackgroundDrawable glass = (BlurredBackgroundDrawable) getBackground();
-            switch (ev.getActionMasked()) {
-                case MotionEvent.ACTION_DOWN:
-                case MotionEvent.ACTION_MOVE:
-                    if (handled) {
-                        glass.setGlassLightPosition(ev.getX() / getWidth(), 1f);
+    public boolean dispatchTouchEvent(MotionEvent event) {
+        final int action = event.getActionMasked();
+        final boolean end = action == MotionEvent.ACTION_UP || action == MotionEvent.ACTION_CANCEL;
+        final int slop = ViewConfiguration.get(getContext()).getScaledTouchSlop();
+        if (action == MotionEvent.ACTION_DOWN) {
+            resetCapsuleTouch();
+            swallowCapsuleTouch = false;
+            final View tab = findSelectedTab();
+            final float x = event.getX();
+            final float y = event.getY();
+            if (isAvailableTab(tab)
+                    && x >= tab.getX() && x < tab.getX() + tab.getWidth()
+                    && y >= tab.getY() && y < tab.getY() + tab.getHeight()) {
+                capsuleOrigin = tab;
+                capsulePointer = event.getPointerId(0);
+                capsuleDownTime = event.getDownTime();
+                downX = x;
+                downY = y;
+                postDelayed(liftCapsule, ViewConfiguration.getLongPressTimeout() * 3L / 4L);
+            }
+        }
+
+        if (capsulePointer >= 0) {
+            final int pointer = event.findPointerIndex(capsulePointer);
+            final boolean cancel = action == MotionEvent.ACTION_CANCEL || action == MotionEvent.ACTION_POINTER_DOWN
+                    || action == MotionEvent.ACTION_POINTER_UP || pointer < 0 || !isAvailableTab(capsuleOrigin);
+            if (cancel || end) {
+                if (swallowCapsuleTouch) {
+                    final boolean commit = !cancel && event.getY(pointer) >= -slop && event.getY(pointer) <= getHeight() + slop;
+                    if (commit && capsuleDragged) {
+                        moveCapsule(event.getX(pointer), event.getEventTime());
                     }
-                    break;
-                case MotionEvent.ACTION_UP:
-                case MotionEvent.ACTION_CANCEL:
-                    glass.setGlassLightPosition(ev.getX() / getWidth(), 0f);
-                    break;
+                    releaseCapsule(commit);
+                } else {
+                    resetCapsuleTouch();
+                }
+            } else if (action == MotionEvent.ACTION_MOVE) {
+                final float x = event.getX(pointer);
+                final float y = event.getY(pointer);
+                final float dx = Math.abs(x - downX);
+                final float dy = Math.abs(y - downY);
+                if (swallowCapsuleTouch) {
+                    capsuleDragged |= dx > slop || dy > slop;
+                    moveCapsule(x, event.getEventTime());
+                } else if (dx > slop || dy > slop) {
+                    resetCapsuleTouch();
+                }
+            }
+        }
+
+        final boolean captured = swallowCapsuleTouch;
+        if (end) {
+            swallowCapsuleTouch = false;
+        }
+        final boolean handled = captured || super.dispatchTouchEvent(event);
+        if (handled && getBackground() instanceof BlurredBackgroundDrawable && getWidth() > 0) {
+            final BlurredBackgroundDrawable glass = (BlurredBackgroundDrawable) getBackground();
+            if (action == MotionEvent.ACTION_DOWN || action == MotionEvent.ACTION_MOVE || end
+                    || action == MotionEvent.ACTION_POINTER_DOWN) {
+                glass.setGlassLightPosition(event.getX() / getWidth(),
+                        end || action == MotionEvent.ACTION_POINTER_DOWN ? 0f : 1f);
             }
         }
         return handled;
     }
 
-
-    private static float clampXToChildrenCenters(float x, ViewGroup parent) {
-        if (parent == null || parent.getChildCount() == 0) {
-            return x;
-        }
+    private float clampXToChildrenCenters(float x) {
 
         float min = Float.MAX_VALUE;
         float max = -Float.MAX_VALUE;
         boolean found = false;
 
-        for (int i = 0; i < parent.getChildCount(); i++) {
-            View view = parent.getChildAt(i);
-            if (view == null || view.getVisibility() != View.VISIBLE) {
+        for (int i = 0; i < getChildCount(); i++) {
+            View view = getChildAt(i);
+            if (!isAvailableTab(view)) {
                 continue;
             }
 
@@ -880,17 +758,14 @@ public class MainTabsLayout extends AnimatedLinearLayout implements ItemOptions.
     }
 
     @Nullable
-    private static View findNearestVisibleChildByX(float x, ViewGroup parent) {
-        if (parent == null || parent.getChildCount() == 0) {
-            return null;
-        }
+    private View findNearestVisibleChildByX(float x) {
 
         View nearest = null;
         float nearestDistance = Float.MAX_VALUE;
 
-        for (int i = 0; i < parent.getChildCount(); i++) {
-            View view = parent.getChildAt(i);
-            if (view == null || view.getVisibility() != View.VISIBLE) {
+        for (int i = 0; i < getChildCount(); i++) {
+            View view = getChildAt(i);
+            if (!isAvailableTab(view)) {
                 continue;
             }
 
@@ -906,17 +781,14 @@ public class MainTabsLayout extends AnimatedLinearLayout implements ItemOptions.
         return nearest;
     }
 
-    private static float getInterpolatedWidthByX(float x, ViewGroup parent) {
-        if (parent == null || parent.getChildCount() == 0) {
-            return 0f;
-        }
+    private float getInterpolatedWidthByX(float x) {
 
         View left = null;
         View right = null;
 
-        for (int i = 0; i < parent.getChildCount(); i++) {
-            View view = parent.getChildAt(i);
-            if (view == null || view.getVisibility() != View.VISIBLE) {
+        for (int i = 0; i < getChildCount(); i++) {
+            View view = getChildAt(i);
+            if (!isAvailableTab(view)) {
                 continue;
             }
 

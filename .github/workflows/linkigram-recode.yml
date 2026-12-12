@@ -59,6 +59,9 @@ jobs:
           python3 Tools/test_delta_updater.py --json-jar "$RUNNER_TEMP/org-json.jar"
           python3 Tools/test_snow_overlay.py
           python3 Tools/test_tabs_glass_capture.py
+          python3 Tools/test_tab_pill.py
+          python3 Tools/test_bitmap_glass.py
+          python3 Tools/test_glass_capture_detail.py
           python3 Tools/test_linkishare.py
           python3 Tools/test_client_theme.py --json-jar "$RUNNER_TEMP/org-json.jar"
       - name: Restore the release key
