@@ -7186,6 +7186,7 @@ public class LaunchActivity extends BasePermissionsActivity implements INavigati
     @Override
     protected void onPause() {
         app.nimarkogram.messenger.nfc.LinkiShareController.onAppPause(this);
+        app.nimarkogram.messenger.appearance.FunOverlay.onPause(this);
         // Пауза голосовых и кружков при сворачивании приложения.
         // exteraGram зовёт это из didReceivedNotification по stopAllHeavyOperations(4096);
         // у нас такой ветки нет, а onPause наступает ровно в тот же момент.
@@ -7519,6 +7520,7 @@ public class LaunchActivity extends BasePermissionsActivity implements INavigati
         super.onResume();
         app.nimarkogram.messenger.wsbypass.NimarkoWsBypassController.getInstance().onAppResume();
         app.nimarkogram.messenger.nfc.LinkiShareController.onAppResume(this);
+        app.nimarkogram.messenger.appearance.FunOverlay.onResume(this);
         WidgetMedia.onAppPaused(false);
         isResumed = true;
         app.exteraless.plugins.PluginsController.getInstance().executeOnAppEvent(app.exteraless.plugins.PluginsConstants.EVENT_APP_RESUME);
