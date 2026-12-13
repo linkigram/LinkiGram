@@ -45,8 +45,9 @@ RADII
   void eraseColor(int color){}
  }
  static class Canvas {
+  float scaleX, scaleY;
   Canvas(Bitmap bitmap){}
-  void scale(float x, float y){}
+  void scale(float x, float y){scaleX=x;scaleY=y;}
  }
  Bitmap bitmapInternal;
 RECORD
@@ -96,13 +97,17 @@ CACHE
   c.setRadius(12, 23, 21, 14, true);
   check(Arrays.equals(c.boundProps.radii, new float[]{12, 12, 23, 23, 0, 0, 0, 0}));
   check(Arrays.equals(c.boundProps.shaderRadii, new float[]{12, 12, 23, 23, 21, 21, 14, 14}));
-  c.beginRecording(120, 40, 2f);
+  Canvas menu = c.beginRecording(120, 40, 2f);
+  check(menu.scaleX == 0.5f && menu.scaleY == 0.5f);
   Bitmap crop=c.bitmapInternal;
   check(crop.w==60 && crop.h==20);
   c.beginRecording(120, 40, 2f);
   check(c.bitmapInternal==crop);
   c.beginRecording(100, 40, 2f);
   check(c.bitmapInternal!=crop && c.bitmapInternal.w==50);
+  Canvas odd = c.beginRecording(123, 51, 8f);
+  check(Math.abs(odd.scaleX * 123 - c.bitmapInternal.w) < 0.001f);
+  check(Math.abs(odd.scaleY * 51 - c.bitmapInternal.h) < 0.001f);
   System.out.println("PASS: "+checks+" bitmap glass routing/cache checks; fallback, new/reused/recycled capture, transform, body and shader corners");
  }
 }

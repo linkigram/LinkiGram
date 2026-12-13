@@ -269,6 +269,9 @@ public class MainTabsActivity extends ViewPagerActivity implements NotificationC
 
             @Override
             public void renderNodeUpdateDisplayList(Canvas canvas) {
+                if (!frosted) {
+                    lastTabCaptureTime = android.os.SystemClock.uptimeMillis();
+                }
                 final int width = fragmentView.getMeasuredWidth();
                 final int height = fragmentView.getMeasuredHeight();
 
@@ -401,6 +404,7 @@ public class MainTabsActivity extends ViewPagerActivity implements NotificationC
             miniPlayer.update(true);
         }
         blur3_updateColors();
+        scheduleTabGlassRefresh();
         checkContactsTabBadge();
         checkUnreadCount(true);
 
@@ -425,6 +429,7 @@ public class MainTabsActivity extends ViewPagerActivity implements NotificationC
     @Override
     public void onPause() {
         super.onPause();
+        AndroidUtilities.cancelRunOnUIThread(refreshIdleTabGlass);
         if (accountSwitchHint != null) {
             accountSwitchHint.hide();
         }
@@ -1182,6 +1187,7 @@ public class MainTabsActivity extends ViewPagerActivity implements NotificationC
     @Override
     public void onBecomeFullyVisible() {
         super.onBecomeFullyVisible();
+        invalidateTabsGlass();
         final BaseFragment fragment = getCurrentVisibleFragment();
         if (fragment instanceof TabFragmentDelegate) {
             ((TabFragmentDelegate) fragment).onParentBecomeFullyVisible();
@@ -1359,6 +1365,7 @@ public class MainTabsActivity extends ViewPagerActivity implements NotificationC
 
     @Override
     public void onFragmentDestroy() {
+        AndroidUtilities.cancelRunOnUIThread(refreshIdleTabGlass);
         Bulletin.removeDelegate(this);
         Bulletin.removeDelegate(contentView);
 
@@ -1639,10 +1646,36 @@ public class MainTabsActivity extends ViewPagerActivity implements NotificationC
 
     private final RectF fragmentPosition = new RectF();
 
+    private static final long TAB_CAPTURE_MAX_AGE_MS = 4000L;
+    private long lastTabCaptureTime;
+    private final Runnable refreshIdleTabGlass = this::refreshIdleTabGlass;
+
+    private void scheduleTabGlassRefresh() {
+        AndroidUtilities.cancelRunOnUIThread(refreshIdleTabGlass);
+        if (Build.VERSION.SDK_INT >= 33 && !isPaused() && tabsView != null) {
+            AndroidUtilities.runOnUIThread(refreshIdleTabGlass, TAB_CAPTURE_MAX_AGE_MS);
+        }
+    }
+
+    private void refreshIdleTabGlass() {
+        if (isPaused() || tabsView == null || !tabsView.isAttachedToWindow()) {
+            return;
+        }
+        // The direct page capture can hold stale child nodes even when its own hash is unchanged.
+        if (tabsView.isShown() && tabsView.hasWindowFocus() && tabsView.getAlpha() > 0f
+                && getActiveTabSource() == iBlur3SourceTabGlass
+                && android.os.SystemClock.uptimeMillis() - lastTabCaptureTime >= TAB_CAPTURE_MAX_AGE_MS) {
+            invalidateTabsGlass();
+        }
+        scheduleTabGlassRefresh();
+    }
+
     private void invalidateTabsGlass() {
         if (Build.VERSION.SDK_INT < Build.VERSION_CODES.S || iBlur3SourceTabGlass == null) {
             return;
         }
+        iBlur3SourceTabGlass.invalidateRenderer();
+        iBlur3SourceTabFrosted.invalidateRenderer();
         iBlur3SourceTabGlass.invalidateDisplayListForDrawables();
         iBlur3SourceTabFrosted.invalidateDisplayListForDrawables();
         blur3_invalidateBlur();

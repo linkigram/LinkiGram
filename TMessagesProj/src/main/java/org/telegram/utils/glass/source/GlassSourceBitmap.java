@@ -80,7 +80,7 @@ public final class GlassSourceBitmap implements GlassSource {
         }
 
         final Canvas canvas = new Canvas(bitmapInternal);
-        canvas.scale((float) width / bitmapWidth, (float) height / bitmapHeight);
+        canvas.scale((float) bitmapWidth / width, (float) bitmapHeight / height);
         return canvas;
     }
 
