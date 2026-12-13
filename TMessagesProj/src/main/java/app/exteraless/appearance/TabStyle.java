@@ -13,7 +13,7 @@ public final class TabStyle {
 
     public enum Option {
         ICON, LABEL, OFFSET, SPACE, INNER, OUTER, HEIGHT, RADIUS, PILL_RADIUS,
-        PILL_WIDTH, PILL_HEIGHT, TRANSPARENCY, ACTIVE, INACTIVE, MOTION, HAPTICS, HIDE_FEED;
+        PILL_WIDTH, PILL_HEIGHT, TRANSPARENCY, ACTIVE, INACTIVE, MOTION, DURATION, HAPTICS, HIDE_FEED;
 
         private int value;
         private boolean loaded;

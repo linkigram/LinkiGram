@@ -145,7 +145,14 @@ public class GlassTabView extends FrameLayout implements MainTabsLayout.Tab, Fac
 
     public void applyNavigationStyle(boolean compact) {
         navigation = true;
+        isSelectedAnimator.setDuration(Option.DURATION.get(mainTabMaterial3 ? 500 : 320));
         setMainTabsCompact(compact);
+        if (Option.ICON.get(-1) < 0 && Option.LABEL.get(-1) < 0 && Option.OFFSET.get(-100) == -100
+                && Option.HEIGHT.get(-1) < 0 && Option.INNER.get(-1) < 0) {
+            applyColors();
+            invalidate();
+            return;
+        }
         int height = MainTabsUiHelper.getTabsViewHeight(0) - 2 * MainTabsUiHelper.getTabsInnerPaddingVertical();
         int label = compact ? 0 : Math.min(dp(Option.LABEL.get(12) * 1.3f), height / 2);
         int icon = Math.min(dp(Option.ICON.get(24)), Math.max(dp(12), height - label));
@@ -159,6 +166,7 @@ public class GlassTabView extends FrameLayout implements MainTabsLayout.Tab, Fac
         glyph.setLayoutParams(lp);
         if (backupImageView != null) backupImageView.setRoundRadius(lp.width / 2);
         lp = (LayoutParams) textView.getLayoutParams();
+        lp.height = LayoutParams.WRAP_CONTENT;
         lp.topMargin = top + icon + gap;
         textView.setLayoutParams(lp);
         applyColors();

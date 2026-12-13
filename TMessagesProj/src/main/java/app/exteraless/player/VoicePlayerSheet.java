@@ -30,7 +30,7 @@ final class VoicePlayerSheet extends BottomSheet implements NotificationCenter.N
         LinearLayout content = new LinearLayout(context);
         content.setOrientation(LinearLayout.VERTICAL);
         content.setPadding(dp(16), 0, dp(16), dp(12));
-        position = new SeekBar(context);
+        position = new org.telegram.ui.Components.LiquidGlassSeekBar.Platform(context);
         position.setMax(1000);
         position.setContentDescription(getString(R.string.OEPlayerSeek));
         position.setOnSeekBarChangeListener(new SeekBar.OnSeekBarChangeListener() {

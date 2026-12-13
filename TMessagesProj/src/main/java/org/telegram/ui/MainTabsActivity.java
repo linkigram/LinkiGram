@@ -196,6 +196,8 @@ public class MainTabsActivity extends ViewPagerActivity implements NotificationC
     private boolean lastNewsTabEnabled;
     private boolean newsTabIcon;
     private boolean lastContactsSlot;
+    private boolean lastFeedVisible = isFeedTabEnabled();
+    private boolean lastCallsVisible = MainTabsHelper.isCallsTabShown(currentAccount);
     private boolean lastHideContacts = NaConfig.INSTANCE.getMainTabsHideContacts().Bool();
     private boolean lastHideCalls = MainTabsHelper.isCallsTabHidden();
     private boolean lastHideProfile = MainTabsHelper.isProfileTabHidden();
@@ -460,6 +462,7 @@ public class MainTabsActivity extends ViewPagerActivity implements NotificationC
         final boolean compact = MainTabsHelper.isMainTabsHideTitleStyle();
 
         tabsView = new MainTabsLayout(context, resourceProvider);
+        tabsView.setNavigation(true);
         tabsView.setClipChildren(false);
         // В M3 панель без внутренних
         // отступов и без ограничения ширины
@@ -1030,7 +1033,7 @@ public class MainTabsActivity extends ViewPagerActivity implements NotificationC
 
     @Override
     protected BaseFragment createBaseFragmentAt(int position) {
-        if (isNewsTabEnabled() && position == getPositionContacts()) {
+        if (isFeedTabEnabled() && isNewsTabEnabled() && position == getPositionContacts()) {
             return prepareTabFragment(new NewsActivity());
         } else if (isFeedTabEnabled() && position == getPositionContacts()) {
             Bundle args = new Bundle();
@@ -1080,7 +1083,8 @@ public class MainTabsActivity extends ViewPagerActivity implements NotificationC
         final boolean hideContacts = MainTabsHelper.isContactsTabHidden();
         final boolean hideCalls = MainTabsHelper.isCallsTabHidden();
         final boolean hideProfile = MainTabsHelper.isProfileTabHidden();
-        if (hideContacts != lastHideContacts || hideCalls != lastHideCalls
+        if (lastFeedVisible != isFeedTabEnabled() || lastCallsVisible != MainTabsHelper.isCallsTabShown(currentAccount)
+                || hideContacts != lastHideContacts || hideCalls != lastHideCalls
                 || hideProfile != lastHideProfile) {
             if (viewPager != null) {
                 // Ensure ViewPagerFixed is not left with an out-of-range position on rebuild.
@@ -1093,6 +1097,8 @@ public class MainTabsActivity extends ViewPagerActivity implements NotificationC
             }
 
             dropCallsFragmentAfterPageScroll = false;
+            lastFeedVisible = isFeedTabEnabled();
+            lastCallsVisible = MainTabsHelper.isCallsTabShown(currentAccount);
             lastHideContacts = hideContacts;
             lastContactsSlot = hasContactsOrFeedTab();
             lastHideCalls = hideCalls;

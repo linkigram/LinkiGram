@@ -20,6 +20,38 @@ import static org.telegram.messenger.AndroidUtilities.dpf2;
 public final class LiquidGlassSeekBar {
     private Lens lens;
 
+    /** Keep Android progress, accessibility, tint, RTL layout and change listeners intact. */
+    public static final class Platform extends android.widget.SeekBar {
+        private final LiquidGlassSeekBar glass = new LiquidGlassSeekBar();
+
+        public Platform(android.content.Context context) {
+            super(context);
+        }
+
+        @Override
+        protected synchronized void onDraw(Canvas canvas) {
+            android.graphics.drawable.Drawable progress = getProgressDrawable();
+            if (progress == null || getThumb() == null) {
+                super.onDraw(canvas);
+                return;
+            }
+            Canvas track = glass.begin(canvas, getWidth(), getHeight());
+            if (track == canvas) {
+                super.onDraw(canvas);
+                return;
+            }
+            track.save();
+            boolean rtl = getLayoutDirection() == LAYOUT_DIRECTION_RTL;
+            track.translate(rtl ? getWidth() - getPaddingRight() : getPaddingLeft(), getPaddingTop());
+            if (rtl) track.scale(-1, 1);
+            progress.draw(track);
+            track.restore();
+            android.graphics.Rect bounds = getThumb().getBounds();
+            glass.finish(canvas, this, bounds.exactCenterX() + getPaddingLeft() - getThumbOffset(),
+                    bounds.exactCenterY() + getPaddingTop(), isPressed());
+        }
+    }
+
     public Canvas begin(Canvas target, int width, int height) {
         if (Build.VERSION.SDK_INT < 33 || !target.isHardwareAccelerated() || width <= 0 ||
                 height <= 0 || !AppearanceConfig.liquidSlidersEnabled()) return target;

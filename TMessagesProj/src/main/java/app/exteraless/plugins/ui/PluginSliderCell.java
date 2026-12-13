@@ -36,7 +36,7 @@ final class PluginSliderCell extends LinearLayout {
         subtitle = new TextView(context);
         subtitle.setTextSize(13);
         addView(subtitle, new LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.WRAP_CONTENT));
-        slider = new SeekBar(context);
+        slider = new org.telegram.ui.Components.LiquidGlassSeekBar.Platform(context);
         addView(slider, new LayoutParams(LayoutParams.MATCH_PARENT, AndroidUtilities.dp(40)));
         slider.setOnSeekBarChangeListener(new SeekBar.OnSeekBarChangeListener() {
             @Override

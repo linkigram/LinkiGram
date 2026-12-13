@@ -21,4 +21,6 @@
     <string name="LinkiTabMotion">Animate tab changes</string>
     <string name="LinkiTabHaptics">Haptic feedback</string>
     <string name="LinkiTabReset">Reset bottom bar</string>
+    <string name="LinkiTabDuration">Animation duration</string>
+    <string name="LinkiTabMs">ms</string>
 </resources>

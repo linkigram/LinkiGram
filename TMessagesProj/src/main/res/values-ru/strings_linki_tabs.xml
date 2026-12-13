@@ -21,4 +21,6 @@
     <string name="LinkiTabMotion">Анимация переключения</string>
     <string name="LinkiTabHaptics">Тактильный отклик</string>
     <string name="LinkiTabReset">Сбросить настройки панели</string>
+    <string name="LinkiTabDuration">Длительность анимации</string>
+    <string name="LinkiTabMs">мс</string>
 </resources>

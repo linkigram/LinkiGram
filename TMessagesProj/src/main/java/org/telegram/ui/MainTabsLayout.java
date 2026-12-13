@@ -127,8 +127,14 @@ public class MainTabsLayout extends AnimatedLinearLayout implements ItemOptions.
 
     private int maxWidthPx;
     private int spacing, measuredTabHeight;
+    private boolean navigation;
+
+    public void setNavigation(boolean navigation) {
+        this.navigation = navigation;
+    }
 
     private float textSize(int pass) {
+        if (!navigation) return PASS_TEXT_SIZES_DP[pass];
         int requested = Option.LABEL.get(12);
         float available = measuredTabHeight /
                 org.telegram.messenger.AndroidUtilities.density;
@@ -158,7 +164,7 @@ public class MainTabsLayout extends AnimatedLinearLayout implements ItemOptions.
         int count = 0;
         for (int i = 0; i < getChildCount(); i++) if (isViewVisible(getChildAt(i))) count++;
         int room = Math.max(0, width - getPaddingLeft() - getPaddingRight());
-        spacing = Math.min(dp(Option.SPACE.get(0)), Math.max(0, (room - count * dp(44)) / Math.max(1, count - 1)));
+        spacing = !navigation ? 0 : Math.min(dp(Option.SPACE.get(0)), Math.max(0, (room - count * dp(44)) / Math.max(1, count - 1)));
         final int maxTotalWidthForTabs = room - spacing * Math.max(0, count - 1);
         final int minTotalWidthForTabs = fillWidth
                 ? maxTotalWidthForTabs
@@ -431,7 +437,7 @@ public class MainTabsLayout extends AnimatedLinearLayout implements ItemOptions.
                         x + width / 2f, (getHeight() + height) / 2f);
             }
 
-            final float corner = TabStyle.shape(selectorRect);
+            final float corner = navigation ? TabStyle.shape(selectorRect) : Math.min(selectorRect.width(), selectorRect.height()) / 2f;
             final float lift = Math.max(0f, Math.min(1f, capsuleLift));
             final boolean lifted = canLift && lift > 0.01f && !selectorRect.isEmpty() && capsuleLens.draw(
                     canvas, (BlurredBackgroundDrawable) getBackground(), selectorRect,

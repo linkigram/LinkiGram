@@ -1497,7 +1497,11 @@ public class SettingsActivity extends BaseFragment implements NotificationCenter
             final boolean dark = resourcesProvider != null ? resourcesProvider.isDark() : Theme.isCurrentThemeDark();
             boolean you = ClientTheme.mode() == ClientTheme.Mode.YOU;
             iconBackground.setCircle(you || app.exteraless.appearance.M3ListItems.enabled());
-            if (palette.top == palette.bottom) iconBackground.setMonetColor(palette.top);
+            if (you && SettingsIconColors.mode() == SettingsIconColors.NEUTRAL) {
+                int surface = Theme.getColor(Theme.key_windowBackgroundWhite, resourcesProvider);
+                iconBackground.setMonetColor(androidx.core.graphics.ColorUtils.blendARGB(surface,
+                        dark ? 0xff000000 : 0xffffffff, .52f));
+            } else if (palette.top == palette.bottom) iconBackground.setMonetColor(palette.top);
             else iconBackground.setColor(palette.top, palette.bottom);
             iconBackground.setDrawBorder(dark && !you);
             iconBackground.invalidateSelf();

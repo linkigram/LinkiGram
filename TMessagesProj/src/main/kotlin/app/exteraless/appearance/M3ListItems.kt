@@ -1,5 +1,7 @@
 package app.exteraless.appearance
 
+import app.nimarkogram.messenger.appearance.ClientTheme
+
 import androidx.core.graphics.ColorUtils
 
 object M3ListItems {
@@ -8,10 +10,15 @@ object M3ListItems {
     fun enabled(): Boolean = AppearanceConfig.m3ListItems()
 
     @JvmStatic
-    fun rowHeight(stockDp: Int): Int = if (stockDp == 50 && (enabled() || app.nimarkogram.messenger.appearance.ClientTheme.mode() == app.nimarkogram.messenger.appearance.ClientTheme.Mode.YOU)) 56 else stockDp
+    fun rowHeight(stockDp: Int): Int = if (stockDp == 50 && (enabled() || ClientTheme.mode() == ClientTheme.Mode.YOU)) 56 else stockDp
 
     @JvmStatic
-    fun detailRowHeight(stockDp: Int): Int = if (stockDp == 64 && enabled()) 72 else stockDp
+    fun detailRowHeight(stockDp: Int): Int = when {
+        stockDp != 64 -> stockDp
+        ClientTheme.mode() == ClientTheme.Mode.YOU -> 60
+        enabled() -> 72
+        else -> stockDp
+    }
 
     @JvmStatic
     fun shadowHeight(nextIsHeader: Boolean, stockDp: Int): Int {

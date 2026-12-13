@@ -264,6 +264,7 @@ public class SeekBarView extends FrameLayout implements Theme.Colorable {
         delegate = seekBarViewDelegate;
     }
 
+    private boolean holdingThumb, recordingGlass;
     boolean captured;
     float sx, sy;
     boolean onTouch(MotionEvent ev) {
@@ -272,10 +273,16 @@ public class SeekBarView extends FrameLayout implements Theme.Colorable {
         }
 
         if (ev.getAction() == MotionEvent.ACTION_DOWN) {
+            holdingThumb = Math.abs(ev.getX() - thumbX - selectorWidth / 2f) <= selectorWidth / 2f;
+            if (holdingThumb) invalidate();
             sx = ev.getX();
             sy = ev.getY();
             return true;
         } else if (ev.getAction() == MotionEvent.ACTION_UP || ev.getAction() == MotionEvent.ACTION_CANCEL) {
+            if (holdingThumb) {
+                holdingThumb = false;
+                invalidate();
+            }
             captured = false;
             if (ev.getAction() == MotionEvent.ACTION_UP) {
                 final ViewConfiguration vc = ViewConfiguration.get(getContext());
@@ -588,6 +595,11 @@ public class SeekBarView extends FrameLayout implements Theme.Colorable {
 
         Canvas targetCanvas = canvas;
         canvas = liquidThumb.begin(canvas, getWidth(), getHeight());
+        recordingGlass = targetCanvas != canvas;
+        if (recordingGlass) {
+            // Animate the rendered fill and lens together. The delegate still receives the exact input.
+            thumbX = Math.round(animatedThumbX.set(thumbX, pressed || !android.animation.ValueAnimator.areAnimatorsEnabled()));
+        }
         rect.set(left, top, right, bottom);
         drawProgressBar(canvas, rect, innerPaint1);
         if (bufferedProgress > 0) {
@@ -654,7 +666,8 @@ public class SeekBarView extends FrameLayout implements Theme.Colorable {
         }
 
         if (targetCanvas != canvas) {
-            liquidThumb.finish(targetCanvas, this, thumbX + selectorWidth / 2f, centerY, pressed);
+            recordingGlass = false;
+            liquidThumb.finish(targetCanvas, this, thumbX + selectorWidth / 2f, centerY, pressed || holdingThumb);
             canvas = targetCanvas;
         } else if (!isModern) {
             if (transitionProgress < 1f) {
@@ -857,7 +870,7 @@ public class SeekBarView extends FrameLayout implements Theme.Colorable {
         float radius = AndroidUtilities.dp(isModern ? 10 : 2);
         //float radius = AndroidUtilities.dp(2);
         if (timestamps == null || timestamps.isEmpty()) {
-            if (needCustomDraw() != -1) {
+            if (!recordingGlass && needCustomDraw() != -1) {
                 return;
             }
 

@@ -96,6 +96,7 @@ public class TabStyleActivity extends BaseFragment {
         controls.removeAllViews();
         stage.removeAllViews();
         preview = new MainTabsLayout(context, getResourceProvider());
+        preview.setNavigation(true);
         preview.setClipChildren(false);
         boolean news = MainTabsHelper.isNewsTabShown(currentAccount);
         tabs = MainTabsActivity.createNavigationTabs(context, getResourceProvider(), currentAccount, news);
@@ -118,10 +119,12 @@ public class TabStyleActivity extends BaseFragment {
         preview.setTabSelected(tabs[selected], false);
         GlassSourceColor color = new GlassSourceColor();
         color.setColor(getThemedColor(Theme.key_windowBackgroundWhite));
-        BlurredBackgroundDrawableViewFactory factory = new BlurredBackgroundDrawableViewFactory(color);
+        BlurredBackgroundDrawableViewFactory factory = previewFactory(color);
         factory.setSourceRootView(new ViewPositionWatcher(stage), stage);
         factory.setLiquidGlassEffectAllowed(true);
         background = factory.create(preview, BlurredBackgroundProviderImpl.mainTabs(getResourceProvider()));
+        background.setThickness(dp(16));
+        background.setIntensity(1f);
         background.setLiquidGlassMaterial(LiquidGlassEffect.Material.CLEAR);
         preview.setBackground(background);
         stage.addView(preview, LayoutHelper.createFrame(MainTabsUiHelper.getTabsViewWidth(),
@@ -201,6 +204,7 @@ public class TabStyleActivity extends BaseFragment {
         range(Option.PILL_HEIGHT, R.string.LinkiTabHeight, 50, 100, 100);
         range(Option.PILL_RADIUS, R.string.LinkiTabRadius, 0, 44, 44);
         check(R.string.LinkiTabMotion, Option.MOTION.get(1) != 0, () -> toggle(Option.MOTION));
+        if (Option.MOTION.get(1) != 0) range(Option.DURATION, R.string.LinkiTabDuration, 100, 600, m3 ? 500 : 320);
         check(R.string.LinkiTabHaptics, Option.HAPTICS.get(1) != 0, () -> toggle(Option.HAPTICS));
         TextSettingsCell reset = new TextSettingsCell(context);
         reset.setText(getString(R.string.LinkiTabReset), false);
@@ -214,6 +218,33 @@ public class TabStyleActivity extends BaseFragment {
             rebuild();
         });
         add(reset);
+    }
+
+    private BlurredBackgroundDrawableViewFactory previewFactory(GlassSourceColor color) {
+        android.graphics.drawable.Drawable wallpaper = Theme.getCachedWallpaperNonBlocking();
+        if (android.os.Build.VERSION.SDK_INT < 31 || wallpaper == null || wallpaper.getConstantState() == null) {
+            return new BlurredBackgroundDrawableViewFactory(color);
+        }
+        // Snapshot only the preview backdrop. Never include the bar in its own refraction source.
+        android.widget.ImageView image = new android.widget.ImageView(stage.getContext());
+        image.setScaleType(android.widget.ImageView.ScaleType.CENTER_CROP);
+        image.setImageDrawable(wallpaper.getConstantState().newDrawable(stage.getResources()).mutate());
+        stage.addView(image, LayoutHelper.createFrame(MATCH_PARENT, MATCH_PARENT));
+        org.telegram.utils.glass.source.GlassSourceRenderNode scene =
+                new org.telegram.utils.glass.source.GlassSourceRenderNode(color);
+        scene.setUnderSource(color);
+        scene.setBlur(dp(3));
+        image.addOnLayoutChangeListener((v, l, t, r, b, oldL, oldT, oldR, oldB) -> {
+            if (r <= l || b <= t || !v.isHardwareAccelerated()) return;
+            android.graphics.Canvas input = scene.beginRecording(r - l, b - t);
+            try {
+                v.draw(input);
+            } finally {
+                scene.endRecording();
+            }
+            preview.invalidate();
+        });
+        return new BlurredBackgroundDrawableViewFactory(scene, scene, color);
     }
 
     private void toggle(Option option) {
@@ -243,7 +274,8 @@ public class TabStyleActivity extends BaseFragment {
 
     private void range(Option option, int title, int min, int max, int fallback) {
         int initial = option.get(fallback);
-        String unit = option == Option.TRANSPARENCY || option == Option.PILL_WIDTH || option == Option.PILL_HEIGHT ? "%" : " dp";
+        String unit = option == Option.TRANSPARENCY || option == Option.PILL_WIDTH || option == Option.PILL_HEIGHT ? "%"
+                : option == Option.DURATION ? " " + getString(R.string.LinkiTabMs) : " dp";
         TextSettingsCell label = new TextSettingsCell(controls.getContext());
         String name = getString(title);
         label.setTextAndValue(name, initial + unit, false);
@@ -275,6 +307,16 @@ public class TabStyleActivity extends BaseFragment {
         int current = option.get(getThemedColor(key));
         row.setTextAndValue(name, hex(current), false);
         add(row);
+        LinearLayout host = new LinearLayout(controls.getContext());
+        host.setVisibility(View.GONE);
+        controls.addView(host, LayoutHelper.createLinear(MATCH_PARENT, WRAP_CONTENT));
+        row.setOnClickListener(v -> {
+            if (host.getChildCount() == 0) addPicker(host, row, name, option, current);
+            host.setVisibility(host.getVisibility() == View.VISIBLE ? View.GONE : View.VISIBLE);
+        });
+    }
+
+    private void addPicker(LinearLayout host, TextSettingsCell row, String name, Option option, int current) {
         ColorPicker picker = new ColorPicker(controls.getContext(), false, (color, index, done) -> {
             option.set(color | 0xff000000);
             row.setTextAndValue(name, hex(color), false);
@@ -283,10 +325,8 @@ public class TabStyleActivity extends BaseFragment {
         });
         picker.setType(0, false, 1, 1, false, 0, false);
         picker.setColor(current, 0);
-        picker.setVisibility(View.GONE);
         picker.setBackgroundColor(getThemedColor(Theme.key_windowBackgroundWhite));
-        controls.addView(picker, LayoutHelper.createLinear(MATCH_PARENT, 312));
-        row.setOnClickListener(v -> picker.setVisibility(picker.getVisibility() == View.VISIBLE ? View.GONE : View.VISIBLE));
+        host.addView(picker, LayoutHelper.createLinear(MATCH_PARENT, 312));
     }
 
     private static String hex(int color) {
@@ -314,6 +354,8 @@ public class TabStyleActivity extends BaseFragment {
         lp.width = width < 0 ? width : dp(width);
         lp.height = MainTabsUiHelper.getTabsViewHeight(0);
         preview.setLayoutParams(lp);
+        stage.getLayoutParams().height = lp.height;
+        stage.requestLayout();
         background.setRadius(MainTabsUiHelper.getBackgroundRadius());
         background.setPadding(MainTabsUiHelper.getBackgroundInset());
         background.setAlpha(TabStyle.alpha());

@@ -392,7 +392,7 @@ public class VideoPlayerSeekBar {
             final int buffer = ColorUtils.blendARGB(track, active, 0.48f);
             updateWave();
             md3Track.drawLine(canvas, left, right, center, handle, bufferedProgress,
-                    AndroidUtilities.dpf2(3.5f) * waveAmplitude, wavePhase, waveDrag, active, track, buffer);
+                    AndroidUtilities.dpf2(3.5f) * waveAmplitude, wavePhase, waveDrag, active, track, buffer, canvas != targetCanvas);
             if (timestamps != null) {
                 setPaintColor(active, 0.65f);
                 for (int i = 0, count = timestamps.size(); i < count; i++) {

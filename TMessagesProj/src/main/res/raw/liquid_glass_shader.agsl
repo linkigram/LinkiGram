@@ -177,6 +177,8 @@ half4 main(float2 coord) {
     float darkSurface = 1.0 - smoothstep(0.35, 0.65, tintLuma);
     float contrast = smoothstep(0.0, 0.35, tint.a) * (1.0 - tint.a) * mix(0.42, 0.21, material.x)
         * smoothstep(0.12, 0.75, abs(tintLuma - luma));
+    // A raised, clear lens carries no text. Preserve track contrast while dragging.
+    contrast *= 1.0 - 0.75 * material.x * clamp(material.z, 0.0, 1.0);
     color = mix(color, float3(mix(0.93, 0.12, darkSurface)), contrast);
 
     // Schlick reflectance with a broad overhead source and a weaker bounce.

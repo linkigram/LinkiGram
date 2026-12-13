@@ -18,12 +18,12 @@ public final class Md3ProgressTrack {
     }
 
     public void drawLine(Canvas canvas, float start, float end, float center, float position,
-                         float buffered, float amplitude, float phase, float drag, int active, int track, int buffer) {
+                         float buffered, float amplitude, float phase, float drag, int active, int track, int buffer, boolean glassThumb) {
         if (end <= start || !Float.isFinite(position)) {
             return;
         }
         position = Math.max(start, Math.min(end, position));
-        final float gap = dpf2(7 + drag * 2);
+        final float gap = glassThumb ? 0 : dpf2(7 + drag * 2);
         final float stop = end;
         final float rest = position + gap;
         final float bufferedEnd = Math.min(stop, start + buffered * (end - start));
@@ -63,6 +63,7 @@ public final class Md3ProgressTrack {
         }
         paint.setStyle(Paint.Style.FILL);
         if (rest < stop) canvas.drawCircle(stop, center, dpf2(2), paint);
+        if (glassThumb) return;
         float halfWidth = dpf2(2f - .75f * drag);
         float halfHeight = dpf2(10 + 3 * drag);
         canvas.drawRoundRect(position - halfWidth, center - halfHeight, position + halfWidth,
