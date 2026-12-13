@@ -53,7 +53,9 @@ jobs:
           echo "CHAQUOPY_BUILD_PYTHON=$(command -v python3.11)" >> "$GITHUB_ENV"
       - name: Check OTA, winter and capture contracts
         run: |
-          curl --fail --location --retry 3 -o "$RUNNER_TEMP/org-json.jar" https://repo.maven.apache.org/maven2/org/json/json/20240303/json-20240303.jar
+          jar=org/json/json/20240303/json-20240303.jar
+          curl -fsSL --retry 3 -o "$RUNNER_TEMP/org-json.jar" "https://repo.maven.apache.org/maven2/$jar" ||
+            curl -fsSL --retry 3 -o "$RUNNER_TEMP/org-json.jar" "https://maven-central.storage-download.googleapis.com/maven2/$jar"
           echo "3cf6cd6892e32e2b4c1c39e0f52f5248a2f5b37646fdfbb79a66b46b618414ed  $RUNNER_TEMP/org-json.jar" | sha256sum -c -
           python3 Tools/test_apk_delta.py
           python3 Tools/test_delta_updater.py --json-jar "$RUNNER_TEMP/org-json.jar"
