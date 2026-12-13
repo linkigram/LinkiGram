@@ -22,4 +22,16 @@
     <string name="LinkiHubNavigation">Нижние вкладки и быстрый доступ</string>
     <string name="LinkiHubMessages">Сообщения</string>
     <string name="LinkiHubMessagesDescription">Редактор статей и настройки переписки</string>
+    <string name="NM_TA_Title">Анимация текста</string>
+    <string name="NM_TA_HeaderEffects">Эффекты</string>
+    <string name="NM_TA_Master">Включить анимацию текста</string>
+    <string name="NM_TA_Master_Desc">Оживлённый ввод — появление, плавный курсор, частицы при удалении</string>
+    <string name="NM_TA_Appear">Появление</string>
+    <string name="NM_TA_Appear_Desc">Введённые символы плавно проявляются с лёгким размытием и сдвигом</string>
+    <string name="NM_TA_Cursor">Плавный курсор</string>
+    <string name="NM_TA_Cursor_Desc">Курсор плавно движется к новой позиции вместо мгновенного скачка</string>
+    <string name="NM_TA_Delete">Частицы при удалении</string>
+    <string name="NM_TA_Delete_Desc">Маленький разлёт точек на месте удалённой буквы</string>
+    <string name="NM_TA_Spoiler">Эффект спойлера</string>
+    <string name="NM_TA_Spoiler_Desc">Символы скрыты под шумом перед появлением</string>
 </resources>

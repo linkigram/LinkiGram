@@ -99,6 +99,8 @@ public class OpenExteraSettingsActivity extends BaseNekoSettingsActivity {
                 R.drawable.msg_media, IconBackgroundColors.BLUE, () -> presentFragment(new OpenExteraGeneralActivity()));
         addShortcut(categories, "appearance", R.string.OpenExteraAppearance, R.string.LinkiHubAppearance,
                 R.drawable.msg_theme, IconBackgroundColors.PURPLE, () -> presentFragment(new OpenExteraAppearanceActivity()));
+        addShortcut(categories, "textAnimation", R.string.NM_TA_Title, R.string.NM_TA_Master_Desc,
+                R.drawable.msg_edit, IconBackgroundColors.PURPLE, () -> presentFragment(new TextAnimationSettingsActivity()));
         addShortcut(categories, "OEAppearanceFolders", R.string.OEAppearanceFolders, R.string.LinkiHubFolders,
                 R.drawable.msg_customize, IconBackgroundColors.BLUE, () -> {
                     OpenExteraAppearanceActivity screen = new OpenExteraAppearanceActivity();

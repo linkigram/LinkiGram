@@ -22,4 +22,16 @@
     <string name="LinkiHubNavigation">Bottom tabs and shortcuts</string>
     <string name="LinkiHubMessages">Messages</string>
     <string name="LinkiHubMessagesDescription">Article editor and messaging options</string>
+    <string name="NM_TA_Title">Text animation</string>
+    <string name="NM_TA_HeaderEffects">Effects</string>
+    <string name="NM_TA_Master">Enable text animation</string>
+    <string name="NM_TA_Master_Desc">Animated text input — appearance, smooth cursor, delete particles</string>
+    <string name="NM_TA_Appear">Appearance</string>
+    <string name="NM_TA_Appear_Desc">Typed characters fade in with a soft blur and slide</string>
+    <string name="NM_TA_Cursor">Smooth cursor</string>
+    <string name="NM_TA_Cursor_Desc">Caret eases to its target position instead of jumping</string>
+    <string name="NM_TA_Delete">Delete particles</string>
+    <string name="NM_TA_Delete_Desc">Tiny burst of dots when a character is removed</string>
+    <string name="NM_TA_Spoiler">Spoiler reveal</string>
+    <string name="NM_TA_Spoiler_Desc">Characters hide under noise particles before fading in</string>
 </resources>

@@ -9,6 +9,7 @@
 package org.telegram.ui.Components;
 
 import app.exteraless.math.InlineMathController;
+import app.nimarkogram.messenger.appearance.TextAnimation;
 import static org.telegram.messenger.AndroidUtilities.dp;
 
 import android.animation.AnimatorSet;
@@ -738,6 +739,22 @@ public class EditTextBoldCursor extends EditTextEffects {
         return hintLayout;
     }
 
+    private TextAnimation textAnimation;
+
+    private void updateTextAnimation(boolean focused) {
+        if (focused && TextAnimation.enabled(this)) {
+            if (textAnimation == null) {
+                textAnimation = new TextAnimation(this);
+                super.addTextChangedListener(textAnimation);
+            }
+        } else if (textAnimation != null) {
+            super.removeTextChangedListener(textAnimation);
+            textAnimation.clear();
+            textAnimation = null;
+            cursorAnimX = Float.NaN;
+        }
+    }
+
     @Override
     protected void onFocusChanged(boolean focused, int direction, Rect previouslyFocusedRect) {
         try {
@@ -745,6 +762,7 @@ public class EditTextBoldCursor extends EditTextEffects {
         } catch (Exception e) {
             FileLog.e(e);
         }
+        updateTextAnimation(focused);
         checkHeaderVisibility(true);
     }
 
@@ -997,6 +1015,9 @@ public class EditTextBoldCursor extends EditTextEffects {
             }
         }
         canvas.restore();
+        if (textAnimation != null) {
+            textAnimation.draw(canvas);
+        }
         if (cursorDrawable == null) {
             try {
                 boolean showCursor;
@@ -1166,7 +1187,7 @@ public class EditTextBoldCursor extends EditTextEffects {
 
     /** Moves the canvas from the cursor's target {@code r} to where it is on its way there. */
     private void smoothCursor(Canvas canvas, Rect r) {
-        if (!smoothCursorEnabled) {
+        if (!smoothCursorEnabled && (textAnimation == null || !TextAnimation.Option.CURSOR.enabled())) {
             cursorAnimX = Float.NaN;
             return;
         }
@@ -1269,6 +1290,7 @@ public class EditTextBoldCursor extends EditTextEffects {
             FileLog.e(e);
         }
         attachedToWindow = getRootView();
+        updateTextAnimation(isFocused());
         if (Build.VERSION.SDK_INT < Build.VERSION_CODES.Q) {
             Choreographer60FpsContent.getInstance().addFrameCallback(invalidateCallback, 2);
         }
@@ -1277,6 +1299,7 @@ public class EditTextBoldCursor extends EditTextEffects {
     @Override
     protected void onDetachedFromWindow() {
         super.onDetachedFromWindow();
+        updateTextAnimation(false);
         attachedToWindow = null;
         if (Build.VERSION.SDK_INT < Build.VERSION_CODES.Q) {
             Choreographer60FpsContent.getInstance().removeFrameCallback(invalidateCallback);
