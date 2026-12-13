@@ -195,7 +195,7 @@ public class TabStyleActivity extends BaseFragment {
         color(Option.INACTIVE, R.string.LinkiTabInactive, Theme.key_glass_tabUnselected);
         header(R.string.LinkiTabPanel);
         range(Option.HEIGHT, R.string.LinkiTabHeight, 36, 88, m3 ? 64 : MainTabsHelper.getMainTabsHeight());
-        range(Option.INNER, R.string.LinkiTabInner, 0, 12, m3 ? 0 : MainTabsHelper.isIosNavigationBar() ? 6 : 4);
+        range(Option.INNER, R.string.LinkiTabInner, 0, 12, m3 ? 0 : MainTabsUiHelper.isIosNavigationBar() ? 6 : 4);
         range(Option.OUTER, R.string.LinkiTabOuter, 0, 20, m3 ? 0 : MainTabsHelper.getMainTabsMargin());
         range(Option.RADIUS, R.string.LinkiTabRadius, 0, 44, m3 ? 0 : MainTabsHelper.getMainTabsHeight() / 2);
         range(Option.TRANSPARENCY, R.string.LinkiTabTransparency, 0, 100, 0);
