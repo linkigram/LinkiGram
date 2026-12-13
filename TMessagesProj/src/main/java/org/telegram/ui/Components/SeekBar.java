@@ -193,6 +193,8 @@ public class SeekBar {
         lineHeight = value;
     }
 
+    private final org.telegram.ui.Components.LiquidGlassSeekBar liquidThumb = new org.telegram.ui.Components.LiquidGlassSeekBar();
+
     public void draw(Canvas canvas) {
         if (alpha <= 0) {
             return;
@@ -200,6 +202,8 @@ public class SeekBar {
         if (alpha < 1) {
             canvas.saveLayerAlpha(0, 0, width, height, (int) (255 * alpha), Canvas.ALL_SAVE_FLAG);
         }
+        Canvas targetCanvas = canvas;
+        canvas = liquidThumb.begin(canvas, width, height);
         rect.set(thumbWidth / 2, height / 2 - lineHeight / 2, width - thumbWidth / 2, height / 2 + lineHeight / 2);
         paint.setColor(selected ? backgroundSelectedColor : backgroundColor);
         drawProgressBar(canvas, rect, paint);
@@ -236,7 +240,10 @@ public class SeekBar {
             }
         }
 
-        canvas.drawCircle((pressed ? draggingThumbX : thumbX) + thumbWidth / 2, height / 2, currentRadius, paint);
+        if (targetCanvas != canvas) {
+            liquidThumb.finish(targetCanvas, parentView, (pressed ? draggingThumbX : thumbX) + thumbWidth / 2f, height / 2f, pressed);
+            canvas = targetCanvas;
+        } else canvas.drawCircle((pressed ? draggingThumbX : thumbX) + thumbWidth / 2, height / 2, currentRadius, paint);
 
         if (alpha < 1) {
             canvas.restore();

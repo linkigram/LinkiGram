@@ -358,6 +358,17 @@ public class ActionBarMenuSlider extends FrameLayout implements Theme.Colorable 
     @Override
     protected void onDraw(Canvas canvas) {
         super.onDraw(canvas);
+        Canvas track = liquidThumb.begin(canvas, getWidth(), getHeight());
+        drawSlider(track);
+        if (track != canvas) {
+            liquidThumb.finish(canvas, this, getPaddingLeft() + (getWidth() - getPaddingLeft() - getPaddingRight()) * value,
+                    (getPaddingTop() + getHeight() - getPaddingBottom()) / 2f, dragging);
+        }
+    }
+
+    private final org.telegram.ui.Components.LiquidGlassSeekBar liquidThumb = new org.telegram.ui.Components.LiquidGlassSeekBar();
+
+    private void drawSlider(Canvas canvas) {
 
         AndroidUtilities.rectTmp.set(getPaddingLeft(), getPaddingTop(), getWidth() - getPaddingRight(), getHeight() - getPaddingBottom());
         if (drawShadow) {

@@ -46,7 +46,7 @@ public final class TabCapsuleLens {
             return false;
         }
 
-        final float radius = Math.min(width, height) / 2f;
+        final float radius = Math.min(AndroidUtilities.dp(app.exteraless.appearance.TabStyle.Option.PILL_RADIUS.get(64)), Math.min(width, height) / 2f);
         lens.setDock(dock.centerY() - y, dock.width() / 2f, dock.height() / 2f, merge);
         final float light = x / Math.max(1f, panel.getBounds().width());
         lens.update(x - left, y - top, width, height, radius, radius, radius, radius,

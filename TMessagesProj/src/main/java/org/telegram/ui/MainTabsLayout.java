@@ -1,5 +1,7 @@
 package org.telegram.ui;
 
+import app.exteraless.appearance.TabStyle;
+import app.exteraless.appearance.TabStyle.Option;
 import app.nimarkogram.messenger.appearance.ClientTheme;
 import app.nimarkogram.messenger.appearance.HolidayDecorations;
 
@@ -124,6 +126,15 @@ public class MainTabsLayout extends AnimatedLinearLayout implements ItemOptions.
     private static final int[] PASS_PADDINGS_DP = {16, 8, 4};
 
     private int maxWidthPx;
+    private int spacing, measuredTabHeight;
+
+    private float textSize(int pass) {
+        int requested = Option.LABEL.get(12);
+        float available = measuredTabHeight /
+                org.telegram.messenger.AndroidUtilities.density;
+        return Math.max(8, Math.min(available > 0 ? available / 2.6f : requested,
+                requested + PASS_TEXT_SIZES_DP[pass] - 12));
+    }
 
     public void setMaxWidth(int maxWidthPx) {
         if (this.maxWidthPx != maxWidthPx) {
@@ -143,7 +154,12 @@ public class MainTabsLayout extends AnimatedLinearLayout implements ItemOptions.
         }
 
         final boolean fillWidth = MainTabsUiHelper.isMaterial3NavigationBar() || MainTabsUiHelper.isIosNavigationBar();
-        final int maxTotalWidthForTabs = width - getPaddingLeft() - getPaddingRight();
+        measuredTabHeight = tabHeight;
+        int count = 0;
+        for (int i = 0; i < getChildCount(); i++) if (isViewVisible(getChildAt(i))) count++;
+        int room = Math.max(0, width - getPaddingLeft() - getPaddingRight());
+        spacing = Math.min(dp(Option.SPACE.get(0)), Math.max(0, (room - count * dp(44)) / Math.max(1, count - 1)));
+        final int maxTotalWidthForTabs = room - spacing * Math.max(0, count - 1);
         final int minTotalWidthForTabs = fillWidth
                 ? maxTotalWidthForTabs
                 : Math.min(dp(320), maxTotalWidthForTabs);
@@ -151,9 +167,9 @@ public class MainTabsLayout extends AnimatedLinearLayout implements ItemOptions.
         int chosenPass = PASS_TEXT_SIZES_DP.length - 1;
         float lastMeasuredTextSize = -1;
         for (int pass = 0; pass < PASS_TEXT_SIZES_DP.length; pass++) {
-            if (PASS_TEXT_SIZES_DP[pass] != lastMeasuredTextSize) {
-                measureTabTexts(PASS_TEXT_SIZES_DP[pass]);
-                lastMeasuredTextSize = PASS_TEXT_SIZES_DP[pass];
+            if (textSize(pass) != lastMeasuredTextSize) {
+                measureTabTexts(textSize(pass));
+                lastMeasuredTextSize = textSize(pass);
             }
             final int padding = dp(PASS_PADDINGS_DP[pass]);
             float total = 0;
@@ -240,7 +256,7 @@ public class MainTabsLayout extends AnimatedLinearLayout implements ItemOptions.
             tabsLeftPos[a] = l;
             l += tabsWidth[a];
         }
-        setMeasuredDimension(l + getPaddingLeft() + getPaddingRight(), height);
+        setMeasuredDimension(l + spacing * Math.max(0, count - 1) + getPaddingLeft() + getPaddingRight(), height);
         for (int a = 0, N = getChildCount(); a < N; a++) {
             final View child = getChildAt(a);
             child.measure(
@@ -309,7 +325,7 @@ public class MainTabsLayout extends AnimatedLinearLayout implements ItemOptions.
     }
 
     private void applyPassTextSize(int pass) {
-        final float textSizeDp = PASS_TEXT_SIZES_DP[pass];
+        final float textSizeDp = textSize(pass);
         for (int a = 0, N = getChildCount(); a < N; a++) {
             final View child = getChildAt(a);
             if (child instanceof MainTabsLayout.Tab) {
@@ -341,6 +357,10 @@ public class MainTabsLayout extends AnimatedLinearLayout implements ItemOptions.
     private void checkVisualWidth() {
         for (int a = 0, N = getEntriesCount(); a < N; a++) {
             final ListAnimator.Entry<Holder> entry = getEntry(a);
+            if (spacing != 0) {
+                entry.item.view.setTranslationX(getPaddingLeft() + entry.getRectF().left
+                        + spacing * a - entry.item.view.getLeft());
+            }
             final float width = entry.getRectF().width();
             ((GlassTabView) entry.item.view).setVisualWidth(width);
         }
@@ -378,7 +398,7 @@ public class MainTabsLayout extends AnimatedLinearLayout implements ItemOptions.
     private void setSkipDrawSelector(boolean skipDrawSelector) {
         drawCustomSelector = skipDrawSelector;
         if (drawCustomSelector) {
-            selectorPaint.setColor(Theme.multAlpha(Theme.getColor(Theme.key_glass_tabSelected, resourcesProvider), 0.09f));
+            selectorPaint.setColor(Theme.multAlpha(Option.ACTIVE.get(Theme.getColor(Theme.key_glass_tabSelected, resourcesProvider)), 0.09f));
         }
         for (int a = 0, N = getChildCount(); a < N; a++) {
             final View child = getChildAt(a);
@@ -411,6 +431,7 @@ public class MainTabsLayout extends AnimatedLinearLayout implements ItemOptions.
                         x + width / 2f, (getHeight() + height) / 2f);
             }
 
+            final float corner = TabStyle.shape(selectorRect);
             final float lift = Math.max(0f, Math.min(1f, capsuleLift));
             final boolean lifted = canLift && lift > 0.01f && !selectorRect.isEmpty() && capsuleLens.draw(
                     canvas, (BlurredBackgroundDrawable) getBackground(), selectorRect,
@@ -422,7 +443,7 @@ public class MainTabsLayout extends AnimatedLinearLayout implements ItemOptions.
                 if (lifted) {
                     selectorPaint.setAlpha(Math.round(alpha * (1f - lift * 4f)));
                 }
-                final float radius = Math.min(selectorRect.width(), selectorRect.height()) / 2f;
+                final float radius = corner;
                 canvas.drawRoundRect(selectorRect, radius, radius, selectorPaint);
                 selectorPaint.setAlpha(alpha);
             }

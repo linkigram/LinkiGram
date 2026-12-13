@@ -1,5 +1,7 @@
 package org.telegram.ui;
 
+import app.exteraless.appearance.TabStyle;
+import app.exteraless.appearance.TabStyle.Option;
 import static org.telegram.messenger.AndroidUtilities.dp;
 import static org.telegram.messenger.AndroidUtilities.lerp;
 import static org.telegram.messenger.LocaleController.getString;
@@ -146,7 +148,7 @@ public class MainTabsActivity extends ViewPagerActivity implements NotificationC
     }
 
     private boolean isFeedTabEnabled() {
-        return AppearanceConfig.showFeedTab() || isNewsTabEnabled();
+        return Option.HIDE_FEED.get(0) == 0 && (AppearanceConfig.showFeedTab() || isNewsTabEnabled());
     }
 
     private boolean isNewsTabEnabled() {
@@ -435,6 +437,20 @@ public class MainTabsActivity extends ViewPagerActivity implements NotificationC
         }
     }
 
+    public static GlassTabView[] createNavigationTabs(Context context, Theme.ResourcesProvider resourceProvider,
+                                                       int currentAccount, boolean newsTabIcon) {
+        GlassTabView[] tabs = new GlassTabView[6];
+        tabs[INDEX_CHATS] = GlassTabView.createMainTab(context, resourceProvider, GlassTabView.TabAnimation.CHATS, R.string.MainTabsChats);
+        tabs[INDEX_CONTACTS] = GlassTabView.createMainTab(context, resourceProvider, GlassTabView.TabAnimation.CONTACTS, R.string.MainTabsContacts);
+        tabs[INDEX_SETTINGS] = GlassTabView.createMainTab(context, resourceProvider, GlassTabView.TabAnimation.SETTINGS, R.string.Settings);
+        tabs[INDEX_CALLS] = GlassTabView.createMainTab(context, resourceProvider, GlassTabView.TabAnimation.CALLS, R.string.MainTabsCalls);
+        tabs[INDEX_PROFILE] = GlassTabView.createAvatar(context, resourceProvider, currentAccount, R.string.MainTabsProfile);
+        tabs[INDEX_FEED] = GlassTabView.createMainTab(context, resourceProvider,
+                newsTabIcon ? GlassTabView.TabAnimation.NEWS : GlassTabView.TabAnimation.FEED,
+                newsTabIcon ? R.string.NewsTitle : R.string.Feed);
+        return tabs;
+    }
+
     @Override
     public View createView(Context context) {
         super.createView(context);
@@ -449,22 +465,10 @@ public class MainTabsActivity extends ViewPagerActivity implements NotificationC
         // отступов и без ограничения ширины
         MainTabsUiHelper.applyTabsLayoutStyle(tabsView, dp(328 + DialogsActivity.MAIN_TABS_MARGIN * 2));
 
-        tabs = new GlassTabView[6];
-        tabs[INDEX_CHATS] = GlassTabView.createMainTab(context, resourceProvider, GlassTabView.TabAnimation.CHATS, R.string.MainTabsChats);
-        tabs[INDEX_CONTACTS] = GlassTabView.createMainTab(context, resourceProvider, GlassTabView.TabAnimation.CONTACTS, R.string.MainTabsContacts);
-        tabs[INDEX_SETTINGS] = GlassTabView.createMainTab(context, resourceProvider, GlassTabView.TabAnimation.SETTINGS, R.string.Settings);
-        tabs[INDEX_CALLS] = GlassTabView.createMainTab(context, resourceProvider, GlassTabView.TabAnimation.CALLS, R.string.MainTabsCalls);
-        tabs[INDEX_PROFILE] = GlassTabView.createAvatar(context, resourceProvider, currentAccount, R.string.MainTabsProfile);
         newsTabIcon = isNewsTabEnabled();
-        tabs[INDEX_FEED] = GlassTabView.createMainTab(context, resourceProvider,
-                newsTabIcon ? GlassTabView.TabAnimation.NEWS : GlassTabView.TabAnimation.FEED,
-                newsTabIcon ? R.string.NewsTitle : R.string.Feed);
-        for (GlassTabView tab : tabs) {
-            tab.setMainTabsCompact(compact);
-        }
-
-
-        final int[] displayOrder = {INDEX_CHATS, INDEX_FEED, INDEX_CONTACTS, INDEX_SETTINGS, INDEX_CALLS, INDEX_PROFILE};
+        tabs = createNavigationTabs(context, resourceProvider, currentAccount, newsTabIcon);
+        for (GlassTabView tab : tabs) tab.applyNavigationStyle(compact);
+        final int[] displayOrder = TabStyle.indices();
         for (int index : displayOrder) {
             final GlassTabView view = tabs[index];
             final int tabIndex = index;
@@ -491,8 +495,9 @@ public class MainTabsActivity extends ViewPagerActivity implements NotificationC
                 }
 
                 selectTab(position, true);
-                viewPager.scrollToPosition(position);
-                if (!NekoConfig.disableVibration.Bool()) {
+                if (Option.MOTION.get(1) == 0) viewPager.setPosition(position);
+                else viewPager.scrollToPosition(position);
+                if (Option.HAPTICS.get(1) != 0 && !NekoConfig.disableVibration.Bool()) {
                     v.performHapticFeedback(android.view.HapticFeedbackConstants.CLOCK_TICK);
                 }
             });
@@ -522,6 +527,7 @@ public class MainTabsActivity extends ViewPagerActivity implements NotificationC
         tabsViewBackground.setLiquidGlassMaterial(LiquidGlassEffect.Material.CLEAR);
         tabsViewBackground.setRadius(MainTabsUiHelper.getBackgroundRadius());
         tabsViewBackground.setPadding(MainTabsUiHelper.getBackgroundInset());
+        tabsViewBackground.setAlpha(TabStyle.alpha());
         tabsView.setBackground(tabsViewBackground);
 
         BlurredBackgroundDrawableViewFactory iBlur3FactoryFade = new BlurredBackgroundDrawableViewFactory(iBlur3SourceColor);

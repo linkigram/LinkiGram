@@ -1,5 +1,7 @@
 package org.telegram.ui.Components.glass;
 
+import app.exteraless.appearance.TabStyle;
+import app.exteraless.appearance.TabStyle.Option;
 import static org.telegram.messenger.AndroidUtilities.dp;
 import static org.telegram.messenger.AndroidUtilities.dpf2;
 import static org.telegram.messenger.AndroidUtilities.lerp;
@@ -139,6 +141,30 @@ public class GlassTabView extends FrameLayout implements MainTabsLayout.Tab, Fac
     private float gestureSelectedOverride;
     private boolean skipDrawSelector;
     private boolean mainTabMaterial3;
+    private boolean navigation;
+
+    public void applyNavigationStyle(boolean compact) {
+        navigation = true;
+        setMainTabsCompact(compact);
+        int height = MainTabsUiHelper.getTabsViewHeight(0) - 2 * MainTabsUiHelper.getTabsInnerPaddingVertical();
+        int label = compact ? 0 : Math.min(dp(Option.LABEL.get(12) * 1.3f), height / 2);
+        int icon = Math.min(dp(Option.ICON.get(24)), Math.max(dp(12), height - label));
+        int gap = Math.min(dp(Option.OFFSET.get(0)), Math.max(0, height - label - icon));
+        int top = Math.max(0, (height - label - icon - gap) / 2);
+        View glyph = backupImageView == null ? imageView : backupImageView;
+        LayoutParams lp = (LayoutParams) glyph.getLayoutParams();
+        lp.width = lp.height = backupImageView == null ? icon : icon - dp(2);
+        lp.gravity = Gravity.TOP | Gravity.CENTER_HORIZONTAL;
+        lp.topMargin = top + (icon - lp.height) / 2;
+        glyph.setLayoutParams(lp);
+        if (backupImageView != null) backupImageView.setRoundRadius(lp.width / 2);
+        lp = (LayoutParams) textView.getLayoutParams();
+        lp.topMargin = top + icon + gap;
+        textView.setLayoutParams(lp);
+        applyColors();
+        requestLayout();
+        invalidate();
+    }
 
     private void applyMainTabsMaterial3() {
         mainTabMaterial3 = true;
@@ -170,6 +196,7 @@ public class GlassTabView extends FrameLayout implements MainTabsLayout.Tab, Fac
         final float viewWidth = hasVisualWidth ? visualWidth : getWidth();
         final float selectedFactor = hasGestureSelectedOverride ? gestureSelectedOverride : isSelectedAnimator.getFloatValue();
         if (selectedFactor > 0 && !skipDrawSelector) {
+            int colorSelected = navigation ? Option.ACTIVE.get(this.colorSelected) : this.colorSelected;
             final float alpha = mainTabMaterial3
                     ? selectedIndicatorAlphaAnimator.getFloatValue()
                     : AnimatorUtils.DECELERATE_INTERPOLATOR.getInterpolation(selectedFactor);
@@ -190,7 +217,8 @@ public class GlassTabView extends FrameLayout implements MainTabsLayout.Tab, Fac
                     MainTabsUiHelper.getSelectedBackgroundScaleX(mainTabMaterial3, selectedFactor) * scale,
                     MainTabsUiHelper.getSelectedBackgroundScaleY(mainTabMaterial3, selectedFactor) * scale,
                     tmpRectF.centerX(), tmpRectF.centerY());
-            canvas.drawRoundRect(tmpRectF, r, r, paintCounterBackground);
+            float corner = navigation ? TabStyle.shape(tmpRectF) : r;
+            canvas.drawRoundRect(tmpRectF, corner, corner, paintCounterBackground);
             canvas.restore();
         }
 
@@ -261,6 +289,7 @@ public class GlassTabView extends FrameLayout implements MainTabsLayout.Tab, Fac
     }
 
     public void setSelected(boolean selected, boolean animated) {
+        if (navigation && Option.MOTION.get(1) == 0) animated = false;
         if (mainTabMaterial3) {
             MainTabsUiHelper.setMaterial3MainTabSelected(isSelectedAnimator, selectedIndicatorAlphaAnimator, selected, animated);
         } else {
@@ -288,8 +317,11 @@ public class GlassTabView extends FrameLayout implements MainTabsLayout.Tab, Fac
     private boolean needUpdateBackupViewColor;
 
     private void applyColors() {
-        final int color = ColorUtils.blendARGB(colorDefault, colorSelected, isSelectedAnimator.getFloatValue());
-        final int colorText = ColorUtils.blendARGB(colorDefault, colorSelectedText, isSelectedAnimator.getFloatValue());
+        int idle = navigation ? Option.INACTIVE.get(colorDefault) : colorDefault;
+        int active = navigation ? Option.ACTIVE.get(colorSelected) : colorSelected;
+        int activeText = navigation ? Option.ACTIVE.get(colorSelectedText) : colorSelectedText;
+        final int color = ColorUtils.blendARGB(idle, active, isSelectedAnimator.getFloatValue());
+        final int colorText = ColorUtils.blendARGB(idle, activeText, isSelectedAnimator.getFloatValue());
 
         final PorterDuffColorFilter filter = new PorterDuffColorFilter(color, PorterDuff.Mode.SRC_IN);
         if (backupImageView != null && needUpdateBackupViewColor) {
@@ -595,6 +627,7 @@ public class GlassTabView extends FrameLayout implements MainTabsLayout.Tab, Fac
 
     @Override
     public float measureTextWidth(float textSizeDp) {
+        if (navigation && textView.getVisibility() != VISIBLE) return 0;
         if (scaledTextPaint == null) {
             scaledTextPaint = new TextPaint(defaultTextPaint);
         }

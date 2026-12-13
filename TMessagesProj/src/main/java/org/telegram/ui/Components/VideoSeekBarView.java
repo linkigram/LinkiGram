@@ -97,11 +97,18 @@ public class VideoSeekBarView extends View {
         return progress;
     }
 
+    private final org.telegram.ui.Components.LiquidGlassSeekBar liquidThumb = new org.telegram.ui.Components.LiquidGlassSeekBar();
+
     @Override
     protected void onDraw(Canvas canvas) {
         int y = (getMeasuredHeight() - thumbHeight) / 2;
+        Canvas targetCanvas = canvas;
+        canvas = liquidThumb.begin(canvas, getWidth(), getHeight());
         int thumbX = (int)((getMeasuredWidth() - thumbWidth) * progress);
         canvas.drawRect(thumbWidth / 2, getMeasuredHeight() / 2 - AndroidUtilities.dp(1), getMeasuredWidth() - thumbWidth / 2, getMeasuredHeight() / 2 + AndroidUtilities.dp(1), paint);
-        canvas.drawCircle(thumbX + thumbWidth / 2, y + thumbHeight / 2, thumbWidth / 2, paint2);
+        if (targetCanvas != canvas) {
+            liquidThumb.finish(targetCanvas, this, thumbX + thumbWidth / 2f, getHeight() / 2f, pressed);
+            canvas = targetCanvas;
+        } else canvas.drawCircle(thumbX + thumbWidth / 2, y + thumbHeight / 2, thumbWidth / 2, paint2);
     }
 }

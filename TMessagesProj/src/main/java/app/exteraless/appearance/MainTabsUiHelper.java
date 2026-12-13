@@ -1,6 +1,7 @@
 package app.exteraless.appearance;
 
 import android.graphics.RectF;
+import app.exteraless.appearance.TabStyle.Option;
 import android.graphics.drawable.Drawable;
 import android.graphics.drawable.InsetDrawable;
 import android.graphics.drawable.ShapeDrawable;
@@ -51,36 +52,37 @@ public final class MainTabsUiHelper {
 
     /** M3 — 64dp, иначе высота из MainTabsHelper. */
     public static int getTabsViewHeightDp() {
-        return isMaterial3NavigationBar() ? 64 : MainTabsHelper.getMainTabsHeightWithMargins();
+        return isMaterial3NavigationBar() ? Option.HEIGHT.get(64) + 2 * Option.OUTER.get(0) : MainTabsHelper.getMainTabsHeightWithMargins();
     }
 
     /** M3 — dp(64) плюс системный отступ снизу, иначе высота из MainTabsHelper. */
     public static int getTabsViewHeight(int bottomInset) {
         return isMaterial3NavigationBar()
-                ? AndroidUtilities.dp(64) + bottomInset
+                ? AndroidUtilities.dp(getTabsViewHeightDp()) + bottomInset
                 : AndroidUtilities.dp(MainTabsHelper.getMainTabsHeightWithMargins());
     }
 
     /** В iOS-стиле капсула на 4dp выше, но таб внутри остаётся 48dp — лишнее уходит в паддинг. */
     public static int getTabsInnerPaddingVertical() {
-        if (isMaterial3NavigationBar()) {
-            return 0;
-        }
-        return AndroidUtilities.dp(MainTabsHelper.getMainTabsMargin() + (isIosNavigationBar() ? 6 : 4));
+        boolean m3 = isMaterial3NavigationBar();
+        int outer = m3 ? Option.OUTER.get(0) : MainTabsHelper.getMainTabsMargin();
+        int inner = Option.INNER.get(m3 ? 0 : isIosNavigationBar() ? 6 : 4);
+        int height = m3 ? Option.HEIGHT.get(64) : MainTabsHelper.getMainTabsHeight();
+        return AndroidUtilities.dp(outer + Math.min(inner, Math.max(0, (height - 28) / 2)));
     }
 
     public static int getTabsInnerPaddingHorizontal() {
-        return isMaterial3NavigationBar() ? 0 : AndroidUtilities.dp(MainTabsHelper.getMainTabsMargin() + 4);
+        return AndroidUtilities.dp(isMaterial3NavigationBar() ? Option.OUTER.get(0) + Option.INNER.get(0) : MainTabsHelper.getMainTabsMargin() + Option.INNER.get(4));
     }
 
     /** В M3 подложка без отступа от краёв. */
     public static int getBackgroundInset() {
-        return isMaterial3NavigationBar() ? 0 : AndroidUtilities.dp(MainTabsHelper.getMainTabsMargin() - 0.334f);
+        return AndroidUtilities.dp(isMaterial3NavigationBar() ? Option.OUTER.get(0) : Math.max(0f, MainTabsHelper.getMainTabsMargin() - 0.334f));
     }
 
     /** В M3 подложка прямоугольная, иначе скругление в половину высоты. */
     public static float getBackgroundRadius() {
-        return isMaterial3NavigationBar() ? 0 : AndroidUtilities.dp(MainTabsHelper.getMainTabsHeight() / 2f);
+        return AndroidUtilities.dp(Option.RADIUS.get(isMaterial3NavigationBar() ? 0 : MainTabsHelper.getMainTabsHeight() / 2));
     }
 
     /** В M3 и iOS-стиле панель растянута на всю ширину. */
@@ -90,7 +92,7 @@ public final class MainTabsUiHelper {
 
     /** Сдвиг кнопки «написать» над панелью: в M3 всегда 64. */
     public static int getTabsFabOffsetDp() {
-        return isMaterial3NavigationBar() ? 64 : MainTabsHelper.getMainTabsHeight() + MainTabsHelper.getMainTabsMargin();
+        return isMaterial3NavigationBar() ? Option.HEIGHT.get(64) + 2 * Option.OUTER.get(0) : MainTabsHelper.getMainTabsHeight() + MainTabsHelper.getMainTabsMargin();
     }
 
     /** В M3 и iOS-стиле панель во всю ширину (в M3 ещё и без внутренних отступов). */
@@ -143,7 +145,7 @@ public final class MainTabsUiHelper {
         final int top;
         if (isMaterial3NavigationBar()) {
             bottom = view.getMeasuredHeight();
-            top = bottom - AndroidUtilities.dp(64) - bottomInset;
+            top = bottom - AndroidUtilities.dp(getTabsViewHeightDp()) - bottomInset;
         } else {
             bottom = view.getMeasuredHeight() - bottomInset - AndroidUtilities.dp(MainTabsHelper.getMainTabsMargin());
             top = bottom - AndroidUtilities.dp(MainTabsHelper.getMainTabsHeight());

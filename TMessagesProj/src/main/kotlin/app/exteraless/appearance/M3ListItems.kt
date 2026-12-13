@@ -8,7 +8,7 @@ object M3ListItems {
     fun enabled(): Boolean = AppearanceConfig.m3ListItems()
 
     @JvmStatic
-    fun rowHeight(stockDp: Int): Int = if (stockDp == 50 && enabled()) 56 else stockDp
+    fun rowHeight(stockDp: Int): Int = if (stockDp == 50 && (enabled() || app.nimarkogram.messenger.appearance.ClientTheme.mode() == app.nimarkogram.messenger.appearance.ClientTheme.Mode.YOU)) 56 else stockDp
 
     @JvmStatic
     fun detailRowHeight(stockDp: Int): Int = if (stockDp == 64 && enabled()) 72 else stockDp

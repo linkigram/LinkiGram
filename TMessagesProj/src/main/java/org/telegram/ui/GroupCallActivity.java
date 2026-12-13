@@ -791,6 +791,8 @@ public class GroupCallActivity extends BottomSheet implements NotificationCenter
         private TLRPC.GroupCallParticipant currentParticipant;
         private RLottieDrawable speakerDrawable;
 
+        private final org.telegram.ui.Components.LiquidGlassSeekBar liquidThumb = new org.telegram.ui.Components.LiquidGlassSeekBar();
+
         private boolean captured;
         private float sx, sy;
         private int thumbX;
@@ -1027,8 +1029,14 @@ public class GroupCallActivity extends BottomSheet implements NotificationCenter
             rect.set(0, 0, thumbX, getMeasuredHeight());
             path.addRoundRect(rect, radii, Path.Direction.CW);
             path.close();
+            Canvas targetCanvas = canvas;
+            canvas = liquidThumb.begin(canvas, getWidth(), getHeight());
             canvas.drawPath(path, paint);
 
+            if (targetCanvas != canvas) {
+                liquidThumb.finish(targetCanvas, this, thumbX, getHeight() / 2f, dragging || captured);
+                canvas = targetCanvas;
+            }
             int percent = (int) (ChatObject.getParticipantVolume(currentParticipant) / 100.0);
             int cx = imageView.getLeft() + imageView.getMeasuredWidth() / 2 + dp(5);
             int cy = imageView.getTop() + imageView.getMeasuredHeight() / 2;

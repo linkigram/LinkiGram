@@ -174,6 +174,8 @@ public class WavySeekBar extends View {
         return super.onTouchEvent(event);
     }
 
+    private final org.telegram.ui.Components.LiquidGlassSeekBar liquidThumb = new org.telegram.ui.Components.LiquidGlassSeekBar();
+
     @Override
     protected void onDraw(@NonNull Canvas canvas) {
         long now = SystemClock.elapsedRealtime();
@@ -194,7 +196,9 @@ public class WavySeekBar extends View {
         float p = dragging ? dragProgress : progress;
         float thumbW = dragging ? dp(3) : dp(5);
         float x = left + p * (right - left);
-        float gap = dp(6);
+        Canvas targetCanvas = canvas;
+        canvas = liquidThumb.begin(canvas, getWidth(), getHeight());
+        float gap = canvas == targetCanvas ? dp(6) : -thumbW / 2f;
         float waveEnd = x - gap - thumbW / 2f;
         float lambda = dp(34);
         float step = dp(2);
@@ -223,8 +227,12 @@ public class WavySeekBar extends View {
             canvas.drawLine(restX, cy, stopX, cy, trackPaint);
         }
         canvas.drawCircle(stopX, cy, dp(2), fillPaint);
+        if (targetCanvas != canvas) {
+            liquidThumb.finish(targetCanvas, this, x, cy, dragging);
+            canvas = targetCanvas;
+        }
         rect.set(x - thumbW / 2f, cy - dp(14), x + thumbW / 2f, cy + dp(14));
-        canvas.drawRoundRect(rect, dpf2(1.5f), dpf2(1.5f), fillPaint);
+        if (targetCanvas == canvas && gap > 0) canvas.drawRoundRect(rect, dpf2(1.5f), dpf2(1.5f), fillPaint);
 
         if (!frozen && (amplitude > 0f || targetAmp != amplitude)) {
             postInvalidateOnAnimation();

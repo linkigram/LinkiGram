@@ -347,6 +347,8 @@ public class VideoPlayerSeekBar {
         });
     }
 
+    private final org.telegram.ui.Components.LiquidGlassSeekBar liquidThumb = new org.telegram.ui.Components.LiquidGlassSeekBar();
+
     public void draw(Canvas canvas, View view) {
         rect.left = horizontalPadding + AndroidUtilities.lerp(thumbWidth / 2f, 0, transitionProgress);
         rect.top = AndroidUtilities.lerp((height - lineHeight) / 2f, height - AndroidUtilities.dp(3) - smallLineHeight, transitionProgress);
@@ -377,6 +379,8 @@ public class VideoPlayerSeekBar {
             loopBack = 0;
         }
 
+        Canvas targetCanvas = canvas;
+        canvas = transitionProgress > 0 || loopBack > 0 ? canvas : liquidThumb.begin(canvas, width + 2 * horizontalPadding, height);
         // background
         if (md3Track != null && transitionProgress < 0.01f) {
             final float left = rect.left;
@@ -399,7 +403,8 @@ public class VideoPlayerSeekBar {
                     }
                 }
             }
-            drawTimestampLabel(canvas);
+            if (canvas != targetCanvas) liquidThumb.finish(targetCanvas, view, handle, center, pressed);
+            drawTimestampLabel(targetCanvas);
             return;
         }
 
@@ -493,7 +498,10 @@ public class VideoPlayerSeekBar {
 
         // circle
         setPaintColor(ColorUtils.blendARGB(circleColor, getProgress() == 0 ? Color.TRANSPARENT : smallLineColor, transitionProgress), 1f - transitionProgress);
-        canvas.drawCircle(rect.right, rect.centerY(), circleRadius * (1f - loopBack), paint);
+        if (targetCanvas != canvas) {
+            liquidThumb.finish(targetCanvas, view, rect.right, rect.centerY(), pressed);
+            canvas = targetCanvas;
+        } else canvas.drawCircle(rect.right, rect.centerY(), circleRadius * (1f - loopBack), paint);
 
         drawTimestampLabel(canvas);
     }

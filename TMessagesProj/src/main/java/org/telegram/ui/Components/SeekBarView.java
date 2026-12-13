@@ -564,6 +564,8 @@ public class SeekBarView extends FrameLayout implements Theme.Colorable {
         return -1;
     }
 
+    private final org.telegram.ui.Components.LiquidGlassSeekBar liquidThumb = new org.telegram.ui.Components.LiquidGlassSeekBar();
+
     @Override
     protected void onDraw(Canvas canvas) {
         int thumbX = this.thumbX;
@@ -584,6 +586,8 @@ public class SeekBarView extends FrameLayout implements Theme.Colorable {
         float left = selectorWidth / 2f, right = getMeasuredWidth() - selectorWidth / 2;
         float top = centerY - AndroidUtilities.dp(lineWidthDp) / 2f, bottom = centerY + AndroidUtilities.dp(lineWidthDp) / 2f;
 
+        Canvas targetCanvas = canvas;
+        canvas = liquidThumb.begin(canvas, getWidth(), getHeight());
         rect.set(left, top, right, bottom);
         drawProgressBar(canvas, rect, innerPaint1);
         if (bufferedProgress > 0) {
@@ -613,7 +617,7 @@ public class SeekBarView extends FrameLayout implements Theme.Colorable {
             }
         }
 
-        if (hoverDrawable != null && !isModern) {
+        if (targetCanvas == canvas && hoverDrawable != null && !isModern) {
             int dx = thumbX + selectorWidth / 2 - AndroidUtilities.dp(16);
             int dy = y + thumbSize / 2 - AndroidUtilities.dp(16);
             hoverDrawable.setBounds(dx, dy, dx + AndroidUtilities.dp(32), dy + AndroidUtilities.dp(32));
@@ -649,7 +653,10 @@ public class SeekBarView extends FrameLayout implements Theme.Colorable {
             }
         }
 
-        if (!isModern) {
+        if (targetCanvas != canvas) {
+            liquidThumb.finish(targetCanvas, this, thumbX + selectorWidth / 2f, centerY, pressed);
+            canvas = targetCanvas;
+        } else if (!isModern) {
             if (transitionProgress < 1f) {
                 final float oldCircleProgress = 1f - Easings.easeInQuad.getInterpolation(Math.min(1f, transitionProgress * 3f));
                 final float newCircleProgress = Easings.easeOutQuad.getInterpolation(transitionProgress);

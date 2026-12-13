@@ -72,6 +72,7 @@ import androidx.recyclerview.widget.RecyclerView;
 import com.google.common.collect.Lists;
 
 import app.nimarkogram.messenger.appearance.SettingsIconColors;
+import app.nimarkogram.messenger.appearance.ClientTheme;
 
 import org.telegram.PhoneFormat.PhoneFormat;
 import org.telegram.messenger.AndroidUtilities;
@@ -400,6 +401,7 @@ public class SettingsActivity extends BaseFragment implements NotificationCenter
         listView.setCaptureSectionsDecoratorAllowed(true);
         listView.adapter.setApplyBackground(false);
         listView.setSections();
+        if (ClientTheme.mode() == ClientTheme.Mode.YOU) listView.setSegmentedSectionsEnabled(false);
         listView.setSectionsDrawBackground(true);
         BaseFragmentSimpleGlass.setListViewParams(listView, 0, 0, dp(12), additionNavigationBarHeight + miniPlayerPadding);
         listView.setClipToPadding(false);
@@ -1493,10 +1495,11 @@ public class SettingsActivity extends BaseFragment implements NotificationCenter
 
             final SettingsIconColors.Palette palette = SettingsIconColors.resolve(originalIconTop, originalIconBottom, resourcesProvider);
             final boolean dark = resourcesProvider != null ? resourcesProvider.isDark() : Theme.isCurrentThemeDark();
-            iconBackground.setCircle(app.exteraless.appearance.M3ListItems.enabled());
+            boolean you = ClientTheme.mode() == ClientTheme.Mode.YOU;
+            iconBackground.setCircle(you || app.exteraless.appearance.M3ListItems.enabled());
             if (palette.top == palette.bottom) iconBackground.setMonetColor(palette.top);
             else iconBackground.setColor(palette.top, palette.bottom);
-            iconBackground.setDrawBorder(dark);
+            iconBackground.setDrawBorder(dark && !you);
             iconBackground.invalidateSelf();
             iconView.setColorFilter(palette.glyph, PorterDuff.Mode.SRC_IN);
         }
@@ -1571,7 +1574,7 @@ public class SettingsActivity extends BaseFragment implements NotificationCenter
         protected void onMeasure(int widthMeasureSpec, int heightMeasureSpec) {
             super.onMeasure(
                 MeasureSpec.makeMeasureSpec(MeasureSpec.getSize(widthMeasureSpec), MeasureSpec.EXACTLY),
-                MeasureSpec.makeMeasureSpec(dp(mini ? 44 : twoLines ? (iconBackground.isCircle() ? 64 : 60) : (iconBackground.isCircle() ? 52 : 50)), MeasureSpec.EXACTLY)
+                MeasureSpec.makeMeasureSpec(dp(mini ? 44 : ClientTheme.mode() == ClientTheme.Mode.YOU ? 64 : twoLines ? (iconBackground.isCircle() ? 64 : 60) : (iconBackground.isCircle() ? 52 : 50)), MeasureSpec.EXACTLY)
             );
         }
 

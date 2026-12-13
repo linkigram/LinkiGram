@@ -58,6 +58,7 @@ public class OpenExteraAppNavigationActivity extends BaseFragment {
 
     // id строк-настроек. Отрицательные, чтобы не пересечься с id пунктов меню,
     // которые совпадают с id самих MainMenuItem.
+    private static final int ID_TAB_STYLE = -501;
     private static final int ID_TABLET_MODE = -101;
     private static final int ID_BACK_ANIMATION = -102;
     private static final int ID_BOTTOM_NAVIGATION_BAR = -106;
@@ -166,6 +167,7 @@ public class OpenExteraAppNavigationActivity extends BaseFragment {
         items.add(UItem.asButton(ID_BOTTOM_NAVIGATION_BAR, getString(R.string.OEBottomNavigationBarMode),
                 bottomNavigationModes()[MainTabsLayout.getBottomNavigationMode()]));
         if (hasBottomTabs()) {
+            items.add(UItem.asButton(ID_TAB_STYLE, getString(R.string.LinkiTabEditor)));
             items.add(UItem.asCheck(ID_HIDE_TAB_TITLES, getString(R.string.MainTabsHideTitles))
                     .setChecked(NaConfig.INSTANCE.getMainTabsHideTitles().Bool()));
             items.add(UItem.asCheck(ID_HIDE_CONTACTS_TAB, getString(R.string.MainTabsHideContacts))
@@ -319,6 +321,10 @@ public class OpenExteraAppNavigationActivity extends BaseFragment {
     private void onItemClick(UItem item, View view, int position, float x, float y) {
         final int id = item.id;
 
+        if (id == ID_TAB_STYLE) {
+            presentFragment(new TabStyleActivity());
+            return;
+        }
         if (id == ID_TABLET_MODE) {
             showChoice(getString(R.string.OETabletMode), tabletModes(),
                     NekoConfig.tabletMode.Int(), which -> {

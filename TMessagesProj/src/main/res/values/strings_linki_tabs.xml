@@ -1,0 +1,24 @@
+<resources>
+    <string name="LinkiLiquidSliders">Liquid Glass sliders</string>
+    <string name="LinkiTabEditor">Customize bottom bar</string>
+    <string name="LinkiTabOrder">Hold and drag to reorder</string>
+    <string name="LinkiTabButtons">Buttons</string>
+    <string name="LinkiTabLabels">Show labels</string>
+    <string name="LinkiTabIcon">Icon size</string>
+    <string name="LinkiTabLabelSize">Label size</string>
+    <string name="LinkiTabOffset">Label offset</string>
+    <string name="LinkiTabSpace">Button spacing</string>
+    <string name="LinkiTabActive">Selected color</string>
+    <string name="LinkiTabInactive">Inactive color</string>
+    <string name="LinkiTabPanel">Bottom bar</string>
+    <string name="LinkiTabHeight">Height</string>
+    <string name="LinkiTabInner">Inner padding</string>
+    <string name="LinkiTabOuter">Outer margin</string>
+    <string name="LinkiTabRadius">Corner radius</string>
+    <string name="LinkiTabTransparency">Transparency</string>
+    <string name="LinkiTabCapsule">Selection capsule</string>
+    <string name="LinkiTabWidth">Width</string>
+    <string name="LinkiTabMotion">Animate tab changes</string>
+    <string name="LinkiTabHaptics">Haptic feedback</string>
+    <string name="LinkiTabReset">Reset bottom bar</string>
+</resources>

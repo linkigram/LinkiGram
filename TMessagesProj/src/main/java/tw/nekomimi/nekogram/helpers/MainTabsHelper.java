@@ -1,6 +1,7 @@
 package tw.nekomimi.nekogram.helpers;
 
 import app.exteraless.appearance.AppearanceConfig;
+import app.exteraless.appearance.TabStyle.Option;
 import app.exteraless.appearance.MainTabsUiHelper;
 
 import org.telegram.messenger.MessagesController;
@@ -26,14 +27,12 @@ public final class MainTabsHelper {
     }
 
     public static int getMainTabsHeight() {
-        if (isMainTabsHideTitleStyle()) {
-            return FILTER_TABS_HEIGHT;
-        }
-        return MainTabsUiHelper.isIosNavigationBar() ? MAIN_TABS_HEIGHT_IOS : MAIN_TABS_HEIGHT;
+        return Option.HEIGHT.get(isMainTabsHideTitleStyle() ? FILTER_TABS_HEIGHT :
+                MainTabsUiHelper.isIosNavigationBar() ? MAIN_TABS_HEIGHT_IOS : MAIN_TABS_HEIGHT);
     }
 
     public static int getMainTabsMargin() {
-        return isMainTabsHideTitleStyle() ? MAIN_TABS_MARGIN_COMPACT : MAIN_TABS_MARGIN;
+        return Option.OUTER.get(isMainTabsHideTitleStyle() ? MAIN_TABS_MARGIN_COMPACT : MAIN_TABS_MARGIN);
     }
 
     public static int getMainTabsHeightWithMargins() {
@@ -61,7 +60,7 @@ public final class MainTabsHelper {
     }
 
     public static boolean isFeedTabShown() {
-        return AppearanceConfig.showFeedTab() || isNewsTabShown(UserConfig.selectedAccount);
+        return Option.HIDE_FEED.get(0) == 0 && (AppearanceConfig.showFeedTab() || isNewsTabShown(UserConfig.selectedAccount));
     }
 
     public static boolean hasContactsOrFeedTab() {
@@ -99,6 +98,6 @@ public final class MainTabsHelper {
     }
 
     public static int getTabsViewWidth() {
-        return TAB_WIDTH * getFragmentsCount() + (getMainTabsMargin() + TAB_PADDING) * 2;
+        return (TAB_WIDTH + Option.SPACE.get(0)) * getFragmentsCount() + (getMainTabsMargin() + Option.INNER.get(TAB_PADDING)) * 2;
     }
 }

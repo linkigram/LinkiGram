@@ -111,9 +111,13 @@ public class PhotoEditorSeekBar extends View {
         maxValue = max;
     }
 
+    private final org.telegram.ui.Components.LiquidGlassSeekBar liquidThumb = new org.telegram.ui.Components.LiquidGlassSeekBar();
+
     @Override
     protected void onDraw(Canvas canvas) {
         int y = (getMeasuredHeight() - thumbSize) / 2;
+        Canvas targetCanvas = canvas;
+        canvas = liquidThumb.begin(canvas, getWidth(), getHeight());
         int thumbX = (int)((getMeasuredWidth() - thumbSize) * progress);
         canvas.drawRect(thumbSize / 2, getMeasuredHeight() / 2 - AndroidUtilities.dp(1), getMeasuredWidth() - thumbSize / 2, getMeasuredHeight() / 2 + AndroidUtilities.dp(1), innerPaint);
         if (minValue == 0) {
@@ -127,6 +131,9 @@ public class PhotoEditorSeekBar extends View {
                 canvas.drawRect(thumbX, getMeasuredHeight() / 2 - AndroidUtilities.dp(1), getMeasuredWidth() / 2, getMeasuredHeight() / 2 + AndroidUtilities.dp(1), outerPaint);
             }
         }
-        canvas.drawCircle(thumbX + thumbSize / 2, y + thumbSize / 2, thumbSize / 2, outerPaint);
+        if (targetCanvas != canvas) {
+            liquidThumb.finish(targetCanvas, this, thumbX + thumbSize / 2f, getHeight() / 2f, pressed);
+            canvas = targetCanvas;
+        } else canvas.drawCircle(thumbX + thumbSize / 2, y + thumbSize / 2, thumbSize / 2, outerPaint);
     }
 }

@@ -3776,7 +3776,8 @@ public class RecyclerListView extends RecyclerView implements IBlur3Capture {
 
     /** Внутренний угол сегмента: у exteraGram min(радиус секции, 4dp). */
     private float segmentInnerRadius() {
-        return Math.min(sectionRadius, dp(4));
+        return Math.min(sectionRadius, dp(app.nimarkogram.messenger.appearance.ClientTheme.mode()
+                == app.nimarkogram.messenger.appearance.ClientTheme.Mode.YOU ? 8 : 4));
     }
 
     private void drawSectionBackground(

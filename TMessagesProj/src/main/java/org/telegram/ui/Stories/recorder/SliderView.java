@@ -133,10 +133,14 @@ public class SliderView extends View {
     private final AnimatedFloat wave1Alpha = new AnimatedFloat(this, 0, 350, CubicBezierInterpolator.EASE_OUT_QUINT);
     private final AnimatedFloat wave2Alpha = new AnimatedFloat(this, 0, 350, CubicBezierInterpolator.EASE_OUT_QUINT);
 
+    private final org.telegram.ui.Components.LiquidGlassSeekBar liquidThumb = new org.telegram.ui.Components.LiquidGlassSeekBar();
+
     @Override
     protected void dispatchDraw(Canvas canvas) {
         super.dispatchDraw(canvas);
 
+        Canvas targetCanvas = canvas;
+        canvas = liquidThumb.begin(canvas, getWidth(), getHeight());
         canvas.save();
         AndroidUtilities.rectTmp.set(0, 0, w, h);
         clipPath.rewind();
@@ -184,11 +188,16 @@ public class SliderView extends View {
         canvas.restore();
 
         canvas.restore();
+        if (targetCanvas != canvas) {
+            liquidThumb.finish(targetCanvas, this, w * value, h / 2f, holding);
+            canvas = targetCanvas;
+        }
     }
 
 
     private float lastTouchX;
     private long pressTime;
+    private boolean holding;
 
     @Override
     public boolean dispatchTouchEvent(MotionEvent event) {
@@ -196,8 +205,14 @@ public class SliderView extends View {
             return false;
         }
 
+        if (event.getActionMasked() == MotionEvent.ACTION_UP || event.getActionMasked() == MotionEvent.ACTION_CANCEL) {
+            holding = false;
+            invalidate();
+        }
         final float x = event.getX();
         if (event.getAction() == MotionEvent.ACTION_DOWN) {
+            holding = true;
+            invalidate();
             pressTime = System.currentTimeMillis();
             valueIsAnimated = false;
         } else if (event.getAction() == MotionEvent.ACTION_MOVE || event.getAction() == MotionEvent.ACTION_UP) {

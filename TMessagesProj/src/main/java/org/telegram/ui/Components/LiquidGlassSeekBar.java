@@ -1,0 +1,92 @@
+package org.telegram.ui.Components;
+
+import android.animation.ValueAnimator;
+import android.graphics.Canvas;
+import android.graphics.RenderEffect;
+import android.graphics.RenderNode;
+import android.graphics.Shader;
+import android.os.Build;
+import android.view.View;
+
+import androidx.annotation.RequiresApi;
+
+import org.telegram.ui.ActionBar.Theme;
+import org.telegram.ui.Components.blur3.LiquidGlassEffect;
+import app.exteraless.appearance.AppearanceConfig;
+
+import static org.telegram.messenger.AndroidUtilities.dpf2;
+
+/** Thumb renderer shared by View and canvas-based sliders. The caller owns input and progress. */
+public final class LiquidGlassSeekBar {
+    private Lens lens;
+
+    public Canvas begin(Canvas target, int width, int height) {
+        if (Build.VERSION.SDK_INT < 33 || !target.isHardwareAccelerated() || width <= 0 ||
+                height <= 0 || !AppearanceConfig.liquidSlidersEnabled()) return target;
+        if (lens == null) lens = new Lens();
+        if (lens.effect == null) return target;
+        lens.track.setPosition(0, 0, width, height);
+        return lens.track.beginRecording();
+    }
+
+    public void finish(Canvas target, View owner, float x, float y, boolean pressed) {
+        if (Build.VERSION.SDK_INT >= 33) lens.draw(target, owner, x, y, pressed);
+    }
+
+    @RequiresApi(33)
+    private static final class Lens {
+        final RenderNode track = new RenderNode("Slider track");
+        final RenderNode crop = new RenderNode("Slider backdrop");
+        final RenderNode glass = new RenderNode("Slider thumb");
+        final LiquidGlassEffect effect = LiquidGlassEffect.create(glass);
+        float lift, velocity;
+        long last;
+
+        Lens() {
+            float blur = Math.max(1f, dpf2(1.2f));
+            crop.setRenderEffect(RenderEffect.createBlurEffect(blur, blur, Shader.TileMode.CLAMP));
+        }
+
+        void draw(Canvas out, View owner, float x, float y, boolean pressed) {
+            track.endRecording();
+            out.drawRenderNode(track);
+            long now = System.nanoTime();
+            float dt = Math.min(0.032f, (now - last) * 1e-9f);
+            last = now;
+            float goal = pressed ? 1f : 0f;
+            // Small substeps keep the same spring stable on slow or skipped frames.
+            while (dt > 0) {
+                float step = Math.min(0.004f, dt);
+                velocity += ((goal - lift) * 560f - velocity * 34f) * step;
+                lift += velocity * step;
+                dt -= step;
+            }
+            if (!ValueAnimator.areAnimatorsEnabled() ||
+                    (Math.abs(goal - lift) < .001f && Math.abs(velocity) < .015f)) {
+                lift = goal;
+                velocity = 0;
+            } else if (owner != null) {
+                owner.postInvalidateOnAnimation();
+            }
+
+            float w = Math.min(track.getWidth(), dpf2(26 + 10 * lift));
+            float h = Math.min(track.getHeight(), dpf2(17 + 7 * lift));
+            float r = Math.min(w, h) / 2f;
+            int dx = (int) Math.ceil(dpf2(26)), dy = (int) Math.ceil(dpf2(20));
+            int left = Math.round(x) - dx, top = Math.round(y) - dy;
+            crop.setPosition(0, 0, dx * 2, dy * 2);
+            Canvas input = crop.beginRecording();
+            int base = Theme.getColor(Theme.key_windowBackgroundWhite);
+            input.drawColor(base);
+            input.translate(-left, -top);
+            input.drawRenderNode(track);
+            crop.endRecording();
+            glass.setPosition(left, top, left + dx * 2, top + dy * 2);
+            glass.beginRecording().drawRenderNode(crop);
+            glass.endRecording();
+            effect.update(x - left, y - top, w, h, r, r, r, r, r * .65f, 1.24f, 1.5f, 1,
+                    base, LiquidGlassEffect.Material.CLEAR, x / track.getWidth(), lift, 1f);
+            out.drawRenderNode(glass);
+        }
+    }
+}

@@ -1,0 +1,24 @@
+<resources>
+    <string name="LinkiLiquidSliders">Ползунки Liquid Glass</string>
+    <string name="LinkiTabEditor">Настроить нижнюю панель</string>
+    <string name="LinkiTabOrder">Удерживайте и перетаскивайте кнопки</string>
+    <string name="LinkiTabButtons">Кнопки</string>
+    <string name="LinkiTabLabels">Показывать подписи</string>
+    <string name="LinkiTabIcon">Размер значков</string>
+    <string name="LinkiTabLabelSize">Размер подписей</string>
+    <string name="LinkiTabOffset">Смещение подписей</string>
+    <string name="LinkiTabSpace">Интервал между кнопками</string>
+    <string name="LinkiTabActive">Цвет активной кнопки</string>
+    <string name="LinkiTabInactive">Цвет остальных кнопок</string>
+    <string name="LinkiTabPanel">Нижняя панель</string>
+    <string name="LinkiTabHeight">Высота</string>
+    <string name="LinkiTabInner">Внутренний отступ</string>
+    <string name="LinkiTabOuter">Внешний отступ</string>
+    <string name="LinkiTabRadius">Скругление</string>
+    <string name="LinkiTabTransparency">Прозрачность</string>
+    <string name="LinkiTabCapsule">Активная капсула</string>
+    <string name="LinkiTabWidth">Ширина</string>
+    <string name="LinkiTabMotion">Анимация переключения</string>
+    <string name="LinkiTabHaptics">Тактильный отклик</string>
+    <string name="LinkiTabReset">Сбросить настройки панели</string>
+</resources>

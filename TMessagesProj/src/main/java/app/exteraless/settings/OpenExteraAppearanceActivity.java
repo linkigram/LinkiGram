@@ -107,6 +107,7 @@ public class OpenExteraAppearanceActivity extends BaseNekoSettingsActivity {
     private int glassOutlineRow;
     private int linkiGlassRow;
     private int glassTransparencyRow;
+    private int liquidSlidersRow = -1;
     private int glassMessageMenuRow;
     private int forceBlurRow;
     private int disableAvatarBlurRow;
@@ -277,6 +278,7 @@ public class OpenExteraAppearanceActivity extends BaseNekoSettingsActivity {
                 ? addRow("NM_LiquidGlass") : -1;
         glassTransparencyRow = linkiGlassRow >= 0 ? addRow("glassTransparency") : -1;
         glassOutlineRow = addRow("glassOutline");
+        if (android.os.Build.VERSION.SDK_INT >= 33) liquidSlidersRow = addRow("liquidSliders");
         glassMessageMenuRow = addRow("glassMessageMenu");
         forceBlurRow = addRow("forceBlur");
         disableAvatarBlurRow = addRow("disableAvatarBlur");
@@ -951,6 +953,10 @@ public class OpenExteraAppearanceActivity extends BaseNekoSettingsActivity {
                 showPowerSaverNotice();
             }
             return;
+        } else if (position == liquidSlidersRow) {
+            boolean enabled = AppearanceConfig.liquidSliders.toggleConfigBool();
+            if (view instanceof TextCheckCell) ((TextCheckCell) view).setChecked(enabled);
+            for (int i = 0; i < listView.getChildCount(); i++) listView.getChildAt(i).invalidate();
         } else if (position == glassMessageMenuRow) {
             boolean enabled = AppearanceConfig.glassMessageMenu.toggleConfigBool();
             if (view instanceof TextCheckCell) {
@@ -1157,6 +1163,8 @@ public class OpenExteraAppearanceActivity extends BaseNekoSettingsActivity {
                         cell.setTextAndValueAndCheck(getString(R.string.NM_LiquidGlass),
                                 getString(R.string.NM_LiquidGlass_Desc),
                                 LiteMode.isEnabledSetting(LiteMode.FLAG_LIQUID_GLASS), true, true);
+                    } else if (position == liquidSlidersRow) {
+                        cell.setTextAndCheck(getString(R.string.LinkiLiquidSliders), AppearanceConfig.liquidSlidersEnabled(), true);
                     } else if (position == glassMessageMenuRow) {
                         cell.setTextAndValueAndCheck(getString(R.string.OEAppearanceGlassMessageMenu), getString(R.string.OEAppearanceGlassMessageMenuInfo), AppearanceConfig.glassMessageMenu.Bool(), true, true);
                     } else if (position == forceBlurRow) {
@@ -1253,7 +1261,7 @@ public class OpenExteraAppearanceActivity extends BaseNekoSettingsActivity {
                         cell.setTextAndValue(getString(R.string.LinkiSettingsIconColors), settingsIconColorValue(), true);
                     } else if (position == dividerStyleRow) {
                         String[] v = {getString(R.string.OEAppearanceDividerHidden), getString(R.string.OEAppearanceDividerLine), getString(R.string.OEAppearanceDividerSegments)};
-                        cell.setTextAndValue(getString(R.string.OEAppearanceDividerStyle), v[clamp(AppearanceConfig.dividerStyle.Int(), v.length)], false);
+                        cell.setTextAndValue(getString(R.string.OEAppearanceDividerStyle), v[clamp(AppearanceConfig.dividerStyle(), v.length)], false);
                     } else if (position == glassTransparencyRow) {
                         cell.setTextAndValue(getString(R.string.LinkiGlassTransparency),
                                 java.text.NumberFormat.getPercentInstance().format(AppearanceConfig.glassTransparency() / 100.0), true);
