@@ -33,6 +33,7 @@ public final class ChatWallpaperSnow {
     private final Paint thickPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
     private final ArrayList<Flake> flakes = new ArrayList<>();
     private final ArrayList<Flake> spareFlakes = new ArrayList<>();
+    private final float[] opaquePoints = new float[MAX_FLAKES * 2];
     private int flakeColor = 0xffe6e6e6;
     private float paintDensity;
     private long lastFrame;
@@ -94,22 +95,48 @@ public final class ChatWallpaperSnow {
             thinPaint.setStrokeWidth(AndroidUtilities.dp(1f));
             thickPaint.setStrokeWidth(AndroidUtilities.dp(2.5f));
         }
+        int thinEnd = 0;
+        int thickStart = opaquePoints.length;
         for (int i = flakes.size() - 1; i >= 0; i--) {
             final Flake flake = flakes.get(i);
             flake.age += delta;
             if (flake.age >= flake.lifetime) {
-                flakes.remove(i);
+                final int last = flakes.size() - 1;
+                if (i != last) {
+                    flakes.set(i, flakes.get(last));
+                }
+                flakes.remove(last);
                 spareFlakes.add(flake);
                 continue;
             }
             flake.x += flake.vx * delta;
             flake.y += flake.vy * delta;
+            // Fully visible flakes share one buffer, filled from opposite ends.
+            if (flake.age >= 200f && flake.lifetime - flake.age >= 2000f) {
+                if (flake.thin) {
+                    opaquePoints[thinEnd++] = flake.x;
+                    opaquePoints[thinEnd++] = flake.y;
+                } else {
+                    opaquePoints[--thickStart] = flake.y;
+                    opaquePoints[--thickStart] = flake.x;
+                }
+                continue;
+            }
             final float alpha = flake.age < 200f
                     ? AndroidUtilities.accelerateInterpolator.getInterpolation(flake.age / 200f)
                     : AndroidUtilities.decelerateInterpolator.getInterpolation(Math.min(1f, (flake.lifetime - flake.age) / 2000f));
             final Paint paint = flake.thin ? thinPaint : thickPaint;
             paint.setAlpha(Math.round(255 * alpha));
             canvas.drawPoint(flake.x, flake.y, paint);
+        }
+
+        if (thinEnd > 0) {
+            thinPaint.setAlpha(255);
+            canvas.drawPoints(opaquePoints, 0, thinEnd, thinPaint);
+        }
+        if (thickStart < opaquePoints.length) {
+            thickPaint.setAlpha(255);
+            canvas.drawPoints(opaquePoints, thickStart, opaquePoints.length - thickStart, thickPaint);
         }
 
         spawnFrames += delta / FRAME_DURATION;

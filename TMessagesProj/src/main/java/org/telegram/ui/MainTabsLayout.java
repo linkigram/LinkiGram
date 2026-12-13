@@ -397,7 +397,8 @@ public class MainTabsLayout extends AnimatedLinearLayout implements ItemOptions.
 
     @Override
     protected void dispatchDraw(@NonNull Canvas canvas) {
-        final boolean canLift = canvas.isHardwareAccelerated() && canLiftSelector();
+        final boolean canLift = (drawCustomSelector || capsuleLens == null)
+                && canvas.isHardwareAccelerated() && canLiftSelector();
         if (drawCustomSelector) {
             final float x = capsuleX;
             final float width = getInterpolatedWidthByX(x);
