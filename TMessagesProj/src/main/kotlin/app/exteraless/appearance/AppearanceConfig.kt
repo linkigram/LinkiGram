@@ -212,6 +212,16 @@ object AppearanceConfig {
         return glassMessageMenu.Bool()
     }
 
+    @JvmField
+    val glassTransparency =
+        addConfig("LinkiGlassTransparency", ConfigItem.configTypeInt, 94)
+
+    @JvmStatic
+    fun glassTransparency(): Int {
+        ensureLoaded()
+        return glassTransparency.Int().coerceIn(0, 100)
+    }
+
     @JvmStatic
     fun glassOutlineStyle(): Int {
         ensureLoaded()

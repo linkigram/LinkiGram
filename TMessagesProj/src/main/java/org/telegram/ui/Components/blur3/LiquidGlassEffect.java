@@ -12,6 +12,8 @@ import org.telegram.messenger.AndroidUtilities;
 import org.telegram.messenger.FileLog;
 import org.telegram.messenger.R;
 
+import app.exteraless.appearance.AppearanceConfig;
+
 @RequiresApi(33)
 public final class LiquidGlassEffect {
 
@@ -74,7 +76,8 @@ public final class LiquidGlassEffect {
         set(1, topLeft * scale, topRight * scale, bottomRight * scale, bottomLeft * scale);
         set(2, bezel * scale, Math.max(0f, intensity), Math.max(1f, index), AndroidUtilities.density * scale);
         set(3, 0.5f, 0.5f, Math.max(0.5f, node.getWidth() - 0.5f), Math.max(0.5f, node.getHeight() - 0.5f));
-        set(5, Color.red(color) / 255f, Color.green(color) / 255f, Color.blue(color) / 255f, Color.alpha(color) / 255f);
+        final float tintOpacity = 1f - AppearanceConfig.glassTransparency() / 100f;
+        set(5, Color.red(color) / 255f, Color.green(color) / 255f, Color.blue(color) / 255f, tintOpacity);
         setLighting(material, light, press, opacity);
     }
 

@@ -1,7 +1,6 @@
 package org.telegram.ui.Components.glass;
 
 import android.graphics.Canvas;
-import android.graphics.Color;
 import android.graphics.RectF;
 import android.graphics.RenderNode;
 
@@ -50,10 +49,9 @@ public final class TabCapsuleLens {
         final float radius = Math.min(width, height) / 2f;
         lens.setDock(dock.centerY() - y, dock.width() / 2f, dock.height() / 2f, merge);
         final float light = x / Math.max(1f, panel.getBounds().width());
-        final int glassTint = (tint & 0x00FFFFFF) | (Math.min(Color.alpha(tint), 115) << 24);
         lens.update(x - left, y - top, width, height, radius, radius, radius, radius,
                 Math.min(radius * 0.6f, AndroidUtilities.dpf2(10)), 1.24f, 1.5f, 1,
-                glassTint, panel.getLiquidGlassMaterial(), light, lift, Math.min(1f, lift * 4f));
+                tint, panel.getLiquidGlassMaterial(), light, lift, Math.min(1f, lift * 4f));
         canvas.drawRenderNode(scene);
         return true;
     }

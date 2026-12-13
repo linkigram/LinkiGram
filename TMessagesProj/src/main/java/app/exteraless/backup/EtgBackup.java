@@ -416,6 +416,7 @@ public final class EtgBackup {
         integer(list, "downloadSpeedBoost", GeneralConfig.downloadSpeedBoost, 0, 2);
         integer(list, "tabletMode", NekoConfig.tabletMode, 0, 2);
         integer(list, "glassOutlineStyle", AppearanceConfig.glassOutlineStyle, 0, 2);
+        integer(list, "glassTransparency", AppearanceConfig.glassTransparency, 0, 100);
         integer(list, "stickerShape", ChatsConfig.stickerShape, 0, 2);
         integer(list, "doubleTapSeekDuration", ChatsConfig.doubleTapSeekDuration, 0, 3);
         integer(list, "cameraType", ChatsConfig.cameraType, 0, 2);

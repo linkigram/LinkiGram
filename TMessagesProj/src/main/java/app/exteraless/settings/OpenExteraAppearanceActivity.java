@@ -39,6 +39,7 @@ import org.telegram.ui.LaunchActivity;
 import org.telegram.ui.MainTabsLayout;
 
 import app.exteraless.appearance.AppearanceConfig;
+import app.exteraless.appearance.AltSeekbar;
 import app.exteraless.appearance.AvatarCornersPreviewCell;
 import app.exteraless.appearance.AvatarCornersSeekBar;
 import app.exteraless.appearance.ChatListPreviewCell;
@@ -105,6 +106,7 @@ public class OpenExteraAppearanceActivity extends BaseNekoSettingsActivity {
     private int blurHeaderRow;
     private int glassOutlineRow;
     private int linkiGlassRow;
+    private int glassTransparencyRow;
     private int glassMessageMenuRow;
     private int forceBlurRow;
     private int disableAvatarBlurRow;
@@ -273,6 +275,7 @@ public class OpenExteraAppearanceActivity extends BaseNekoSettingsActivity {
         blurHeaderRow = addRow("blurHeader");
         linkiGlassRow = Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU
                 ? addRow("NM_LiquidGlass") : -1;
+        glassTransparencyRow = linkiGlassRow >= 0 ? addRow("glassTransparency") : -1;
         glassOutlineRow = addRow("glassOutline");
         glassMessageMenuRow = addRow("glassMessageMenu");
         forceBlurRow = addRow("forceBlur");
@@ -814,6 +817,27 @@ public class OpenExteraAppearanceActivity extends BaseNekoSettingsActivity {
                 showPowerSaverNotice();
             }
             return;
+        } else if (position == glassTransparencyRow) {
+            if (getParentActivity() == null) {
+                return;
+            }
+            final int[] transparency = {AppearanceConfig.glassTransparency()};
+            final String title = getString(R.string.LinkiGlassTransparency);
+            final AltSeekbar slider = new AltSeekbar(getParentActivity(), value -> transparency[0] = Math.round(value),
+                    0, 100, title, "0%", "100%");
+            slider.setProgress(transparency[0]);
+            final LinearLayout content = new LinearLayout(getParentActivity());
+            content.addView(slider, LayoutHelper.createLinear(LayoutHelper.MATCH_PARENT, 112));
+            showDialog(new AlertDialog.Builder(getParentActivity(), resourcesProvider)
+                    .setView(content)
+                    .setNegativeButton(getString(R.string.Cancel), null)
+                    .setPositiveButton(getString(R.string.Done), (dialog, which) -> {
+                        if (transparency[0] != AppearanceConfig.glassTransparency()) {
+                            AppearanceConfig.glassTransparency.setConfigInt(transparency[0]);
+                            rebuildAll();
+                        }
+                    }).create());
+            return;
         } else if (position == glassOutlineRow) {
             showSelector(position, getString(R.string.OEAppearanceGlassOutline), new CharSequence[]{
                     getString(R.string.OEAppearanceGlassOutlineGlare),
@@ -1230,6 +1254,9 @@ public class OpenExteraAppearanceActivity extends BaseNekoSettingsActivity {
                     } else if (position == dividerStyleRow) {
                         String[] v = {getString(R.string.OEAppearanceDividerHidden), getString(R.string.OEAppearanceDividerLine), getString(R.string.OEAppearanceDividerSegments)};
                         cell.setTextAndValue(getString(R.string.OEAppearanceDividerStyle), v[clamp(AppearanceConfig.dividerStyle.Int(), v.length)], false);
+                    } else if (position == glassTransparencyRow) {
+                        cell.setTextAndValue(getString(R.string.LinkiGlassTransparency),
+                                java.text.NumberFormat.getPercentInstance().format(AppearanceConfig.glassTransparency() / 100.0), true);
                     } else if (position == glassOutlineRow) {
                         String[] v = {getString(R.string.OEAppearanceGlassOutlineGlare), getString(R.string.OEAppearanceGlassOutlineSolid), getString(R.string.OEAppearanceGlassOutlineHidden)};
                         cell.setTextAndValue(getString(R.string.OEAppearanceGlassOutline), v[clamp(AppearanceConfig.glassOutlineStyle.Int(), v.length)], true);
@@ -1348,7 +1375,7 @@ public class OpenExteraAppearanceActivity extends BaseNekoSettingsActivity {
                     || position == iosNavBarRow || position == iosChatHeaderRow) {
                 return TYPE_ROUND_CHECK;
             } else if (position == customizeYouRow || position == settingsIconColorsRow || position == dividerStyleRow || position == glassOutlineRow
-                    || position == tabTitleStyleRow
+                    || position == glassTransparencyRow || position == tabTitleStyleRow
                     || position == startupFolderRow
                     || position == tabCounterRow || position == titleTextRow) {
                 return TYPE_SETTINGS;

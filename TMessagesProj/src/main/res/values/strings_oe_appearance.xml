@@ -79,6 +79,7 @@
     <string name="OEAppearanceDividerLine">Line</string>
     <string name="OEAppearanceDividerSegments">Segments</string>
     <string name="OEAppearanceGlassOutline">Glass Outline</string>
+    <string name="LinkiGlassTransparency">LinkiGlass transparency</string>
     <string name="NM_LiquidGlass">Linki Glass</string>
     <string name="NM_LiquidGlass_Desc">Glass panels and controls throughout the app</string>
     <string name="OEAppearanceGlassOutlineGlare">Glare</string>
