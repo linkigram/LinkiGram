@@ -74,6 +74,7 @@ import org.telegram.ui.Components.blur3.drawable.BlurredBackgroundDrawable;
 import org.telegram.ui.Components.blur3.drawable.color.BlurredBackgroundProvider;
 import org.telegram.ui.Components.blur3.drawable.color.impl.BlurredBackgroundProviderImpl;
 import org.telegram.utils.glass.source.GlassSourceBitmap;
+import org.telegram.utils.glass.GlassEngine;
 import org.telegram.ui.Components.blur3.utils.Blur3Utils;
 import org.telegram.ui.ContactsActivity;
 import org.telegram.ui.DialogsActivity;
@@ -157,6 +158,7 @@ public class ItemOptions {
 
     private boolean blur;
     private boolean blurForMenu;
+    private boolean customMenuBackground;
     private boolean longPressSelectionEnabled = true;
 
     public ItemOptions setLongPressSelectionEnabled(boolean enabled) {
@@ -165,15 +167,14 @@ public class ItemOptions {
     }
 
     public ItemOptions setBlur(boolean blur, boolean blurForMenu) {
+        customMenuBackground = true;
         this.blur = blur;
         this.blurForMenu = blurForMenu;
         return this;
     }
 
     public ItemOptions setBlur(boolean b) {
-        this.blur = b;
-        this.blurForMenu = b;
-        return this;
+        return setBlur(b, b);
     }
 
     public Context getContext() {
@@ -1338,6 +1339,7 @@ public class ItemOptions {
     }
 
     public ItemOptions setBlurBackground(BlurredBackgroundDrawableViewFactory factory, BlurredBackgroundProvider colorProvider, boolean multiwindow) {
+        customMenuBackground = true;
         if (layout instanceof ActionBarPopupWindow.ActionBarPopupWindowLayout) {
             layout.setBackground(factory.create(layout, multiwindow)
                 .setColorProvider(colorProvider)
@@ -1349,6 +1351,7 @@ public class ItemOptions {
     }
 
     public ItemOptions setBlurBackground(BlurringShader.BlurManager blurManager, float ox, float oy) {
+        customMenuBackground = true;
         Drawable baseDrawable = context.getResources().getDrawable(R.drawable.popup_fixed_alert4).mutate();
         if (layout instanceof ActionBarPopupWindow.ActionBarPopupWindowLayout) {
             layout.setBackground(
@@ -1485,6 +1488,9 @@ public class ItemOptions {
             return this;
         }
 
+        if (!customMenuBackground && scrimView != null) {
+            blurForMenu = GlassEngine.getCurrentGlassSettings().isLiquidGlassEnabled;
+        }
         if ((blur || blurForMenu) && scrimBlur3SourceBitmap == null) {
             scrimBlur3SourceBitmap = new GlassSourceBitmap();
         }
@@ -1723,7 +1729,9 @@ public class ItemOptions {
         if (blurForMenu && scrimBlur3SourceBitmap != null) {
             setGapBackgroundColor(Theme.multAlpha(Theme.getColor(Theme.key_actionBarDefaultSubmenuItem, resourcesProvider), 0.06f));
             bindGapBackgroundColor(ThemeBind.multAlpha(Theme.key_actionBarDefaultSubmenuItem, 0.06f));
-            BlurredBackgroundDrawable bg = new BlurredBackgroundDrawableViewFactory(scrimBlur3SourceBitmap)
+            final BlurredBackgroundDrawableViewFactory menuFactory = new BlurredBackgroundDrawableViewFactory(scrimBlur3SourceBitmap);
+            menuFactory.setLiquidGlassEffectAllowed(true);
+            BlurredBackgroundDrawable bg = menuFactory
                 .create(layout, true)
                 .setColorProvider(BlurredBackgroundProviderImpl.scrimMenuBackground(resourcesProvider))
                 .setPadding(dp(8))
@@ -1738,7 +1746,7 @@ public class ItemOptions {
                 for (int i = 0; i < layout.getChildCount(); i++) {
                     final View island = layout.getChildAt(i);
                     if (!(island instanceof ActionBarPopupWindow.ActionBarPopupWindowLayout)) continue;
-                    final BlurredBackgroundDrawable ib = new BlurredBackgroundDrawableViewFactory(scrimBlur3SourceBitmap)
+                    final BlurredBackgroundDrawable ib = menuFactory
                         .create(island, true)
                         .setColorProvider(BlurredBackgroundProviderImpl.scrimMenuBackground(resourcesProvider))
                         .setPadding(dp(8))
@@ -2308,9 +2316,10 @@ public class ItemOptions {
 
             if (blur || blurForMenu) {
                 blurPaint = new Paint(Paint.ANTI_ALIAS_FLAG | Paint.FILTER_BITMAP_FLAG);
-                scrimView.setAlpha(0.0f);
-                ScrimOptions.makeGlobalBlurBitmaps(pointContainer, (bitmapBg, bitmapOptions) -> {
-                    scrimView.setAlpha(1.0f);
+                final float previousAlpha = scrimView == null ? 1f : scrimView.getAlpha();
+                if (scrimView != null) scrimView.setAlpha(0f);
+                ScrimOptions.captureMenu(pointContainer, blur, (bitmapBg, bitmapOptions) -> {
+                    if (scrimView != null) scrimView.setAlpha(previousAlpha);
                     if (blur) blurBitmap = bitmapBg;
                     if (scrimBlur3SourceBitmap != null) {
                         scrimBlur3SourceBitmap.setBitmap(bitmapOptions);

@@ -79,6 +79,7 @@ public class BaseFragmentSimpleGlass {
 
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
             glassCaptureSourceCanvas = new GlassCaptureSourceCanvas();
+            glassEngine.setCaptureCanvas(glassCaptureSourceCanvas);
 
             final GlassSourceRenderNode glassBackgroundSourceRenderNode =
                     new GlassSourceRenderNode(glassBackgroundSourceColor);

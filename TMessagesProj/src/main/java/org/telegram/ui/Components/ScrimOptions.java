@@ -57,6 +57,7 @@ import org.telegram.ui.Cells.ChatMessageCell;
 import org.telegram.ui.Components.blur3.BlurredBackgroundDrawableViewFactory;
 import org.telegram.ui.Components.blur3.drawable.color.impl.BlurredBackgroundProviderImpl;
 import org.telegram.utils.glass.source.GlassSourceBitmap;
+import org.telegram.utils.glass.GlassEngine;
 import org.telegram.ui.Components.blur3.utils.Blur3Utils;
 import org.telegram.ui.Components.chat.ViewPositionWatcher;
 
@@ -158,6 +159,7 @@ public class ScrimOptions extends Dialog {
 
         iBlur3SourceBitmap = new GlassSourceBitmap();
         iBlur3Factory = new BlurredBackgroundDrawableViewFactory(iBlur3SourceBitmap);
+        iBlur3Factory.setLiquidGlassEffectAllowed(true);
         iBlur3Factory.setSourceRootView(new ViewPositionWatcher(windowView), windowView);
 
         ViewCompat.setOnApplyWindowInsetsListener(windowView, new OnApplyWindowInsetsListener() {
@@ -331,7 +333,7 @@ public class ScrimOptions extends Dialog {
             withoutView.setVisibility(View.INVISIBLE);
         }
 
-        makeGlobalBlurBitmaps((bitmapBg, bitmapOptions) -> {
+        captureMenu(null, true, (bitmapBg, bitmapOptions) -> {
             if (withoutView != null) {
                 withoutView.setVisibility(View.VISIBLE);
             }
@@ -344,6 +346,27 @@ public class ScrimOptions extends Dialog {
             iBlur3SourceBitmap.setBitmap(bitmapOptions);
             checkBitmapMatrix();
         });
+    }
+
+    static void captureMenu(View container, boolean dimBackground, Utilities.Callback2<Bitmap, Bitmap> bitmaps) {
+        if (!GlassEngine.getCurrentGlassSettings().isLiquidGlassEnabled) {
+            makeGlobalBlurBitmaps(container, bitmaps);
+            return;
+        }
+        // Keep detail for refraction. Only the screen behind the popup needs heavy blur.
+        AndroidUtilities.makeGlobalBlurBitmap(frame -> {
+            if (frame == null) {
+                frame = Bitmap.createBitmap(1, 1, Bitmap.Config.ARGB_8888);
+                frame.eraseColor(Theme.getColor(Theme.key_actionBarDefaultSubmenuBackground));
+            }
+            Bitmap background = null;
+            if (dimBackground) {
+                background = Bitmap.createScaledBitmap(frame, Math.max(1, frame.getWidth() / 4),
+                        Math.max(1, frame.getHeight() / 4), true);
+                if (background != frame) Utilities.stackBlurBitmap(background, 15);
+            }
+            bitmaps.run(background, frame);
+        }, 4f, 1, container, null);
     }
 
     public static void makeGlobalBlurBitmaps(Utilities.Callback2<Bitmap, Bitmap> bitmaps) {

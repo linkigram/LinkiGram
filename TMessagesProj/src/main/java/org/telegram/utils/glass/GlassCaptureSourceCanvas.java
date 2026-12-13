@@ -194,6 +194,19 @@ public class GlassCaptureSourceCanvas {
         }
     }
 
+    boolean needsRecapture() {
+        for (int i = 0; i < positionsCount; i++) {
+            Position p = positions.get(i);
+            if (!p.renderNode.hasDisplayList() || !p.renderNodeGlass.hasDisplayList()
+                    || !p.renderNodeGlassFrosted.hasDisplayList()
+                    || (frostedFilteredRequested && (!p.renderNodeFiltered.hasDisplayList()
+                    || !p.renderNodeFrostedFiltered.hasDisplayList()))) {
+                return true;
+            }
+        }
+        return false;
+    }
+
     public void invalidate() {
         for (int a = 0; a < positionsCount; a++) {
             final Position position = positions.get(a);

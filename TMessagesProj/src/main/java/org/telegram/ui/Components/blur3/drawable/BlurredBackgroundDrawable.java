@@ -781,7 +781,7 @@ public class BlurredBackgroundDrawable extends GlassDrawable implements Theme.Co
     private boolean liquidGlassEffectAllowed;
     private int glassSettingsGeneration = GlassEngine.getGlassSettingsGenerationId();
 
-    private LiquidGlassEffect.Material glassMaterial = LiquidGlassEffect.Material.REGULAR;
+    private LiquidGlassEffect.Material glassMaterial = LiquidGlassEffect.Material.CLEAR;
     private float glassLightPosition = 0.5f, glassLightPress;
 
     /** The screen wants the liquid glass here: it is drawn while the glass settings have it on (Android 13+). */
@@ -819,7 +819,7 @@ public class BlurredBackgroundDrawable extends GlassDrawable implements Theme.Co
     }
 
     private static int limitGlassTint(int color) {
-        final int limit = Theme.isCurrentThemeDark() ? 140 : 115;
+        final int limit = Theme.isCurrentThemeDark() ? 43 : 33;
         return Color.alpha(color) > limit ? (color & 0x00FFFFFF) | (limit << 24) : color;
     }
 
@@ -1308,7 +1308,7 @@ public class BlurredBackgroundDrawable extends GlassDrawable implements Theme.Co
 
         @Override
         boolean hasDisplayList() {
-            return renderNode.hasDisplayList();
+            return renderNode.hasDisplayList() && renderNodeFill.hasDisplayList();
         }
 
         private boolean liquid;
@@ -1455,7 +1455,7 @@ public class BlurredBackgroundDrawable extends GlassDrawable implements Theme.Co
         @Override
         void draw(Canvas canvas, GlassSource source) {
             syncBitmapSource();
-            if (!renderNode.hasDisplayList() || invalidated) {
+            if (!hasDisplayList() || invalidated) {
                 record();
             }
 

@@ -71,6 +71,16 @@ public class DownscaleScrollableNoiseSuppressor {
     }
 
     public boolean hasLostDisplayLists;
+
+    public boolean needsRecapture() {
+        for (int i = 0; i < rectRenderNodesCount; i++) {
+            SourcePart part = rectRenderNodes.get(i);
+            if (part.recorded && !part.hasDisplayLists()) {
+                return true;
+            }
+        }
+        return hasLostDisplayLists;
+    }
     public void drawInline(Canvas canvas, int index) {
         final int a;
         if (!isLiquidGlassEnabled && simpleMode) {
@@ -175,6 +185,15 @@ public class DownscaleScrollableNoiseSuppressor {
 
         long lastHash;
 
+        private boolean hasDisplayLists() {
+            if (!renderNodeOriginalWithOffset.hasDisplayList()) return false;
+            for (int i = 0; i < renderNodeDownsampled.length; i++) {
+                if (!renderNodeDownsampled[i].hasDisplayList()
+                        || (!simpleMode && !renderNodeRestored[i].hasDisplayList())) return false;
+            }
+            return true;
+        }
+
         public void invalidateRenderNodes(RenderNode renderNode) {
             final int originalWidth = renderNode.getWidth();
             final int originalHeight = renderNode.getHeight();
@@ -196,17 +215,7 @@ public class DownscaleScrollableNoiseSuppressor {
             hash = MediaDataController.calcHash(hash, originalWidth);
             hash = MediaDataController.calcHash(hash, originalHeight);
 
-            boolean ignoreHashCheck = !renderNodeOriginalWithOffset.hasDisplayList()
-                || !renderNodeDownsampled[0].hasDisplayList();
-
-            for (int a = 0; a < renderNodeDownsampled.length; a++) {
-                ignoreHashCheck |= !renderNodeDownsampled[a].hasDisplayList();
-                if (!simpleMode) {
-                    ignoreHashCheck |= !renderNodeRestored[a].hasDisplayList();
-                }
-            }
-
-            if (lastHash == hash && !ignoreHashCheck) {
+            if (lastHash == hash && hasDisplayLists()) {
                 return;
             }
             lastHash = hash;
@@ -394,7 +403,7 @@ public class DownscaleScrollableNoiseSuppressor {
             capture.captureCalculateHash(builder, tmpRectF);
             final long hash = builder.get();
 
-            if (!builder.isUnsupported() && sourcePart.lastHash == hash && sourcePart.renderNode.hasDisplayList()) {
+            if (!builder.isUnsupported() && sourcePart.lastHash == hash && sourcePart.hasDisplayLists()) {
                 continue;
             }
 
@@ -418,6 +427,13 @@ public class DownscaleScrollableNoiseSuppressor {
     }
 
     private class SourcePart {
+        private boolean recorded;
+
+        private boolean hasDisplayLists() {
+            return renderNode.hasDisplayList() && renderNodesForBlur.hasDisplayLists()
+                    && (renderNodesForGlass == null || renderNodesForGlass.hasDisplayLists());
+        }
+
         final RenderNode renderNode = new RenderNode(null);
         final DownscaledRenderNode renderNodesForBlur;
         final @Nullable DownscaledRenderNode renderNodesForGlass;
@@ -428,12 +444,12 @@ public class DownscaleScrollableNoiseSuppressor {
             if (isLiquidGlassEnabled) {
                 if (simpleMode) {
                     renderNodesForGlass = new DownscaledRenderNode("glass", 0, true);
-                    renderNodesForGlass.setScale(4, 4);
-                    renderNodesForGlass.setPrimaryEffectBlur(dpf2(6f), RenderNodeEffects.getSaturationX3RenderEffect());
+                    renderNodesForGlass.setScale(2, 2);
+                    renderNodesForGlass.setPrimaryEffectBlur(dpf2(3f), RenderNodeEffects.getSaturationX3RenderEffect());
                 } else {
                     renderNodesForGlass = new DownscaledRenderNode("glass", 1, true);
-                    renderNodesForGlass.setScale(4, 4);
-                    renderNodesForGlass.setPrimaryEffectBlur(dpf2(6f));
+                    renderNodesForGlass.setScale(2, 2);
+                    renderNodesForGlass.setPrimaryEffectBlur(dpf2(3f));
                     renderNodesForGlass.setSecondaryEffect(0, RenderNodeEffects.getSaturationX3RenderEffect());
                 }
                 renderNodesForBlur = new DownscaledRenderNode("blur", 0);
@@ -462,6 +478,7 @@ public class DownscaleScrollableNoiseSuppressor {
         }
 
         public void invalidate() {
+            recorded = true;
             if (renderNodesForGlass != null) {
                 renderNodesForGlass.invalidateRenderNodes(renderNode);
                 renderNodesForBlur.invalidateRenderNodes(renderNodesForGlass.renderNodeRestored[0]);

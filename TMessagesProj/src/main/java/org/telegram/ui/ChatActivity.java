@@ -13613,7 +13613,7 @@ public class ChatActivity extends BaseFragment implements
         }
         final boolean liquid = GlassEngine.getCurrentGlassSettings().isLiquidGlassEnabled;
         final GlassSourceBitmap frame = new GlassSourceBitmap();
-        final Canvas canvas = frame.beginRecording(width, height, liquid ? 4f : 8f);
+        final Canvas canvas = frame.beginRecording(width, height, liquid ? 2f : 8f);
         canvas.drawColor(getThemedColor(Theme.key_windowBackgroundWhite));
         try {
             contentView.draw(canvas);

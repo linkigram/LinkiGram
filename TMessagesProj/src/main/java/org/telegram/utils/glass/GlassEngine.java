@@ -258,6 +258,12 @@ public class GlassEngine {
     }
 
 
+    private GlassCaptureSourceCanvas captureCanvas;
+
+    void setCaptureCanvas(GlassCaptureSourceCanvas canvas) {
+        captureCanvas = canvas;
+    }
+
     private final ArrayList<DownscaleScrollableNoiseSuppressor> downscaleScrollableNoiseSuppressors = new ArrayList<>();
 
     public void addNoiseSuppressor(DownscaleScrollableNoiseSuppressor downscaleScrollableNoiseSuppressor) {
@@ -348,11 +354,15 @@ public class GlassEngine {
 
 
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+            // HWUI can discard a child recording while the enclosing glass still has a display list.
+            if (captureCanvas != null && getCurrentGlassSettings().isBlurEnabled && captureCanvas.needsRecapture()) {
+                flags |= FLAG_INVALIDATED_POSITIONS;
+            }
             for (int a = 0, N = downscaleScrollableNoiseSuppressors.size(); a < N; a++) {
                 final DownscaleScrollableNoiseSuppressor s = downscaleScrollableNoiseSuppressors.get(a);
-                if (s.hasLostDisplayLists) {
+                if (s.needsRecapture()) {
                     s.hasLostDisplayLists = false;
-                    otherGenerationId++;
+                    flags |= FLAG_INVALIDATED_POSITIONS;
                 }
             }
         }
