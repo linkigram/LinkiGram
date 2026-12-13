@@ -20,7 +20,7 @@ LinkiGram 3.0 (13.3.1) основан на Telegram для Android через ex
 
 ## Установка
 
-Подписанная сборка для ARM64 с кодом версии `202612118` доступна в артефакте `linkigram-recode-arm64` ниже.
+Подписанная сборка для ARM64 с кодом версии `202612119` доступна в артефакте `linkigram-recode-arm64` ниже.
 APK с тем же релизным сертификатом можно установить поверх предыдущего LinkiGram
 с сохранением данных. [Изменения LinkiGram 3.0 (13.3.1)](CHANGELOG-3.0.md)
 
@@ -69,7 +69,7 @@ a Material 3 music player, and support for `.plugin`, `.elyx`, and `.eaf`.
 Installed plugins have full SDK access. Plugin Guard scans readable code
 locally before installation and startup.
 
-Download the signed ARM64 APK (version code `202612118`) from the `linkigram-recode-arm64` artifact.
+Download the signed ARM64 APK (version code `202612119`) from the `linkigram-recode-arm64` artifact.
 Using the same release certificate allows the APK to update an existing
 LinkiGram installation in place. [LinkiGram 3.0 (13.3.1) changelog](CHANGELOG-3.0.md)
 

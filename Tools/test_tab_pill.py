@@ -84,7 +84,18 @@ public class TabPill extends Group {
         v.event(MotionEvent.ACTION_DOWN, 150, 32, 0);
         v.event(MotionEvent.ACTION_MOVE, 150, 45, 0);
         check(v.timers.isEmpty() && !v.drawCustomSelector);
-        System.out.println("PASS: tap, hold menu, RTL drag, hidden tab, cancel, multitouch and vertical slop");
+        check(!v.parent.disallowed);
+        v.event(MotionEvent.ACTION_UP, 150, 45, 0);
+        v.event(MotionEvent.ACTION_DOWN, 150, 32, 0);
+        check(v.parent.disallowed);
+        v.event(MotionEvent.ACTION_MOVE, 155, 33, 0);
+        check(!v.drawCustomSelector);
+        v.event(MotionEvent.ACTION_MOVE, 226, 36, 0);
+        check(v.drawCustomSelector && v.capsuleX == 226 && v.selected == v.tabs.get(1));
+        check(!v.timers.contains(v.liftCapsule));
+        v.event(MotionEvent.ACTION_UP, 250, 36, 0);
+        check(v.selected == v.tabs.get(0) && v.tabs.get(0).clicks == 1 && !v.parent.disallowed);
+        System.out.println("PASS: quick drag, tap, hold menu, RTL drag, hidden tab, cancel, multitouch and vertical slop");
     }
 
     static class GlassTabView extends View {

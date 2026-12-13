@@ -562,10 +562,8 @@ public class MainTabsLayout extends AnimatedLinearLayout implements ItemOptions.
         if (capsulePointer < 0 || !isAvailableTab(capsuleOrigin) || findSelectedTab() != capsuleOrigin) {
             return;
         }
+        removeCallbacks(liftCapsule);
         swallowCapsuleTouch = true;
-        if (getParent() != null) {
-            getParent().requestDisallowInterceptTouchEvent(true);
-        }
         final MotionEvent cancel = MotionEvent.obtain(capsuleDownTime, SystemClock.uptimeMillis(),
                 MotionEvent.ACTION_CANCEL, downX, downY, 0);
         super.dispatchTouchEvent(cancel);
@@ -653,7 +651,7 @@ public class MainTabsLayout extends AnimatedLinearLayout implements ItemOptions.
 
     private void resetCapsuleTouch() {
         removeCallbacks(liftCapsule);
-        if (swallowCapsuleTouch && getParent() != null) {
+        if (capsuleOrigin != null && getParent() != null) {
             getParent().requestDisallowInterceptTouchEvent(false);
         }
         capsuleOrigin = null;
@@ -680,6 +678,9 @@ public class MainTabsLayout extends AnimatedLinearLayout implements ItemOptions.
                 capsuleDownTime = event.getDownTime();
                 downX = x;
                 downY = y;
+                if (getParent() != null) {
+                    getParent().requestDisallowInterceptTouchEvent(true);
+                }
                 postDelayed(liftCapsule, ViewConfiguration.getLongPressTimeout() * 3L / 4L);
             }
         }
@@ -703,6 +704,9 @@ public class MainTabsLayout extends AnimatedLinearLayout implements ItemOptions.
                 final float y = event.getY(pointer);
                 final float dx = Math.abs(x - downX);
                 final float dy = Math.abs(y - downY);
+                if (!swallowCapsuleTouch && dx > slop && dx > dy) {
+                    beginCapsuleDrag();
+                }
                 if (swallowCapsuleTouch) {
                     capsuleDragged |= dx > slop || dy > slop;
                     moveCapsule(x, event.getEventTime());
@@ -716,7 +720,7 @@ public class MainTabsLayout extends AnimatedLinearLayout implements ItemOptions.
         if (end) {
             swallowCapsuleTouch = false;
         }
-        final boolean handled = captured || super.dispatchTouchEvent(event);
+        final boolean handled = captured || super.dispatchTouchEvent(event) || capsuleOrigin != null;
         if (handled && getBackground() instanceof BlurredBackgroundDrawable && getWidth() > 0) {
             final BlurredBackgroundDrawable glass = (BlurredBackgroundDrawable) getBackground();
             if (action == MotionEvent.ACTION_DOWN || action == MotionEvent.ACTION_MOVE || end
