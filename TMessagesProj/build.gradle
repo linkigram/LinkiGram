@@ -371,7 +371,19 @@ tasks.configureEach { task ->
 
 gradle.taskGraph.whenReady { graph ->
     graph.allTasks.each { task ->
-        if (task.name ==~ /generate\w+PythonMiscAssets/) {
+        if (task.name ==~ /install\w+PythonRequirements/) {
+            // debugpy ships desktop helpers and Cython build inputs in its universal wheel.
+            task.doLast('strip desktop debugpy files') {
+                def pydevd = task.outputDir.asFileTree.matching {
+                    ['pdb', 'exe', 'dll', 'pyd', 'dylib', 'bat', 'cmd', 'c', 'cpp', 'h', 'hpp', 'pyx', 'pxd'].each { ext ->
+                        include "*/debugpy/_vendored/pydevd/**/*.${ext}"
+                    }
+                }
+                pydevd.each { file ->
+                    if (!file.delete()) throw new GradleException("Cannot remove $file")
+                }
+            }
+        } else if (task.name ==~ /generate\w+PythonMiscAssets/) {
             overrideChaquopyRuntime(task, 'chaquopy.so') { File out, String abi ->
                 new File(out, "chaquopy/bootstrap-native/$abi/java")
             }
