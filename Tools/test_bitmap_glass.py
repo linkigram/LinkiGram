@@ -15,7 +15,9 @@ routing = text[start:end]
 start = text.index("        private void syncBitmapSource() {")
 end = text.index("        /** How much the lens", start)
 cache = text[start:end]
-assert "syncBitmapSource();\n            if (!renderNode.hasDisplayList() || invalidated)" in text
+assert "syncBitmapSource();\n            if (!hasDisplayList() || invalidated)" in text
+start = text.index("        boolean hasDisplayList() {", end)
+cache += text[start:text.index("\n        }", start) + len("\n        }")]
 bitmap = (root / "TMessagesProj/src/main/java/org/telegram/utils/glass/source/GlassSourceBitmap.java").read_text()
 start = bitmap.index("    public Canvas beginRecording(int width, int height, float scale)")
 record = bitmap[start:bitmap.index("    public void endRecording()", start)]
@@ -61,11 +63,22 @@ RECORD
  boolean isLiquidGlassEffectEnabled(){return liquid;}
  Impl directImpl(GlassSource s){return s instanceof GlassSourceColor?colorImpl:bitmapImpl;}
  Bitmap recordedBitmap;int recordedBitmapGeneration;Matrix recordedBitmapMatrix=new Matrix();boolean invalidated;
+ static class Node {
+  boolean recorded = true;
+  boolean hasDisplayList() { return recorded; }
+ }
+ final Node renderNode = new Node(), renderNodeFill = new Node();
 ROUTING
 CACHE
  static int checks;static void check(boolean b){if(!b)throw new AssertionError("check "+checks);checks++;}
  public static void main(String[] args){
   Check c=new Check();GlassSourceBitmap s=new GlassSourceBitmap();s.b=new Bitmap();c.source=s;
+  check(c.hasDisplayList());
+  c.renderNodeFill.recorded = false;
+  check(!c.hasDisplayList());
+  c.renderNodeFill.recorded = true;
+  c.renderNode.recorded = false;
+  check(!c.hasDisplayList());
   check(c.resolveImpl()==c.renderNodeImpl&&c.renderNodeImpl.liquid);
   c.liquid=false;c.implInvalidated=true;check(c.resolveImpl()==c.bitmapImpl&&!c.renderNodeImpl.liquid);
   c.liquid=true;c.implInvalidated=true;Build.VERSION.SDK_INT=32;check(c.resolveImpl()==c.bitmapImpl);
