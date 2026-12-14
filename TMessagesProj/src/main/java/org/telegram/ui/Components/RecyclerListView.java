@@ -2731,7 +2731,7 @@ public class RecyclerListView extends RecyclerView implements IBlur3Capture {
     }
 
     private void drawSelector(Canvas canvas) {
-        if (sectionsItemDecoration != null) {
+        if (sectionsItemDecoration != null || useSegmentedSections()) {
             canvas.save();
             clipChild(canvas, selectorView);
             selectorDrawable.draw(canvas);
@@ -2745,7 +2745,7 @@ public class RecyclerListView extends RecyclerView implements IBlur3Capture {
 
     @Override
     public boolean drawChild(Canvas canvas, View child, long drawingTime) {
-        if (sectionsItemDecoration != null && !ignoreClipChild) {
+        if (!ignoreClipChild && (sectionsItemDecoration != null || useSegmentedSections())) {
             canvas.save();
             clipChild(canvas, child);
             boolean r = super.drawChild(canvas, child, drawingTime);
@@ -3766,9 +3766,8 @@ public class RecyclerListView extends RecyclerView implements IBlur3Capture {
      * наполовину рабочим: разделители пропадали, а строки оставались одной
      * общей карточкой.
      */
-    private boolean useSegmentedSections() {
-        return segmentedSectionsEnabled
-                && sectionsItemDecoration != null
+    boolean useSegmentedSections() {
+        return segmentedSectionsEnabled && sectionRadius > 0 && hasSections()
                 && (app.exteraless.appearance.AppearanceConfig.dividerStyle()
                         == app.exteraless.appearance.AppearanceConfig.DIVIDER_SEGMENTS
                         || app.exteraless.appearance.M3ListItems.enabled());
@@ -3825,7 +3824,7 @@ public class RecyclerListView extends RecyclerView implements IBlur3Capture {
     }
 
     private boolean setSegmentedSectionRect(View child, RectF rect) {
-        if (child == null || sectionsItemDecoration == null) return false;
+        if (child == null || !hasSections()) return false;
         float bottomMargin = 0;
         if (child instanceof JoinToSendSettingsView) {
             bottomMargin = ((JoinToSendSettingsView) child).getBottomInfoMargin();
@@ -3866,14 +3865,14 @@ public class RecyclerListView extends RecyclerView implements IBlur3Capture {
                 child.getAlpha());
     }
 
-    private void drawSegmentedSectionsBackgrounds(Canvas canvas) {
-        if (sectionsItemDecoration == null) return;
+    void drawSegmentedSectionsBackgrounds(Canvas canvas) {
+        if (!hasSections()) return;
         for (int i = 0; i < getChildCount(); ++i) {
             final View child = getChildAt(i);
             if (
                 child == emptyView ||
                 child.getVisibility() != View.VISIBLE || child.getAlpha() <= 0 ||
-                !sectionsItemDecoration.isSectionItem.run(child) ||
+                !isVisualSectionItem(child) ||
                 isInsideForcedSection(getChildAdapterPosition(child))
             ) continue;
             drawSegmentedSectionBackground(canvas, child);
@@ -4068,10 +4067,10 @@ public class RecyclerListView extends RecyclerView implements IBlur3Capture {
     }
 
     private void clipChild(Canvas canvas, View child) {
-        if (bitmapSectionsItemDecoration != null || child == null || !shouldClipChildToSection(child) || !sectionsItemDecoration.isSectionItem.run(child) || !isVisualSectionItem(child))
+        if (child == null || !shouldClipChildToSection(child) || !isVisualSectionItem(child))
             return;
         if (useSegmentedSections()) {
-            clipChildWithSegmentedSection(canvas, child);
+            if (!isInsideForcedSection(getChildAdapterPosition(child))) clipChildWithSegmentedSection(canvas, child);
             return;
         }
 

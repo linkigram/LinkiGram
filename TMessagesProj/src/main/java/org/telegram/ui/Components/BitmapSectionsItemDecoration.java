@@ -146,6 +146,10 @@ public class BitmapSectionsItemDecoration extends RecyclerView.ItemDecoration im
         if (position == RecyclerView.NO_POSITION) return;
         if (position == 0) outRect.top = enableTopPadding ? padding : AndroidUtilities.dp(4);
         if (position == adapter.getItemCount() - 1) outRect.bottom = padding;
+        if (position > 0 && parent.useSegmentedSections() && !parent.isInsideForcedSection(position)
+                && isViewTypeSection.run(adapter.getItemViewType(position - 1))) {
+            outRect.top += AndroidUtilities.dp(2);
+        }
     }
 
     @Override
@@ -153,6 +157,12 @@ public class BitmapSectionsItemDecoration extends RecyclerView.ItemDecoration im
         if (recyclerView != parent) return;
         updateBackgroundColor();
         if (!drawBackground) {
+            drawSectionsBackgrounds(canvas);
+            return;
+        }
+        if (parent.useSegmentedSections()) {
+            // The opaque interval optimization assumes a continuous fill between adjacent rows.
+            canvas.drawRect(0, 0, parent.getWidth(), parent.getHeight(), backgroundPaint);
             drawSectionsBackgrounds(canvas);
             return;
         }
@@ -328,7 +338,8 @@ public class BitmapSectionsItemDecoration extends RecyclerView.ItemDecoration im
     }
 
     private void drawSectionsBackgrounds(Canvas canvas) {
-        if (parent.isAnimating()) drawAnimatingSectionsBackgrounds(canvas);
+        if (parent.useSegmentedSections()) parent.drawSegmentedSectionsBackgrounds(canvas);
+        else if (parent.isAnimating()) drawAnimatingSectionsBackgrounds(canvas);
         else drawStableSectionsBackgrounds(canvas);
         drawForcedSectionsBackgrounds(canvas);
     }

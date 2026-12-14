@@ -139,7 +139,7 @@ public class TabStyleActivity extends BaseFragment {
             int slot = order.charAt(i) - '0';
             TextSettingsCell row = new TextSettingsCell(context);
             row.setTextAndIcon(getString(titles[slot]), R.drawable.msg_reorder, false);
-            row.setAlpha(slot == 1 && !visible[1] && !visible[5] || slot == 3 && !visible[4] ? .5f : 1f);
+            row.setAlpha(rowAlpha(slot, visible));
             row.setOnLongClickListener(v -> v.startDragAndDrop(ClipData.newPlainText("", ""),
                     new View.DragShadowBuilder(v), v, 0));
             row.setOnDragListener((v, event) -> {
@@ -148,11 +148,11 @@ public class TabStyleActivity extends BaseFragment {
                 if (source.getParent() != controls) return false;
                 switch (event.getAction()) {
                     case DragEvent.ACTION_DRAG_ENTERED:
-                        v.setBackgroundColor(getThemedColor(Theme.key_listSelector));
+                        v.setAlpha(.65f);
                         break;
                     case DragEvent.ACTION_DRAG_EXITED:
                     case DragEvent.ACTION_DRAG_ENDED:
-                        v.setBackgroundColor(getThemedColor(Theme.key_windowBackgroundWhite));
+                        v.setAlpha(rowAlpha(slot, visible));
                         break;
                     case DragEvent.ACTION_DROP:
                         int from = controls.indexOfChild(source) - 1;
@@ -218,6 +218,32 @@ public class TabStyleActivity extends BaseFragment {
             rebuild();
         });
         add(reset);
+        if (AppearanceConfig.dividerStyle() == AppearanceConfig.DIVIDER_SEGMENTS) {
+            styleRows();
+        }
+    }
+
+    private static float rowAlpha(int slot, boolean[] visible) {
+        return slot == 1 && !visible[1] && !visible[5] || slot == 3 && !visible[4] ? .5f : 1f;
+    }
+
+    private void styleRows() {
+        int outer = dp(AppearanceConfig.sectionRadius());
+        int inner = Math.min(outer, dp(8));
+        int fill = getThemedColor(Theme.key_windowBackgroundWhite);
+        for (int i = 0; i < controls.getChildCount(); i++) {
+            View row = controls.getChildAt(i);
+            if (row instanceof HeaderCell) continue;
+            View next = controls.getChildAt(i + 1);
+            boolean first = controls.getChildAt(i - 1) instanceof HeaderCell;
+            boolean last = next == null || next instanceof HeaderCell;
+            boolean slider = row instanceof SeekBarView;
+            int top = first ? outer : slider ? 0 : inner;
+            int bottom = last ? outer : next instanceof SeekBarView ? 0 : inner;
+            row.setBackground(Theme.createRoundRectDrawable(top, bottom, fill));
+            LinearLayout.LayoutParams lp = (LinearLayout.LayoutParams) row.getLayoutParams();
+            lp.setMargins(dp(12), first || slider ? 0 : dp(2), dp(12), 0);
+        }
     }
 
     private BlurredBackgroundDrawableViewFactory previewFactory(GlassSourceColor color) {

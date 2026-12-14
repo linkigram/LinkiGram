@@ -167,6 +167,8 @@ def main():
                 int darkBubble = resolve(Theme.key_chat_outBubble, true);
                 check(lightBubble != darkBubble, "provider light and dark palettes differ");
                 for (boolean dark : new boolean[]{false, true}) {
+                    check(resolve(Theme.key_windowBackgroundWhite, dark) != resolve(Theme.key_windowBackgroundGray, dark),
+                          "section gaps visible on tinted palette");
                     int fill = resolve(Theme.key_chat_outBubble, dark);
                     int text = resolve(Theme.key_chat_messageTextOut, dark);
                     int link = resolve(Theme.key_chat_messageLinkOut, dark);
@@ -206,6 +208,10 @@ def main():
                 ClientTheme.invalidatePalette();
                 check(resolve(Theme.key_dialogButton, false) != original, "wallpaper palette refreshed");
                 LinkiGramYouTheme.setSystemPalette(true);
+                for (boolean dark : new boolean[]{false, true}) {
+                    check(resolve(Theme.key_windowBackgroundWhite, dark) != resolve(Theme.key_windowBackgroundGray, dark),
+                          "section gaps visible on system palette");
+                }
                 check(LinkiGramYouTheme.usesSystemPalette() && resolve(Theme.key_dialogTextBlack, false) == 0xff141414,
                       "system palette keeps the on-surface fallback");
                 LinkiGramYouTheme.setSeedColor(0xff285499);

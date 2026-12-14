@@ -275,12 +275,12 @@ public final class LinkiGramYouTheme {
         int override = getRoleOverride(role, dark);
         if (override != 0) return override;
         if (usesSystemPalette()) {
-            return monetSurface(dark, role);
+            return separateBackground(monetSurface(dark, role), dark, role);
         }
         final int primary = primary(seed, dark);
         int surface = mix(dark ? 0xFF121212 : 0xFFFCFCFC, primary, dark ? 0.12f : 0.07f);
         if (dark) surface = mix(surface, Color.BLACK, SURFACE_DARKEN);
-        if (role == ClientTheme.BACKGROUND || role == ClientTheme.SURFACE) return surface;
+        if (role == ClientTheme.BACKGROUND || role == ClientTheme.SURFACE) return separateBackground(surface, dark, role);
         // surfaceContainerHigh: one tonal step above the base surface.
         if (dark) {
             int lift = mix(primary, Color.WHITE, 0.20f);
@@ -288,6 +288,11 @@ public final class LinkiGramYouTheme {
             return mix(container, Color.BLACK, SURFACE_DARKEN);
         }
         return mix(surface, primary, 0.10f);
+    }
+
+    private static int separateBackground(int surface, boolean dark, int role) {
+        if (role != ClientTheme.BACKGROUND) return surface;
+        return mix(surface, Color.BLACK, dark ? 0.34f : 0.055f);
     }
 
     public static int mix(int from, int to, float fraction) {

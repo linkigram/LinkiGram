@@ -158,6 +158,7 @@ public class OpenExteraSettingsActivity extends BaseNekoSettingsActivity {
     private View createHub(Context context) {
         LinearLayout hub = new LinearLayout(context);
         hub.setOrientation(LinearLayout.VERTICAL);
+        hub.setBackgroundColor(getThemedColor(Theme.key_windowBackgroundGray));
         hub.setFocusableInTouchMode(true);
         hub.setPadding(dp(12), dp(8), dp(12), dp(16));
 
@@ -208,6 +209,11 @@ public class OpenExteraSettingsActivity extends BaseNekoSettingsActivity {
         }
 
         final Context context = shortcutList.getContext();
+        final boolean segmented = app.exteraless.appearance.AppearanceConfig.dividerStyle()
+                == app.exteraless.appearance.AppearanceConfig.DIVIDER_SEGMENTS;
+        final int outer = dp(app.exteraless.appearance.AppearanceConfig.sectionRadius());
+        final int inner = Math.min(outer, dp(8));
+        final int fill = getThemedColor(Theme.key_windowBackgroundWhite);
         LinearLayout group = null;
         int section = 0;
         for (int i = 0; i < shortcuts.size(); i++) {
@@ -220,18 +226,28 @@ public class OpenExteraSettingsActivity extends BaseNekoSettingsActivity {
 
                 group = new LinearLayout(context);
                 group.setOrientation(LinearLayout.VERTICAL);
-                group.setBackground(Theme.createRoundRectDrawable(dp(16), getThemedColor(Theme.key_windowBackgroundWhite)));
+                if (!segmented) group.setBackground(Theme.createRoundRectDrawable(dp(16), fill));
                 group.setClipToOutline(true);
                 shortcutList.addView(group, LayoutHelper.createLinear(LayoutHelper.MATCH_PARENT, LayoutHelper.WRAP_CONTENT));
             }
             boolean divider = i + 1 < shortcuts.size() && shortcuts.get(i + 1).section == section;
             TextCell cell = new TextCell(context, getResourceProvider());
-            cell.setTextAndIcon(getString(shortcut.title), shortcut.icon, divider);
-            cell.setBackground(Theme.createSelectorDrawable(getThemedColor(Theme.key_listSelector), Theme.RIPPLE_MASK_ALL));
+            cell.setTextAndIcon(getString(shortcut.title), shortcut.icon, divider && !segmented);
             cell.setFocusable(true);
             cell.setOnClickListener(v -> shortcut.open.run());
             shortcutViews.put(shortcut.row, cell);
-            group.addView(cell, LayoutHelper.createLinear(LayoutHelper.MATCH_PARENT, LayoutHelper.WRAP_CONTENT));
+            if (segmented) {
+                boolean first = group.getChildCount() == 0;
+                android.graphics.drawable.Drawable surface = Theme.createRoundRectDrawable(
+                        first ? outer : inner, divider ? inner : outer, fill);
+                cell.setBackground(new android.graphics.drawable.RippleDrawable(
+                        android.content.res.ColorStateList.valueOf(getThemedColor(Theme.key_listSelector)), surface, null));
+                group.addView(cell, LayoutHelper.createLinear(LayoutHelper.MATCH_PARENT, LayoutHelper.WRAP_CONTENT,
+                        0, first ? 0 : 2, 0, 0));
+            } else {
+                cell.setBackground(Theme.createSelectorDrawable(getThemedColor(Theme.key_listSelector), Theme.RIPPLE_MASK_ALL));
+                group.addView(cell, LayoutHelper.createLinear(LayoutHelper.MATCH_PARENT, LayoutHelper.WRAP_CONTENT));
+            }
         }
     }
 
