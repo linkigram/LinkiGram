@@ -27,7 +27,7 @@ import org.telegram.ui.ActionBar.AlertDialog;
 import org.telegram.ui.ActionBar.Theme;
 import org.telegram.ui.Cells.HeaderCell;
 import org.telegram.ui.Cells.SettingsSearchCell;
-import org.telegram.ui.Components.IconBackgroundColors;
+import org.telegram.ui.Cells.TextCell;
 import org.telegram.ui.Components.LayoutHelper;
 import org.telegram.ui.Components.RecyclerListView;
 import org.telegram.ui.LaunchActivity;
@@ -36,10 +36,7 @@ import org.telegram.ui.ProxySettingsActivity;
 import java.util.ArrayList;
 import java.util.HashMap;
 
-import app.exteraless.ai.ui.AiSettingsActivity;
-import app.exteraless.pillstack.PillStackSettingsActivity;
 import app.exteraless.plugins.ui.PluginsActivity;
-import app.nimarkogram.messenger.appearance.SettingsIconColors;
 import app.nimarkogram.messenger.nfc.LinkiShareActivity;
 import app.nimarkogram.messenger.updater.LinkiUpdateSheet;
 import tw.nekomimi.nekogram.helpers.AppRestartHelper;
@@ -57,35 +54,30 @@ public class OpenExteraSettingsActivity extends BaseNekoSettingsActivity {
     private final HashMap<Integer, View> shortcutViews = new HashMap<>();
     private ArrayList<SettingsSearchResult> searchResults;
     private AboutHeaderCell aboutHeader;
-    private LinearLayout cards;
+    private LinearLayout shortcutList;
     private EditText searchField;
     private String searchText = "";
     private boolean refreshSearchOnResume;
-    private long iconStyleToken = -1;
     private final Runnable renderSearch = this::renderShortcuts;
 
     private static final class Shortcut {
         final int row;
         final int section;
         final int title;
-        final int description;
         final int icon;
-        final IconBackgroundColors colors;
         final Runnable open;
 
-        Shortcut(int row, int section, int title, int description, int icon, IconBackgroundColors colors, Runnable open) {
+        Shortcut(int row, int section, int title, int icon, Runnable open) {
             this.row = row;
             this.section = section;
             this.title = title;
-            this.description = description;
             this.icon = icon;
-            this.colors = colors;
             this.open = open;
         }
     }
 
-    private void addShortcut(int section, String key, int title, int description, int icon, IconBackgroundColors colors, Runnable open) {
-        shortcuts.add(new Shortcut(addRow(key), section, title, description, icon, colors, open));
+    private void addShortcut(int section, String key, int title, int icon, Runnable open) {
+        shortcuts.add(new Shortcut(addRow(key), section, title, icon, open));
     }
 
     @Override
@@ -95,73 +87,53 @@ public class OpenExteraSettingsActivity extends BaseNekoSettingsActivity {
 
         addRow("about");
         final int categories = R.string.OpenExteraCategories;
-        addShortcut(categories, "general", R.string.OpenExteraGeneral, R.string.LinkiHubGeneral,
-                R.drawable.msg_media, IconBackgroundColors.BLUE, () -> presentFragment(new OpenExteraGeneralActivity()));
-        addShortcut(categories, "appearance", R.string.OpenExteraAppearance, R.string.LinkiHubAppearance,
-                R.drawable.msg_theme, IconBackgroundColors.PURPLE, () -> presentFragment(new OpenExteraAppearanceActivity()));
-        addShortcut(categories, "textAnimation", R.string.NM_TA_Title, R.string.NM_TA_Master_Desc,
-                R.drawable.msg_edit, IconBackgroundColors.PURPLE, () -> presentFragment(new TextAnimationSettingsActivity()));
-        addShortcut(categories, "OEAppearanceFolders", R.string.OEAppearanceFolders, R.string.LinkiHubFolders,
-                R.drawable.msg_customize, IconBackgroundColors.BLUE, () -> {
-                    OpenExteraAppearanceActivity screen = new OpenExteraAppearanceActivity();
-                    if (presentFragment(screen)) AndroidUtilities.runOnUIThread(() -> screen.scrollToRow("foldersPreview", null));
-                });
-        addShortcut(categories, "OEAppearanceNavigation", R.string.OEAppearanceNavigation, R.string.LinkiHubNavigation,
-                R.drawable.msg_newphone, IconBackgroundColors.BLUE_DEEP, () -> presentFragment(new OpenExteraAppNavigationActivity()));
-        addShortcut(categories, "chats", R.string.OpenExteraChats, R.string.LinkiHubChats,
-                R.drawable.msg_discussion, IconBackgroundColors.BLUE_DEEP, () -> presentFragment(new OpenExteraChatsActivity()));
-        addShortcut(categories, "LinkiHubMessages", R.string.LinkiHubMessages, R.string.LinkiHubMessagesDescription,
-                R.drawable.msg_message, IconBackgroundColors.BLUE, () -> {
+        addShortcut(categories, "general", R.string.OpenExteraGeneral,
+                R.drawable.msg_media, () -> presentFragment(new OpenExteraGeneralActivity()));
+        addShortcut(categories, "appearance", R.string.OpenExteraAppearance,
+                R.drawable.msg_theme, () -> presentFragment(new OpenExteraAppearanceActivity()));
+        addShortcut(categories, "textAnimation", R.string.NM_TA_Title,
+                R.drawable.msg_edit, () -> presentFragment(new TextAnimationSettingsActivity()));
+        addShortcut(categories, "chats", R.string.OpenExteraChats,
+                R.drawable.msg_discussion, () -> presentFragment(new OpenExteraChatsActivity()));
+        addShortcut(categories, "LinkiHubMessages", R.string.LinkiHubMessages,
+                R.drawable.msg_message, () -> {
                     OpenExteraChatsActivity screen = new OpenExteraChatsActivity();
                     if (presentFragment(screen)) AndroidUtilities.runOnUIThread(() -> screen.scrollToRow("articleEditorDrafts", null));
                 });
-        addShortcut(categories, "OEChatsMedia", R.string.OEChatsMedia, R.string.LinkiHubMedia,
-                R.drawable.msg_addphoto, IconBackgroundColors.CYAN, () -> presentFragment(new OpenExteraChatsActivity(OpenExteraChatsActivity.SCREEN_MEDIA)));
-        addShortcut(categories, "NM_QuickPrivacyModes", R.string.NM_QuickPrivacyModes, R.string.LinkiHubPrivacy,
-                R.drawable.msg_secret_solar, IconBackgroundColors.GREEN, () -> presentFragment(new QuickPrivacyModesActivity()));
-        addShortcut(categories, "OEGeneralAyuMoments", R.string.OEGeneralAyuMoments, R.string.LinkiHubAyu,
-                R.drawable.msg_delete, IconBackgroundColors.RED, () -> presentFragment(new OpenExteraAyuMomentsActivity()));
-        addShortcut(categories, "plugins", R.string.OpenExteraPlugins, R.string.LinkiHubPlugins,
-                R.drawable.msg_plugins, IconBackgroundColors.PURPLE, () -> presentFragment(new PluginsActivity()));
-        addShortcut(categories, "OEAiTitle", R.string.OEAiTitle, R.string.LinkiHubAi,
-                R.drawable.msg_settings, IconBackgroundColors.PURPLE, () -> presentFragment(new AiSettingsActivity()));
-        addShortcut(categories, "linkiShare", R.string.NM_LS_Title, R.string.LinkiHubShare,
-                R.drawable.msg_share, IconBackgroundColors.GREEN, () -> presentFragment(new LinkiShareActivity()));
+        addShortcut(categories, "plugins", R.string.OpenExteraPlugins,
+                R.drawable.msg_plugins, () -> presentFragment(new PluginsActivity()));
+        addShortcut(categories, "linkiShare", R.string.NM_LS_Title,
+                R.drawable.msg_share, () -> presentFragment(new LinkiShareActivity()));
         rowMap.put("NM_LS_Title", rowMap.get("linkiShare"));
-        addShortcut(categories, "PillStackTitle", R.string.PillStackTitle, R.string.LinkiHubPills,
-                R.drawable.msg_fave, IconBackgroundColors.CYAN, () -> presentFragment(new PillStackSettingsActivity()));
-        addShortcut(categories, "OECloudTitle", R.string.OECloudTitle, R.string.LinkiHubCloud,
-                R.drawable.cloud_sync, IconBackgroundColors.BLUE, () -> presentFragment(new OpenExteraCloudActivity()));
-        addShortcut(categories, "other", R.string.OpenExteraOther, R.string.LinkiHubOther,
-                R.drawable.msg_settings_old, IconBackgroundColors.GRAY, () -> presentFragment(new OpenExteraOtherActivity()));
-        addShortcut(categories, "ProxySettings", R.string.ProxySettings, R.string.LinkiHubProxy,
-                R.drawable.proxy_on_solar, IconBackgroundColors.GREEN, () -> presentFragment(new ProxySettingsActivity()));
-        addShortcut(categories, "NM_WSB_Title", R.string.NM_WSB_Title, R.string.LinkiHubBypass,
-                R.drawable.proxy_on_solar, IconBackgroundColors.GREEN, () -> presentFragment(
+        addShortcut(categories, "other", R.string.OpenExteraOther,
+                R.drawable.msg_settings_old, () -> presentFragment(new OpenExteraOtherActivity()));
+        addShortcut(categories, "ProxySettings", R.string.ProxySettings,
+                R.drawable.proxy_on_solar, () -> presentFragment(new ProxySettingsActivity()));
+        addShortcut(categories, "NM_WSB_Title", R.string.NM_WSB_Title,
+                R.drawable.proxy_on_solar, () -> presentFragment(
                         new app.nimarkogram.messenger.wsbypass.preferences.WsBypassPreferencesActivity()));
-        addShortcut(categories, "LinkiHubUpdates", R.string.LinkiHubUpdates, R.string.LinkiHubUpdatesDescription,
-                R.drawable.msg_info, IconBackgroundColors.BLUE, () -> LinkiUpdateSheet.show(this));
+        addShortcut(categories, "LinkiHubUpdates", R.string.LinkiHubUpdates,
+                R.drawable.msg_info, () -> LinkiUpdateSheet.show(this));
 
         final int links = R.string.OpenExteraLinks;
-        addShortcut(links, "channel", R.string.ProfileChannel, 0,
-                R.drawable.msg_channel, IconBackgroundColors.BLUE, () -> openChannel("serostgram"));
-        addShortcut(links, "source", R.string.OpenExteraSource, 0,
-                R.drawable.msg_language, IconBackgroundColors.GRAY, () -> {
+        addShortcut(links, "channel", R.string.ProfileChannel,
+                R.drawable.msg_channel, () -> openChannel("serostgram"));
+        addShortcut(links, "source", R.string.OpenExteraSource,
+                R.drawable.msg_language, () -> {
                     if (getParentActivity() != null) Browser.openUrl(getParentActivity(), "https://github.com/linkigram/LinkiGram");
                 });
-        addShortcut(links, "LinkiHubRestart", R.string.LinkiHubRestart, 0,
-                R.drawable.msg_retry, IconBackgroundColors.ORANGE, this::confirmRestart);
+        addShortcut(links, "LinkiHubRestart", R.string.LinkiHubRestart,
+                R.drawable.msg_retry, this::confirmRestart);
 
-        final int design = R.string.OpenExteraDesignSection;
-        addShortcut(design, "designer", R.string.OpenExteraDesigner, 0,
-                R.drawable.msg_theme, IconBackgroundColors.PURPLE, () -> openChannel("the8055u"));
-        addShortcut(design, "designStudio", R.string.OpenExteraDesignStudio, 0,
-                R.drawable.msg_groups, IconBackgroundColors.CYAN, () -> openChannel("BlueprintDsgn"));
+        addShortcut(links, "designer", R.string.OpenExteraDesigner,
+                R.drawable.msg_theme, () -> openChannel("the8055u"));
+        addShortcut(links, "designStudio", R.string.OpenExteraDesignStudio,
+                R.drawable.msg_groups, () -> openChannel("BlueprintDsgn"));
     }
 
     @Override
     public View createView(Context context) {
-        cards = null;
+        shortcutList = null;
         searchField = null;
         searchResults = null;
         final View view = super.createView(context);
@@ -218,80 +190,54 @@ public class OpenExteraSettingsActivity extends BaseNekoSettingsActivity {
             }
         });
 
-        cards = new LinearLayout(context);
-        cards.setOrientation(LinearLayout.VERTICAL);
-        hub.addView(cards, LayoutHelper.createLinear(LayoutHelper.MATCH_PARENT, LayoutHelper.WRAP_CONTENT));
+        shortcutList = new LinearLayout(context);
+        shortcutList.setOrientation(LinearLayout.VERTICAL);
+        hub.addView(shortcutList, LayoutHelper.createLinear(LayoutHelper.MATCH_PARENT, LayoutHelper.WRAP_CONTENT));
         renderShortcuts();
         return hub;
     }
 
     private void renderShortcuts() {
-        if (cards == null) return;
-        cards.removeAllViews();
+        if (shortcutList == null) return;
+        shortcutList.removeAllViews();
         shortcutViews.clear();
-        iconStyleToken = SettingsIconColors.styleToken();
         final SettingsSearchResult.Query query = new SettingsSearchResult.Query(searchText);
         if (!query.isEmpty()) {
             renderSearchResults(query);
             return;
         }
 
-        final Context context = cards.getContext();
-        final boolean singleColumn = context.getResources().getConfiguration().fontScale >= 1.4f
-                || context.getResources().getConfiguration().screenWidthDp < 350;
+        final Context context = shortcutList.getContext();
+        LinearLayout group = null;
         int section = 0;
-        LinearLayout row = null;
-        for (Shortcut shortcut : shortcuts) {
+        for (int i = 0; i < shortcuts.size(); i++) {
+            Shortcut shortcut = shortcuts.get(i);
             if (section != shortcut.section) {
                 section = shortcut.section;
-                row = null;
                 HeaderCell header = new HeaderCell(context, getResourceProvider());
                 header.setText(getString(section));
-                cards.addView(header, LayoutHelper.createLinear(LayoutHelper.MATCH_PARENT, LayoutHelper.WRAP_CONTENT));
-            }
-            final View tile = createShortcut(context, shortcut);
-            shortcutViews.put(shortcut.row, tile);
-            if (shortcut.description == 0 || singleColumn) {
-                cards.addView(tile, LayoutHelper.createLinear(LayoutHelper.MATCH_PARENT, LayoutHelper.WRAP_CONTENT, 0, 0, 0, 8));
-                row = null;
-            } else if (row == null) {
-                row = new LinearLayout(context);
-                cards.addView(row, LayoutHelper.createLinear(LayoutHelper.MATCH_PARENT, LayoutHelper.WRAP_CONTENT, 0, 0, 0, 8));
-                row.addView(tile, new LinearLayout.LayoutParams(0, LayoutHelper.MATCH_PARENT, 1));
-            } else {
-                LinearLayout.LayoutParams params = new LinearLayout.LayoutParams(0, LayoutHelper.MATCH_PARENT, 1);
-                params.setMarginStart(dp(8));
-                row.addView(tile, params);
-                row = null;
-            }
-        }
-    }
+                shortcutList.addView(header, LayoutHelper.createLinear(LayoutHelper.MATCH_PARENT, LayoutHelper.WRAP_CONTENT));
 
-    private View createShortcut(Context context, Shortcut shortcut) {
-        final View tile;
-        if (shortcut.description == 0) {
-            TextView label = new TextView(context);
-            label.setText(getString(shortcut.title));
-            label.setTextSize(15);
-            label.setGravity(Gravity.CENTER_VERTICAL);
-            label.setTextColor(getThemedColor(Theme.key_windowBackgroundWhiteBlackText));
-            label.setPadding(dp(16), dp(10), dp(16), dp(10));
-            label.setBackground(Theme.createSimpleSelectorRoundRectDrawable(dp(14),
-                    getThemedColor(Theme.key_windowBackgroundWhite), getThemedColor(Theme.key_listSelector)));
-            tile = label;
-        } else {
-            LinkiHubCard card = new LinkiHubCard(context, getResourceProvider(), shortcut.colors);
-            card.setContent(shortcut.icon, getString(shortcut.title), getString(shortcut.description));
-            tile = card;
+                group = new LinearLayout(context);
+                group.setOrientation(LinearLayout.VERTICAL);
+                group.setBackground(Theme.createRoundRectDrawable(dp(16), getThemedColor(Theme.key_windowBackgroundWhite)));
+                group.setClipToOutline(true);
+                shortcutList.addView(group, LayoutHelper.createLinear(LayoutHelper.MATCH_PARENT, LayoutHelper.WRAP_CONTENT));
+            }
+            boolean divider = i + 1 < shortcuts.size() && shortcuts.get(i + 1).section == section;
+            TextCell cell = new TextCell(context, getResourceProvider());
+            cell.setTextAndIcon(getString(shortcut.title), shortcut.icon, divider);
+            cell.setBackground(Theme.createSelectorDrawable(getThemedColor(Theme.key_listSelector), Theme.RIPPLE_MASK_ALL));
+            cell.setFocusable(true);
+            cell.setOnClickListener(v -> shortcut.open.run());
+            shortcutViews.put(shortcut.row, cell);
+            group.addView(cell, LayoutHelper.createLinear(LayoutHelper.MATCH_PARENT, LayoutHelper.WRAP_CONTENT));
         }
-        tile.setFocusable(true);
-        tile.setOnClickListener(v -> shortcut.open.run());
-        return tile;
     }
 
     private void renderSearchResults(SettingsSearchResult.Query query) {
         if (searchResults == null) searchResults = SettingsHelper.onCreateSearchArray(this::presentFragment);
-        final Context context = cards.getContext();
+        final Context context = shortcutList.getContext();
         int count = 0;
         for (SettingsSearchResult result : searchResults) {
             if (!query.matches(result)) continue;
@@ -301,7 +247,7 @@ public class OpenExteraSettingsActivity extends BaseNekoSettingsActivity {
                 more.setTextColor(getThemedColor(Theme.key_windowBackgroundWhiteBlueText4));
                 more.setPadding(dp(16), dp(14), dp(16), dp(14));
                 more.setOnClickListener(v -> showSettingsSearchDialog(searchText));
-                cards.addView(more);
+                shortcutList.addView(more);
                 break;
             }
             final SettingsSearchCell cell = new SettingsSearchCell(context);
@@ -313,7 +259,7 @@ public class OpenExteraSettingsActivity extends BaseNekoSettingsActivity {
                 refreshSearchOnResume = true;
                 if (result.openRunnable != null) result.openRunnable.run();
             });
-            cards.addView(cell, LayoutHelper.createLinear(LayoutHelper.MATCH_PARENT, LayoutHelper.WRAP_CONTENT));
+            shortcutList.addView(cell, LayoutHelper.createLinear(LayoutHelper.MATCH_PARENT, LayoutHelper.WRAP_CONTENT));
             count++;
         }
         if (count == 0) {
@@ -322,7 +268,7 @@ public class OpenExteraSettingsActivity extends BaseNekoSettingsActivity {
             empty.setTextColor(getThemedColor(Theme.key_windowBackgroundWhiteGrayText));
             empty.setGravity(Gravity.CENTER);
             empty.setPadding(0, dp(24), 0, dp(24));
-            cards.addView(empty);
+            shortcutList.addView(empty);
         }
     }
 
@@ -332,8 +278,6 @@ public class OpenExteraSettingsActivity extends BaseNekoSettingsActivity {
         if (refreshSearchOnResume) {
             refreshSearchOnResume = false;
             searchResults = null;
-            renderShortcuts();
-        } else if (iconStyleToken != SettingsIconColors.styleToken()) {
             renderShortcuts();
         }
     }
@@ -412,7 +356,7 @@ public class OpenExteraSettingsActivity extends BaseNekoSettingsActivity {
 
     @Override
     protected void onItemClick(View view, int position, float x, float y) {
-        // The individual cards handle clicks.
+        // The individual shortcutList handle clicks.
     }
 
     @Override
