@@ -669,10 +669,12 @@ object AppearanceConfig {
      */
     @JvmStatic
     fun dividerHidden(): Boolean {
+        if (ClientTheme.mode() == ClientTheme.Mode.YOU) return true
         val cached = dividerHiddenCache
         if (cached != null) return cached
         val value = try {
-            dividerStyle() != DIVIDER_LINE || m3ListItems()
+            ensureLoaded()
+            dividerStyle.Int() != DIVIDER_LINE || m3ListItems()
         } catch (e: Exception) {
             false
         }
