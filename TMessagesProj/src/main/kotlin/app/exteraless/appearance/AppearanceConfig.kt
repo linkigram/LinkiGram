@@ -646,12 +646,9 @@ object AppearanceConfig {
     @JvmStatic
     fun dividerStyle(): Int {
         ensureLoaded()
-        if (ClientTheme.mode() == ClientTheme.Mode.YOU && !explicitDivider &&
-            dividerStyle.Int() == DIVIDER_LINE) return DIVIDER_SEGMENTS
+        if (ClientTheme.mode() == ClientTheme.Mode.YOU) return DIVIDER_SEGMENTS
         return dividerStyle.Int()
     }
-
-    private var explicitDivider = false
 
     const val DIVIDER_HIDDEN = 0
     const val DIVIDER_LINE = 1
@@ -686,7 +683,6 @@ object AppearanceConfig {
     /** Звать при смене стиля разделителя. */
     @JvmStatic
     fun invalidateDividerStyle() {
-        explicitDivider = getPreferences().contains(dividerStyle.key)
         dividerHiddenCache = null
     }
 
@@ -778,7 +774,6 @@ object AppearanceConfig {
     }
 
     private fun migrateLegacyKeys() {
-        explicitDivider = getPreferences().contains(dividerStyle.key)
         val legacyHidden = getPreferences().getBoolean("HideDividers", false)
         if (legacyHidden && dividerStyle.Int() != DIVIDER_HIDDEN) {
             dividerStyle.setConfigInt(DIVIDER_HIDDEN)

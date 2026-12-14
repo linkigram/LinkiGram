@@ -93,6 +93,7 @@ public final class ClientTheme {
     public static synchronized void invalidatePalette() {
         lightPalette = darkPalette = null;
         youGeometry = null;
+        app.exteraless.appearance.AppearanceConfig.invalidateDividerStyle();
     }
 
     public static int resolveColor(int key, int original) {

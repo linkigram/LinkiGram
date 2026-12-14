@@ -401,7 +401,6 @@ public class SettingsActivity extends BaseFragment implements NotificationCenter
         listView.setCaptureSectionsDecoratorAllowed(true);
         listView.adapter.setApplyBackground(false);
         listView.setSections();
-        if (ClientTheme.mode() == ClientTheme.Mode.YOU) listView.setSegmentedSectionsEnabled(false);
         listView.setSectionsDrawBackground(true);
         BaseFragmentSimpleGlass.setListViewParams(listView, 0, 0, dp(12), additionNavigationBarHeight + miniPlayerPadding);
         listView.setClipToPadding(false);

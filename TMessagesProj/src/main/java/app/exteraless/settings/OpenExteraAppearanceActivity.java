@@ -270,7 +270,7 @@ public class OpenExteraAppearanceActivity extends BaseNekoSettingsActivity {
         sectionsHeaderRow = addRow("sectionsHeader");
         sectionRadiusRow = ClientTheme.mode() == ClientTheme.Mode.STANDARD ? addRow("sectionRadius") : -1;
         separateHeadersRow = addRow("separateHeaders");
-        dividerStyleRow = addRow("dividerStyle");
+        dividerStyleRow = ClientTheme.mode() == ClientTheme.Mode.YOU ? -1 : addRow("dividerStyle");
         sectionsDividerRow = addRow();
 
         blurHeaderRow = addRow("blurHeader");
