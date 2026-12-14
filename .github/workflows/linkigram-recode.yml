@@ -5,12 +5,6 @@ on:
     branches:
       - codex/linkigram-3.0-signed-build
   workflow_dispatch:
-    inputs:
-      release_signing:
-        description: Use the existing LinkiGram release certificate
-        required: false
-        type: boolean
-        default: false
 
 permissions:
   contents: read
@@ -67,7 +61,6 @@ jobs:
           python3 Tools/test_linkishare.py
           python3 Tools/test_client_theme.py --json-jar "$RUNNER_TEMP/org-json.jar"
       - name: Restore the release key
-        if: github.event_name == 'push' || inputs.release_signing
         env:
           RELEASE_KEYSTORE: ${{ secrets.RELEASE_KEYSTORE_B64 }}
           RELEASE_STORE_PASSWORD: ${{ secrets.RELEASE_STORE_PASSWORD }}
@@ -87,7 +80,7 @@ jobs:
           echo "RELEASE_STORE_FILE=$RUNNER_TEMP/linkigram.keystore" >> "$GITHUB_ENV"
       - name: Build and verify the APK
         env:
-          RELEASE_SIGNING: ${{ github.event_name == 'push' || inputs.release_signing }}
+          RELEASE_SIGNING: 'true'
           RELEASE_STORE_PASSWORD: ${{ secrets.RELEASE_STORE_PASSWORD }}
           RELEASE_KEY_ALIAS: ${{ secrets.RELEASE_KEY_ALIAS }}
           RELEASE_KEY_PASSWORD: ${{ secrets.RELEASE_KEY_PASSWORD }}

@@ -33,6 +33,7 @@ jobs:
       CCACHE_NOHASHDIR: "true"
       CCACHE_MAXSIZE: "2G"
       NATIVE_TARGET: "universal"
+      RELEASE_CERT_SHA256: 627163ebca3d2b4d0ebe16a2c5aa3622b6eee0b90e425569da9924fca848b0b4
     steps:
       - name: Checkout
         uses: actions/checkout@v7
@@ -77,25 +78,49 @@ jobs:
             echo "org.gradle.jvmargs=-Xmx8G -XX:MaxMetaspaceSize=2G -XX:+UseParallelGC -XX:+HeapDumpOnOutOfMemoryError -Dfile.encoding=UTF-8" >> gradle.properties
           fi
           cat gradle.properties
-      - name: Restore signing key
+      - name: Restore the release key
         env:
-          RELEASE_KEYSTORE: ${{ secrets.RELEASE_KEYSTORE }}
+          RELEASE_KEYSTORE: ${{ secrets.RELEASE_KEYSTORE_B64 }}
+          RELEASE_STORE_PASSWORD: ${{ secrets.RELEASE_STORE_PASSWORD }}
+          RELEASE_KEY_ALIAS: ${{ secrets.RELEASE_KEY_ALIAS }}
+          RELEASE_KEY_PASSWORD: ${{ secrets.RELEASE_KEY_PASSWORD }}
         run: |
-          if [ -n "$RELEASE_KEYSTORE" ]; then
-            echo "$RELEASE_KEYSTORE" | base64 -d > TMessagesProj/release.keystore
-            echo "signing key restored"
-          else
-            echo "RELEASE_KEYSTORE не задан — сборка подпишется отладочным ключом"
+          if [[ -z "$RELEASE_KEYSTORE" || -z "$RELEASE_STORE_PASSWORD" || -z "$RELEASE_KEY_ALIAS" || -z "$RELEASE_KEY_PASSWORD" ]]; then
+            echo "::error::LinkiGram release-signing secrets are missing"
+            exit 1
           fi
+          umask 077
+          printf '%s' "$RELEASE_KEYSTORE" | base64 -d > "$RUNNER_TEMP/linkigram.keystore"
+          keytool -exportcert -keystore "$RUNNER_TEMP/linkigram.keystore" \
+            -storepass:env RELEASE_STORE_PASSWORD -alias "$RELEASE_KEY_ALIAS" \
+            > "$RUNNER_TEMP/linkigram-signing-cert.der"
+          echo "$RELEASE_CERT_SHA256  $RUNNER_TEMP/linkigram-signing-cert.der" | sha256sum --check
+          echo "RELEASE_STORE_FILE=$RUNNER_TEMP/linkigram.keystore" >> "$GITHUB_ENV"
       - name: Release Build
         id: release_build_step
         env:
+          RELEASE_STORE_PASSWORD: ${{ secrets.RELEASE_STORE_PASSWORD }}
+          RELEASE_KEY_ALIAS: ${{ secrets.RELEASE_KEY_ALIAS }}
+          RELEASE_KEY_PASSWORD: ${{ secrets.RELEASE_KEY_PASSWORD }}
+          TELEGRAM_APP_ID: ${{ secrets.TELEGRAM_API_ID }}
+          TELEGRAM_APP_HASH: ${{ secrets.TELEGRAM_API_HASH }}
           COMMIT_ID: ${{ github.event.head_commit.id || github.sha }}
         run: |
           export LOCAL_PROPERTIES="${{ secrets.LOCAL_PROPERTIES }}"
           export BUILD_TIMESTAMP=$(date +%s)
           echo "build_timestamp=$BUILD_TIMESTAMP" >> "$GITHUB_OUTPUT"
-          ./gradlew TMessagesProj:assembleRelease
+          set -euo pipefail
+          ./gradlew TMessagesProj:assembleRelease -x :TMessagesProj:uploadCrashlyticsMappingFileRelease
+          shopt -s nullglob
+          apks=(TMessagesProj/build/outputs/apk/release/*.apk)
+          test "${#apks[@]}" -gt 0
+          for apk in "${apks[@]}"; do
+            certificate=$("$ANDROID_HOME/build-tools/36.0.0/apksigner" verify --print-certs "$apk")
+            grep -Fx "Signer #1 certificate SHA-256 digest: $RELEASE_CERT_SHA256" <<< "$certificate"
+          done
+      - name: Remove the signing key
+        if: always()
+        run: rm -f "$RUNNER_TEMP/linkigram.keystore"
       - name: Upload arm64-v8a Artifact
         uses: actions/upload-artifact@v7
         with:
