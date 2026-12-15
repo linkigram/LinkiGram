@@ -1,0 +1,13 @@
+<resources>
+    <string name="LinkiMotionTitle">Animated artwork</string>
+    <string name="LinkiMotionPrivacy">When enabled, song title, artist, album and duration are sent to artwork services. Available for card, wide and full covers.</string>
+    <string name="LinkiMotionEnable">Enable</string>
+    <string name="LinkiMotionWifi">Wi-Fi only</string>
+    <string name="LinkiMotionPower">Pause in battery saver</string>
+    <string name="LinkiMotionSource">Preferred source</string>
+    <string name="LinkiMotionAuto">Auto</string>
+    <string name="LinkiMotionQuality">Video quality</string>
+    <string name="LinkiMotionLimit">Cache limit</string>
+    <string name="LinkiMotionUnit">MB</string>
+    <string name="LinkiMotionClear">Clear cache</string>
+</resources>

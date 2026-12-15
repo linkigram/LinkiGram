@@ -106,6 +106,7 @@ public class PlayerStyleEditor extends LinearLayout {
         spinRow = addChip(coverChips, R.string.OEPlayerDiscSpin, AppearanceConfig.playerDiscSpin);
         swipeRow = addChip(coverChips, R.string.OEPlayerCoverSwipe, AppearanceConfig.playerCoverSwipe);
         extendRow = addChip(coverChips, R.string.OEPlayerCoverExtend, AppearanceConfig.playerCoverExtend);
+        addMotionSettings();
         addHeader(R.string.OEPlayerStyleColors);
         addSegmented(new String[]{getString(R.string.OEPlayerColorsCover), getString(R.string.OEPlayerColorsTheme)},
                 () -> PlayerStyle.themeColors() ? 1 : 0, value -> AppearanceConfig.playerColors.setConfigInt(value));
@@ -335,6 +336,43 @@ public class PlayerStyleEditor extends LinearLayout {
         if (view != null) {
             view.setVisibility(visible ? VISIBLE : GONE);
         }
+    }
+
+    private void addMotionSettings() {
+        addHeader(R.string.LinkiMotionTitle);
+        addInfo(R.string.LinkiMotionPrivacy);
+        ChipGroup toggles = addChips();
+        addChip(toggles, R.string.LinkiMotionEnable, AppearanceConfig.motionEnabled);
+        addChip(toggles, R.string.LinkiMotionWifi, AppearanceConfig.motionWifi);
+        addChip(toggles, R.string.LinkiMotionPower, AppearanceConfig.motionSavePower);
+        addInfo(R.string.LinkiMotionSource);
+        addSegmented(new String[]{getString(R.string.LinkiMotionAuto), "Boidu", "M8tec", "NopXx", "Apple"},
+                AppearanceConfig.motionSource::Int, AppearanceConfig.motionSource::setConfigInt);
+        addInfo(R.string.LinkiMotionQuality);
+        addSegmented(new String[]{"360p", "720p", "1080p"},
+                AppearanceConfig.motionQuality::Int, AppearanceConfig.motionQuality::setConfigInt);
+        TextView clear = new TextView(getContext());
+        Runnable refreshUsage = () -> MotionLoader.usage(false, bytes -> showUsage(clear, bytes));
+        addSlider(R.string.LinkiMotionLimit, 32, 512, 32, getString(R.string.LinkiMotionUnit),
+                MotionLoader::limit, value -> {
+                    AppearanceConfig.motionLimit.setConfigInt(value);
+                    clear.removeCallbacks(refreshUsage);
+                    clear.postDelayed(refreshUsage, 250);
+                });
+        clear.setGravity(Gravity.CENTER_VERTICAL);
+        clear.setTextSize(TypedValue.COMPLEX_UNIT_DIP, 15);
+        clear.setText(getString(R.string.LinkiMotionClear));
+        clear.setOnClickListener(v -> MotionLoader.usage(true, bytes -> showUsage(clear, bytes)));
+        section.addView(clear, LayoutHelper.createLinear(LayoutHelper.MATCH_PARENT, 48, 24, 0, 24, 0));
+        parts.add(new Part() {
+            public void bind(PlayerColors c) { clear.setTextColor(c.primary); }
+            public void refresh() { refreshUsage.run(); }
+        });
+        refreshUsage.run();
+    }
+
+    private void showUsage(TextView clear, long bytes) {
+        clear.setText(getString(R.string.LinkiMotionClear) + " · " + AndroidUtilities.formatFileSize(bytes));
     }
 
     private void addHeader(int textRes) {

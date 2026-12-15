@@ -103,7 +103,7 @@ public class PlayerSheet extends BottomSheet implements NotificationCenter.Notif
     private final PlayerIcon moreIcon = PlayerIcon.fill(PlayerIcon.MORE, 24);
     private final TextView headerLabel;
     private final TextView headerTitle;
-    private final CoverImage cover;
+    private final MotionCover cover;
     private final LinearLayout titleRow;
     private final TextView titleView;
     private final TextView artistView;
@@ -376,7 +376,7 @@ public class PlayerSheet extends BottomSheet implements NotificationCenter.Notif
         header.addView(headerCenter, LayoutHelper.createFrame(LayoutHelper.MATCH_PARENT, LayoutHelper.WRAP_CONTENT, Gravity.CENTER, 56, 0, 56, 0));
         layout.addView(header);
 
-        cover = new CoverImage(context, 120);
+        cover = new MotionCover(context);
         cover.setRadius(dp(28));
         cover.setListener(fallbackSeed, this::onSeed);
         cover.setOutlineProvider(new ViewOutlineProvider() {
@@ -925,7 +925,7 @@ public class PlayerSheet extends BottomSheet implements NotificationCenter.Notif
         morphFromColor = mini.getCardColor();
         recycleSnapshot();
         morphSnapshot = mini.captureCard();
-        Bitmap bitmap = coverView instanceof CoverImage ? ((CoverImage) coverView).getImageReceiver().getBitmap() : null;
+        Bitmap bitmap = (coverView == cover ? cover.getImageReceiver() : smallCover.getImageReceiver()).getBitmap();
         morphCoverBitmap = bitmap != null ? bitmap : mini.getCoverBitmap();
         rectInRoot(coverView, morphCoverTo);
         morphCoverToRadius = coverView == cover ? cover.getRadius() * cover.getScaleX() : dp(16);
@@ -1126,6 +1126,7 @@ public class PlayerSheet extends BottomSheet implements NotificationCenter.Notif
     }
 
     private void detach() {
+        cover.close();
         if (detached) {
             return;
         }
@@ -1183,7 +1184,7 @@ public class PlayerSheet extends BottomSheet implements NotificationCenter.Notif
         } else if (id == NotificationCenter.audioInfoLoaded) {
             MessageObject mo = current;
             if (mo != null && PlayerArt.isPlaying(mo)) {
-                cover.setMessage(mo);
+                cover.bind(mo, query(mo).album);
                 smallCover.setMessage(mo);
                 if (lyricsMode && lyricsView.getState() != LyricsView.STATE_LYRICS) {
                     lyricsKey = null;
@@ -1193,7 +1194,7 @@ public class PlayerSheet extends BottomSheet implements NotificationCenter.Notif
         } else if (id == NotificationCenter.fileLoaded) {
             MessageObject mo = current;
             if (mo != null && mo.getDocument() != null && TextUtils.equals((String) args[0], FileLoader.getAttachFileName(mo.getDocument()))) {
-                cover.setMessage(mo);
+                cover.bind(mo, query(mo).album);
                 smallCover.setMessage(mo);
                 if (lyricsMode && (lyricsView.getState() != LyricsView.STATE_LYRICS)) {
                     lyricsKey = null;
@@ -1222,7 +1223,7 @@ public class PlayerSheet extends BottomSheet implements NotificationCenter.Notif
         artistView.setText(mo.getMusicAuthor());
         smallTitle.setText(mo.getMusicTitle());
         smallArtist.setText(mo.getMusicAuthor());
-        cover.setMessage(mo);
+        cover.bind(mo, query(mo).album);
         smallCover.setMessage(mo);
         if (changed) {
             Integer seed = PlayerStyle.themeColors() ? null : PlayerArt.cachedSeed(mo);
@@ -2321,6 +2322,7 @@ public class PlayerSheet extends BottomSheet implements NotificationCenter.Notif
             cover.setRadius(0);
         }
         cover.setDisc(style == PlayerStyle.COVER_DISC, colors.surface);
+        cover.schedule();
         cover.invalidateOutline();
         coverScrim.setVisibility(framed ? View.GONE : View.VISIBLE);
         coverScrim.invalidate();

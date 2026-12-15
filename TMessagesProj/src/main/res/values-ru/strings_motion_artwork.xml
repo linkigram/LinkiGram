@@ -1,0 +1,13 @@
+<resources>
+    <string name="LinkiMotionTitle">Анимированные обложки</string>
+    <string name="LinkiMotionPrivacy">Для поиска сервисы обложек получат название трека, исполнителя, альбом и длительность. Доступно для карточки, широких и полноэкранных обложек.</string>
+    <string name="LinkiMotionEnable">Включить</string>
+    <string name="LinkiMotionWifi">Только Wi-Fi</string>
+    <string name="LinkiMotionPower">Пауза при энергосбережении</string>
+    <string name="LinkiMotionSource">Предпочтительный источник</string>
+    <string name="LinkiMotionAuto">Авто</string>
+    <string name="LinkiMotionQuality">Качество видео</string>
+    <string name="LinkiMotionLimit">Размер кэша</string>
+    <string name="LinkiMotionUnit">МБ</string>
+    <string name="LinkiMotionClear">Очистить кэш</string>
+</resources>

@@ -318,6 +318,24 @@ object AppearanceConfig {
         addConfig("OEPlayerLrclibAllowed", ConfigItem.configTypeBool, false)
 
     @JvmField
+    val motionEnabled = addConfig("LinkiMotionEnabled", ConfigItem.configTypeBool, false)
+
+    @JvmField
+    val motionWifi = addConfig("LinkiMotionWifi", ConfigItem.configTypeBool, true)
+
+    @JvmField
+    val motionSavePower = addConfig("LinkiMotionSavePower", ConfigItem.configTypeBool, true)
+
+    @JvmField
+    val motionSource = addConfig("LinkiMotionSource", ConfigItem.configTypeInt, 0)
+
+    @JvmField
+    val motionQuality = addConfig("LinkiMotionQuality", ConfigItem.configTypeInt, 1)
+
+    @JvmField
+    val motionLimit = addConfig("LinkiMotionLimit", ConfigItem.configTypeInt, 128)
+
+    @JvmField
     val playerCoverStyle = addConfig("OEPlayerCoverStyle", ConfigItem.configTypeInt, 0)
 
     @JvmField
@@ -408,6 +426,7 @@ object AppearanceConfig {
     fun playerStyleItems(): List<ConfigItem> {
         ensureLoaded()
         return listOf(
+            motionEnabled, motionWifi, motionSavePower, motionSource, motionQuality, motionLimit,
             playerCoverStyle, playerCoverSize, playerCoverRadius, playerDiscSpin, playerCoverSwipe,
             playerTitleAlign, playerTitleSize, playerTitleAbove, playerOrder, playerShowActions,
             playerShowModes, playerShowLike, playerShowSource, playerWavy, playerControlsSize, playerActionsStyle,
