@@ -24,7 +24,7 @@ import tw.nekomimi.nekogram.NekoConfig;
 
 public class AyuGhostUtils {
 
-    private static final int OFFLINE_DELAY_MS = 1000;
+
 
     public static volatile boolean storyGhostSession;
 
@@ -145,8 +145,8 @@ public class AyuGhostUtils {
             if (response instanceof TLRPC.TL_messages_affectedMessages res) {
                 MessagesController.getInstance(account).processNewDifferenceParams(-1, res.pts, -1, res.pts_count);
             }
-            if (!internal && NekoConfig.sendOfflinePacketAfterOnline.Bool()) {
-                scheduleOffline(account, owner);
+            if (offlineAfterActivity()) {
+                performStatusRequest(account, true);
             }
         });
     }
@@ -196,7 +196,7 @@ public class AyuGhostUtils {
             status.offline = true;
         }
 
-        return InterceptResult.Proceed(afterSend(account, request, delegate));
+        return InterceptResult.Proceed(delegate);
     }
 
     private static boolean hideTyping(TLObject request) {
@@ -233,18 +233,22 @@ public class AyuGhostUtils {
         return InterceptResult.Blocked(delegate);
     }
 
-    private static RequestDelegate afterSend(int account, TLObject request, RequestDelegate delegate) {
-        if (!isImmediateSend(request)) return delegate;
+    private static boolean offlineAfterActivity() {
+        return !NekoConfig.sendOnlinePackets.Bool() || NekoConfig.sendOfflinePacketAfterOnline.Bool();
+    }
+
+    // Keep presence handling independent of the regular and timestamped RPC callbacks.
+    public static Runnable afterSuccessfulSend(int account, TLObject request) {
+        if (!isImmediateSend(request)) return null;
         TLRPC.InputPeer peer = extractPeerFromSendObject(request);
         Long dialogId = getDialogId(peer);
         boolean allowReadAfterSend = dialogId != null && !NekoConfig.sendReadMessagePackets.Bool()
                 && NekoConfig.markReadAfterSend.Bool();
-        boolean goOffline = NekoConfig.sendOfflinePacketAfterOnline.Bool();
-        if (!allowReadAfterSend && !goOffline) return delegate;
         long owner = UserConfig.getInstance(account).getClientUserId();
-        return (response, error) -> {
-            if (delegate != null) delegate.run(response, error);
-            if (error != null || response == null || owner == 0 || UserConfig.getInstance(account).getClientUserId() != owner) return;
+        if (owner == 0) return null;
+        return () -> {
+            if (UserConfig.getInstance(account).getClientUserId() != owner) return;
+            if (offlineAfterActivity()) performStatusRequest(account, true);
             if (allowReadAfterSend && mayReadAfterSend(account, owner, dialogId)) {
                 MessagesStorage.getInstance(account).getDialogMaxMessageId(dialogId, maxId -> {
                     if (maxId > 0 && mayReadAfterSend(account, owner, dialogId)) {
@@ -252,24 +256,12 @@ public class AyuGhostUtils {
                     }
                 });
             }
-            if (goOffline && NekoConfig.sendOfflinePacketAfterOnline.Bool()) {
-                performStatusRequest(account, true);
-            }
         };
     }
 
     private static boolean mayReadAfterSend(int account, long owner, long dialogId) {
         return UserConfig.getInstance(account).getClientUserId() == owner && !NekoConfig.sendReadMessagePackets.Bool()
                 && NekoConfig.markReadAfterSend.Bool() && !AyuGhostPreferences.isReadExcluded(account, dialogId);
-    }
-
-    private static void scheduleOffline(int account, long owner) {
-        Utilities.globalQueue.postRunnable(() -> {
-            if (UserConfig.getInstance(account).getClientUserId() == owner
-                    && (!NekoConfig.sendOnlinePackets.Bool() || NekoConfig.sendOfflinePacketAfterOnline.Bool())) {
-                performStatusRequest(account, true);
-            }
-        }, OFFLINE_DELAY_MS);
     }
 
     private static Long extractDialogId(TLObject object) {

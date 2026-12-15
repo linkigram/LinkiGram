@@ -481,6 +481,7 @@ public class ConnectionsManager extends BaseController {
 
         try {
             final TLObject normalizedObject = FeedRequestNormalizer.normalize(currentAccount, pluginRequest);
+            final Runnable afterSend = AyuGhostUtils.afterSuccessfulSend(currentAccount, normalizedObject);
             NativeByteBuffer buffer = new NativeByteBuffer(normalizedObject.getObjectSize());
             normalizedObject.serializeToStream(buffer);
             normalizedObject.freeResources();
@@ -545,6 +546,13 @@ public class ConnectionsManager extends BaseController {
                     final TLObject finalResponse = resp;
                     final TLRPC.TL_error finalError = error;
                     Utilities.stageQueue.postRunnable(() -> {
+                        if (afterSend != null && finalError == null && finalResponse != null) {
+                            try {
+                                afterSend.run();
+                            } catch (Exception e) {
+                                FileLog.e(e);
+                            }
+                        }
                         TLObject pluginResponse = finalResponse;
                         TLRPC.TL_error pluginError = finalError;
                         // exteraless plugins: post_request_hook
