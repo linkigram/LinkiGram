@@ -11157,7 +11157,11 @@ public class SendMessagesHelper extends BaseController implements NotificationCe
         final long forcedPollGroupId = pollSendParams != null ? pollSendParams.groupId : 0;
         final boolean forceDisableCheckSentMedia = forcedPollGroupId != 0;
         final boolean groupMediaFinal = groupMedia;
+        final long queuedAt = android.os.SystemClock.elapsedRealtime();
         mediaSendQueue.postRunnable(() -> {
+            if (BuildVars.LOGS_ENABLED) {
+                FileLog.d("Media preparation queue wait = " + (android.os.SystemClock.elapsedRealtime() - queuedAt) + " ms");
+            }
             long beginTime = System.currentTimeMillis();
             HashMap<SendingMediaInfo, MediaSendPrepareWorker> workers;
             int count = media.size();
@@ -11248,7 +11252,7 @@ public class SendMessagesHelper extends BaseController implements NotificationCe
                         }
                         TLRPC.TL_photo photo = null;
                         String parentObject = null;
-                        if (!isEncrypted && info.ttl == 0 && !forceDisableCheckSentMedia) {
+                        if (!isEncrypted && !info.canDeleteAfter && info.ttl == 0 && !forceDisableCheckSentMedia) {
                             int sentFileType = info.highQuality ? (!isEncrypted ? MessagesStorage.SENT_FILE_TYPE_PHOTO_HIGH_QUALITY : MessagesStorage.SENT_FILE_TYPE_PHOTO_HIGH_QUALITY_ENCRYPTED) : (!isEncrypted ? MessagesStorage.SENT_FILE_TYPE_PHOTO : MessagesStorage.SENT_FILE_TYPE_PHOTO_ENCRYPTED);
                             if (info.discardLivePhoto) {
                                 sentFileType = info.highQuality ? MessagesStorage.SENT_FILE_TYPE_PHOTO_HIGH_QUALITY : MessagesStorage.SENT_FILE_TYPE_PHOTO;
@@ -11277,11 +11281,16 @@ public class SendMessagesHelper extends BaseController implements NotificationCe
                         } else {
                             worker.sync = new CountDownLatch(1);
                             mediaSendThreadPool.execute(() -> {
-                                worker.photo = accountInstance.getSendMessagesHelper().generatePhotoSizes(null, info.path, info.uri, info.highQuality);
-                                if (isEncrypted && info.canDeleteAfter) {
-                                    new File(info.path).delete();
+                                try {
+                                    worker.photo = accountInstance.getSendMessagesHelper().generatePhotoSizes(null, info.path, info.uri, info.highQuality);
+                                    if (worker.photo != null && isEncrypted && info.canDeleteAfter && info.path != null) {
+                                        new File(info.path).delete();
+                                    }
+                                } catch (Exception e) {
+                                    FileLog.e(e);
+                                } finally {
+                                    worker.sync.countDown();
                                 }
-                                worker.sync.countDown();
                             });
                         }
                     }
@@ -11908,7 +11917,7 @@ public class SendMessagesHelper extends BaseController implements NotificationCe
                                     parentObject = worker.parentObject;
                                 }
                             } else {
-                                if (!isEncrypted && info.ttl == 0 && !forceDisableCheckSentMedia) {
+                                if (!isEncrypted && !info.canDeleteAfter && info.ttl == 0 && !forceDisableCheckSentMedia) {
                                     final int sentFileType = info.highQuality ? (!isEncrypted ? MessagesStorage.SENT_FILE_TYPE_PHOTO_HIGH_QUALITY : MessagesStorage.SENT_FILE_TYPE_PHOTO_HIGH_QUALITY_ENCRYPTED) : !isEncrypted ? MessagesStorage.SENT_FILE_TYPE_PHOTO : MessagesStorage.SENT_FILE_TYPE_PHOTO_ENCRYPTED;
                                     Object[] sentData = accountInstance.getMessagesStorage().getSentFile(originalPath, sentFileType);
                                     if (sentData != null && sentData[0] instanceof TLRPC.TL_photo) {
@@ -11926,7 +11935,7 @@ public class SendMessagesHelper extends BaseController implements NotificationCe
                                 }
                                 if (photo == null) {
                                     photo = accountInstance.getSendMessagesHelper().generatePhotoSizes(info.path, info.uri);
-                                    if (isEncrypted && info.canDeleteAfter) {
+                                    if (photo != null && isEncrypted && info.canDeleteAfter && info.path != null) {
                                         new File(info.path).delete();
                                     }
                                 }

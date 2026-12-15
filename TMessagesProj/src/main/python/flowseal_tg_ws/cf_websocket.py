@@ -41,7 +41,48 @@ async def connect_cf_domains(candidates: Iterable[Tuple[str, str]], *, label: st
                              secure: bool, path: str = '/apiws', timeout: float = 10.0
                              ) -> Optional[Tuple[RawWebSocket, str]]:
     domains = list(candidates)
-    retry_single_domain = secure and len(domains) == 1
+    if len(domains) < 2 or not secure or not cf_prefers_tls():
+        return await _connect_sequence(domains, label, secure, path, timeout)
+
+    # A slow preferred endpoint must not block a healthy alternative for the
+    # whole handshake timeout. The extra dial uses TLS and carries no user data.
+    primary = asyncio.create_task(_connect_sequence(
+        domains[::2], label, secure, path, timeout, single_retry=False))
+    tasks = [primary]
+    winner = None
+    try:
+        done, pending = await asyncio.wait(tasks, timeout=0.25)
+        if done and primary.result() is not None:
+            winner = primary
+            return primary.result()
+        alternate = asyncio.create_task(_connect_sequence(
+            domains[1::2], label, secure, path, timeout, single_retry=False, tls_only=True))
+        tasks.append(alternate)
+        pending.add(alternate)
+        while pending:
+            done, pending = await asyncio.wait(pending, return_when=asyncio.FIRST_COMPLETED)
+            for task in done:
+                result = task.result()
+                if result is not None:
+                    winner = task
+                    return result
+        return None
+    finally:
+        for task in tasks:
+            if task is not winner:
+                task.add_done_callback(_discard_dial)
+                task.cancel()
+
+
+def _discard_dial(task):
+    if not task.cancelled() and task.exception() is None:
+        result = task.result()
+        if result is not None:
+            result[0].writer.transport.abort()
+
+
+async def _connect_sequence(domains, label, secure, path, timeout, *, single_retry=True, tls_only=False):
+    retry_single_domain = single_retry and secure and len(domains) == 1
     if retry_single_domain:
         domains.append(domains[0])
 
@@ -49,7 +90,7 @@ async def connect_cf_domains(candidates: Iterable[Tuple[str, str]], *, label: st
     tls_first = cf_prefers_tls()
 
     for index, (name, host) in enumerate(domains):
-        use_tls = secure and (tls_first != bool(timeouts % 2))
+        use_tls = tls_only or (secure and (tls_first != bool(timeouts % 2)))
         if retry_single_domain and index == 1 and timeouts == 0:
             # The first try was skipped because of _cf_timeout_until.
             use_tls = not tls_first

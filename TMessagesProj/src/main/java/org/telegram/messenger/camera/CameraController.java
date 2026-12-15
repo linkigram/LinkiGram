@@ -42,7 +42,6 @@ import java.util.ArrayList;
 import java.util.Collections;
 import java.util.Comparator;
 import java.util.List;
-import java.util.Locale;
 import java.util.concurrent.LinkedBlockingQueue;
 import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.ThreadPoolExecutor;
@@ -404,8 +403,45 @@ public class CameraController implements MediaRecorder.OnInfoListener {
         return value;
     }
 
+    public static final int CAPTURE_FAILED = -2;
+
+    private static int savePicture(File path, byte[] data, boolean mirror, boolean ignoreOrientation) {
+        if (data == null || data.length == 0) return CAPTURE_FAILED;
+        int orientation = getOrientation(data);
+        // Keep the original JPEG intact unless the front camera needs mirroring.
+        if (mirror) {
+            Bitmap source = null;
+            Bitmap flipped = null;
+            try {
+                source = BitmapFactory.decodeByteArray(data, 0, data.length);
+                if (source != null) {
+                    Matrix matrix = new Matrix();
+                    if (!ignoreOrientation && orientation != -1) matrix.setRotate(orientation);
+                    matrix.postScale(-1, 1);
+                    flipped = Bitmap.createBitmap(source, 0, 0, source.getWidth(), source.getHeight(), matrix, true);
+                    try (FileOutputStream stream = new FileOutputStream(path)) {
+                        if (flipped.compress(Bitmap.CompressFormat.JPEG, 80, stream)) return 0;
+                    }
+                }
+            } catch (Exception | OutOfMemoryError e) {
+                FileLog.e(e);
+            } finally {
+                if (flipped != null && flipped != source) flipped.recycle();
+                if (source != null) source.recycle();
+            }
+        }
+        try (FileOutputStream stream = new FileOutputStream(path)) {
+            stream.write(data);
+            return orientation;
+        } catch (Exception e) {
+            FileLog.e(e);
+            path.delete();
+            return CAPTURE_FAILED;
+        }
+    }
+
     public boolean takePicture(final File path, final boolean ignoreOrientation, final Object sessionObject, final Utilities.Callback<Integer> callback) {
-        if (sessionObject == null) {
+        if (sessionObject == null || path == null) {
             return false;
         }
         if (sessionObject instanceof CameraSession) {
@@ -414,73 +450,12 @@ public class CameraController implements MediaRecorder.OnInfoListener {
             final boolean flipFront = session.isFlipFront();
             Camera camera = info.camera;
             try {
-                camera.takePicture(null, null, (data, camera1) -> {
-                    Bitmap bitmap = null;
-                    int orientation = 0;
-                    int size = (int) (AndroidUtilities.getPhotoSize() / AndroidUtilities.density);
-                    String key = String.format(Locale.US, "%s@%d_%d", Utilities.MD5(path.getAbsolutePath()), size, size);
-                    try {
-                        BitmapFactory.Options options = new BitmapFactory.Options();
-                        options.inJustDecodeBounds = true;
-                        BitmapFactory.decodeByteArray(data, 0, data.length, options);
-                        //                    float scaleFactor = Math.max((float) options.outWidth / AndroidUtilities.getPhotoSize(), (float) options.outHeight / AndroidUtilities.getPhotoSize());
-                        //                    if (scaleFactor < 1) {
-                        //                        scaleFactor = 1;
-                        //                    }
-                        options.inJustDecodeBounds = false;
-                        //    options.inSampleSize = (int) scaleFactor;
-                        options.inPurgeable = true;
-                        bitmap = BitmapFactory.decodeByteArray(data, 0, data.length, options);
-                    } catch (Throwable e) {
-                        FileLog.e(e);
-                    }
-                    try {
-                        orientation = getOrientation(data);
-                        if (info.frontCamera != 0 && flipFront) {
-                            try {
-                                Matrix matrix = new Matrix();
-                                if (!ignoreOrientation && orientation != -1) {
-                                    matrix.setRotate(orientation);
-                                }
-                                orientation = 0;
-                                matrix.postScale(-1, 1);
-                                int width = bitmap.getWidth();
-                                int height = bitmap.getHeight();
-                                Bitmap scaled = Bitmap.createBitmap(bitmap, 0, 0, width, height, matrix, true);
-                                if (scaled != bitmap) {
-                                    bitmap.recycle();
-                                }
-                                FileOutputStream outputStream = new FileOutputStream(path);
-                                scaled.compress(Bitmap.CompressFormat.JPEG, 80, outputStream);
-                                outputStream.flush();
-                                outputStream.getFD().sync();
-                                outputStream.close();
-                                if (scaled != null) {
-                                    ImageLoader.getInstance().putImageToCache(new BitmapDrawable(scaled), key, false);
-                                }
-                                if (callback != null) {
-                                    callback.run(orientation);
-                                }
-                                return;
-                            } catch (Throwable e) {
-                                FileLog.e(e);
-                            }
-                        }
-                        FileOutputStream outputStream = new FileOutputStream(path);
-                        outputStream.write(data);
-                        outputStream.flush();
-                        outputStream.getFD().sync();
-                        outputStream.close();
-                        if (bitmap != null) {
-                            ImageLoader.getInstance().putImageToCache(new BitmapDrawable(bitmap), key, false);
-                        }
-                    } catch (Exception e) {
-                        FileLog.e(e);
-                    }
+                camera.takePicture(null, null, (data, camera1) -> threadPool.execute(() -> {
+                    int result = savePicture(path, data, info.frontCamera != 0 && flipFront, ignoreOrientation);
                     if (callback != null) {
-                        callback.run(orientation);
+                        AndroidUtilities.runOnUIThread(() -> callback.run(result));
                     }
-                });
+                }));
                 return true;
             } catch (Exception e) {
                 FileLog.e(e);

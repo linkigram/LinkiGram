@@ -56,7 +56,7 @@ public class Camera2Session {
 
     private boolean isError;
     private boolean isSuccess;
-    private boolean isClosed;
+    private volatile boolean isClosed;
 
     private final CameraManager cameraManager;
     private final boolean isFront;
@@ -457,16 +457,8 @@ public class Camera2Session {
                     imageReader = null;
                 }
                 thread.quitSafely();
-                AndroidUtilities.runOnUIThread(() -> {
-                    try {
-                        thread.join();
-                    } catch (Exception e) {
-                        FileLog.e(e);
-                    }
-                    if (afterCallback != null) {
-                        afterCallback.run();
-                    }
-                });
+                // Do not block the UI thread waiting for the camera looper to drain.
+                if (afterCallback != null) AndroidUtilities.runOnUIThread(afterCallback);
             });
         } else {
             if (captureSession != null) {
@@ -639,43 +631,59 @@ public class Camera2Session {
             CaptureRequest.Builder captureRequestBuilder = cameraDevice.createCaptureRequest(CameraDevice.TEMPLATE_STILL_CAPTURE);
             final int orientation = getJpegOrientation();
             captureRequestBuilder.set(CaptureRequest.JPEG_ORIENTATION, orientation);
-            imageReader.setOnImageAvailableListener(new ImageReader.OnImageAvailableListener() {
+            final ImageReader jpegReader = imageReader;
+            class PhotoCapture extends CameraCaptureSession.CaptureCallback implements ImageReader.OnImageAvailableListener {
+                private boolean finished;
+
+                private void finish(int result) {
+                    if (finished) return;
+                    finished = true;
+                    if (!isClosed) jpegReader.setOnImageAvailableListener(null, null);
+                    if (whenDone != null) AndroidUtilities.runOnUIThread(() -> whenDone.run(result));
+                }
+
+                @Override
+                public void onCaptureFailed(@NonNull CameraCaptureSession session, @NonNull CaptureRequest request, @NonNull CaptureFailure failure) {
+                    finish(CameraController.CAPTURE_FAILED);
+                }
+
+                @Override
+                public void onCaptureSequenceAborted(@NonNull CameraCaptureSession session, int sequenceId) {
+                    finish(CameraController.CAPTURE_FAILED);
+                }
+
                 @Override
                 public void onImageAvailable(ImageReader reader) {
-                    Image image = reader.acquireLatestImage();
-                    ByteBuffer buffer = image.getPlanes()[0].getBuffer();
-                    byte[] bytes = new byte[buffer.remaining()];
-                    buffer.get(bytes);
-
-                    FileOutputStream output = null;
-                    try {
-                        output = new FileOutputStream(file);
-                        output.write(bytes);
-                    } catch (IOException e) {
-                        e.printStackTrace();
-                    } finally {
-                        image.close();
-                        if (null != output) {
-                            try {
-                                output.close();
-                            } catch (IOException e) {
-                                e.printStackTrace();
+                    if (finished) return;
+                    if (isClosed) {
+                        finish(CameraController.CAPTURE_FAILED);
+                        return;
+                    }
+                    try (Image image = reader.acquireLatestImage()) {
+                        if (image == null) return;
+                        ByteBuffer buffer = image.getPlanes()[0].getBuffer();
+                        if (!buffer.hasRemaining()) throw new IOException("Empty camera JPEG");
+                        try (FileOutputStream output = new FileOutputStream(file)) {
+                            while (buffer.hasRemaining()) {
+                                if (output.getChannel().write(buffer) == 0) throw new IOException("Camera JPEG write stalled");
                             }
                         }
+                    } catch (IOException | RuntimeException e) {
+                        FileLog.e(e);
+                        file.delete();
+                        finish(CameraController.CAPTURE_FAILED);
+                        return;
                     }
-
-                    AndroidUtilities.runOnUIThread(() -> {
-                        if (whenDone != null) {
-                            whenDone.run(orientation);
-                        }
-                    });
+                    finish(orientation);
                 }
-            }, null);
+            }
+            PhotoCapture capture = new PhotoCapture();
+            jpegReader.setOnImageAvailableListener(capture, handler);
             if (scanningBarcode) {
                 captureRequestBuilder.set(CaptureRequest.CONTROL_SCENE_MODE, CameraMetadata.CONTROL_SCENE_MODE_BARCODE);
             }
             captureRequestBuilder.addTarget(imageReader.getSurface());
-            captureSession.capture(captureRequestBuilder.build(), new CameraCaptureSession.CaptureCallback() {}, null);
+            captureSession.capture(captureRequestBuilder.build(), capture, handler);
             return true;
         } catch (Exception e) {
             FileLog.e("Camera2Sessions takePicture error", e);

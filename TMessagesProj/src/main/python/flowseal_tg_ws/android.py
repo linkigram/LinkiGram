@@ -1,4 +1,4 @@
-"""Android lifecycle adapter; transport modules are unmodified upstream sources."""
+"""Android lifecycle adapter for LinkiGram’s bundled Flowseal transport."""
 import asyncio
 import logging
 import threading

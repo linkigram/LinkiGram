@@ -3898,7 +3898,7 @@ public class StoryRecorder implements NotificationCenter.NotificationCenterDeleg
                     if (qrScanner != null) {
                         qrScanner.setPaused(false);
                     }
-                    if (outputFile == null) {
+                    if (outputFile == null || orientation == CameraController.CAPTURE_FAILED) {
                         return;
                     }
                     int w = -1, h = -1;

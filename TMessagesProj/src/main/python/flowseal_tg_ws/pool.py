@@ -16,6 +16,7 @@ log = logging.getLogger('tg-mtproto-proxy')
 
 
 class _WsPool:
+    REFILL_GRACE = 0.25
     WS_POOL_MAX_AGE = 120.0
     WS_POOL_CHECK_INTERVAL = 5.0
     REFILL_BACKOFF_INITIAL = 1.0
@@ -23,6 +24,7 @@ class _WsPool:
 
     def __init__(self):
         self._idle: Dict[Tuple[int, bool, bool], deque] = {}
+        self._ready = {}
         self._refilling: Dict[Tuple[int, bool, bool], asyncio.Task] = {}
         self._rotating: Dict[Tuple[int, bool, bool], asyncio.Task] = {}
         self._refill_failures: Dict[Tuple[int, bool, bool], int] = {}
@@ -36,26 +38,35 @@ class _WsPool:
             return None
         key = (dc, is_media, is_test_dc)
         domains = ws_domains(dc, is_media)
-        now = time.monotonic()
+        bucket = self._idle.setdefault(key, deque())
+        deadline = time.monotonic() + self.REFILL_GRACE
+        while True:
+            now = time.monotonic()
+            while bucket:
+                ws, created = bucket.popleft()
+                if self._is_stale(ws, created, now):
+                    asyncio.create_task(self._quiet_close(ws))
+                    continue
+                stats.pool_hits += 1
+                self._schedule_refill(key, target_ip, domains)
+                return ws
 
-        bucket = self._idle.get(key)
-        if bucket is None:
-            bucket = deque()
-            self._idle[key] = bucket
-        while bucket:
-            ws, created = bucket.popleft()
-            age = now - created
-            if self._is_stale(ws, created, now):
-                asyncio.create_task(self._quiet_close(ws))
-                continue
-            stats.pool_hits += 1
-            log.debug("WS pool hit DC%d%s%s (age=%.1fs, left=%d)",
-                      dc, 't' if is_test_dc else '', 'm' if is_media else '', age, len(bucket))
             self._schedule_refill(key, target_ip, domains)
-            return ws
+            remaining = deadline - time.monotonic()
+            if key not in self._refilling or remaining <= 0:
+                break
+            # A refill fans out to several sockets. Wake on the first usable one,
+            # without cancelling the shared refill when a single client leaves.
+            ready = self._ready.setdefault(key, asyncio.Event())
+            ready.clear()
+            try:
+                await asyncio.wait_for(ready.wait(), remaining)
+            except asyncio.TimeoutError:
+                break
+            if self._idle.get(key) is not bucket:
+                break
 
         stats.pool_misses += 1
-        self._schedule_refill(key, target_ip, domains)
         return None
 
     def _is_stale(self, ws, created, now):
@@ -94,6 +105,8 @@ class _WsPool:
                         if self._refilling.get(key) is not asyncio.current_task():
                             return
                         bucket.append((ws, time.monotonic()))
+                        if key in self._ready:
+                            self._ready[key].set()
                         adopted.add(ws)
                         connected += 1
                 except Exception as exc:
@@ -125,6 +138,8 @@ class _WsPool:
                     await self._quiet_close(ws)
             if self._refilling.get(key) is asyncio.current_task():
                 self._refilling.pop(key, None)
+                if key in self._ready:
+                    self._ready.pop(key).set()
 
     def _schedule_rotation(self, key, target_ip, domains):
         if key in self._rotating:
@@ -218,6 +233,9 @@ class _WsPool:
                     ws.writer.close()
                 except Exception as exc:
                     log.debug("WS pool close failed: %r", exc)
+        for ready in self._ready.values():
+            ready.set()
+        self._ready.clear()
         self._idle.clear()
         self._refilling.clear()
         self._rotating.clear()

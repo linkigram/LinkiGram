@@ -106,6 +106,7 @@ jobs:
           apks=(TMessagesProj/build/outputs/apk/"${variant,,}"/*.apk)
           test "${#apks[@]}" -eq 1
           tools="$ANDROID_HOME/build-tools/36.0.0"
+          bash Tools/pack_release_apk.sh "${apks[0]}"
           badging=$("$tools/aapt2" dump badging "${apks[0]}")
           version_code=$(sed -n 's/^LINKIGRAM_VERSION_CODE=//p' gradle.properties)
           version_name=$(sed -n 's/^LINKIGRAM_VERSION_NAME=//p' gradle.properties)

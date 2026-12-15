@@ -27,6 +27,7 @@ import android.content.Intent;
 import android.content.pm.PackageManager;
 import android.graphics.Bitmap;
 import android.graphics.BitmapFactory;
+import android.graphics.Matrix;
 import android.graphics.Canvas;
 import android.graphics.Outline;
 import android.graphics.Paint;
@@ -1398,12 +1399,22 @@ public class ChatAttachAlertPhotoLayout extends ChatAttachAlert.AttachAlertLayou
                 final File cameraFile = AndroidUtilities.generatePicturePath(parentAlert.baseFragment instanceof ChatActivity && ((ChatActivity) parentAlert.baseFragment).isSecretChat(), null);
                 final boolean sameTakePictureOrientation = cameraView.getCameraSession().isSameTakePictureOrientation();
                 cameraView.getCameraSession().setFlipFront(parentAlert.baseFragment instanceof ChatActivity || parentAlert.avatarPicker == 2);
+                final long captureStarted = android.os.SystemClock.elapsedRealtime();
                 takingPhoto = CameraController.getInstance().takePicture(cameraFile, false, cameraView.getCameraSessionObject(), (orientation) -> {
                     takingPhoto = false;
+                    if (BuildVars.LOGS_ENABLED) {
+                        FileLog.d("Camera JPEG ready after " + (android.os.SystemClock.elapsedRealtime() - captureStarted) + " ms");
+                    }
                     if (cameraFile == null || parentAlert.destroyed) {
                         return;
                     }
-//                    Pair<Integer, Integer> orientation = AndroidUtilities.getImageOrientation(cameraFile);
+                    if (orientation == CameraController.CAPTURE_FAILED) {
+                        if (cameraView != null) {
+                            CameraController.getInstance().startPreview(cameraView.getCameraSessionObject());
+                            BulletinFactory.of(cameraView, resourcesProvider).createErrorBulletin(LocaleController.getString(R.string.ErrorOccurred)).show();
+                        }
+                        return;
+                    }
                     mediaFromExternalCamera = false;
                     int width = 0, height = 0;
                     try {
@@ -2772,24 +2783,28 @@ public class ChatAttachAlertPhotoLayout extends ChatAttachAlert.AttachAlertLayou
         }
         try {
             TextureView textureView = cameraView.getTextureView();
-            Bitmap bitmap = textureView.getBitmap();
-            if (bitmap != null) {
-                Bitmap newBitmap = Bitmap.createBitmap(bitmap, 0, 0, bitmap.getWidth(), bitmap.getHeight(), cameraView.getMatrix(), true);
-                bitmap.recycle();
-                bitmap = newBitmap;
-                Bitmap lastBitmap = Bitmap.createScaledBitmap(bitmap, 80, (int) (bitmap.getHeight() / (bitmap.getWidth() / 80.0f)), true);
-                if (lastBitmap != null) {
-                    if (lastBitmap != bitmap) {
-                        bitmap.recycle();
-                    }
-                    Utilities.blurBitmap(lastBitmap, 7);
+            int width = textureView.getWidth();
+            int height = textureView.getHeight();
+            if (width <= 0 || height <= 0 || !textureView.isAvailable()) return;
+            Bitmap preview = textureView.getBitmap(80, Math.max(1, Math.round(80f * height / width)));
+            if (preview == null) return;
+            Matrix transform = new Matrix(cameraView.getMatrix());
+            Utilities.globalQueue.postRunnable(() -> {
+                Bitmap thumbnail = null;
+                try {
+                    thumbnail = Bitmap.createBitmap(preview, 0, 0, preview.getWidth(), preview.getHeight(), transform, true);
+                    Utilities.blurBitmap(thumbnail, 7);
                     File file = new File(ApplicationLoader.getFilesDirFixed(), "cthumb.jpg");
-                    FileOutputStream stream = new FileOutputStream(file);
-                    lastBitmap.compress(Bitmap.CompressFormat.JPEG, 87, stream);
-                    lastBitmap.recycle();
-                    stream.close();
+                    try (FileOutputStream stream = new FileOutputStream(file)) {
+                        thumbnail.compress(Bitmap.CompressFormat.JPEG, 87, stream);
+                    }
+                } catch (Exception e) {
+                    FileLog.e(e);
+                } finally {
+                    if (thumbnail != null && thumbnail != preview) thumbnail.recycle();
+                    preview.recycle();
                 }
-            }
+            });
         } catch (Throwable ignore) {
 
         }

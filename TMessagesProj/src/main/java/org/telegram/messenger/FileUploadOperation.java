@@ -362,6 +362,13 @@ public class FileUploadOperation {
                 // TDLib uploads premium files over 8 sessions.
                 uploadConnectionsCount = AccountInstance.getInstance(currentAccount).getUserConfig().isPremium() ? ConnectionsManager.UploadConnectionsCountPremium : 4;
 
+                // Small photos fit in one pipelined session. Opening several cold
+                // proxy sockets makes completion depend on the slowest handshake.
+                if (currentType == ConnectionsManager.FileTypePhoto && estimatedSize == 0 && totalFileSize <= 1024 * 1024
+                        && app.nimarkogram.messenger.wsbypass.NimarkoWsBypassController.getInstance().isRunning()) {
+                    uploadConnectionsCount = 1;
+                }
+
                 if (isEncrypted) {
                     freeRequestIvs = new ArrayList<>(maxRequestsCount);
                     for (int a = 0; a < maxRequestsCount; a++) {

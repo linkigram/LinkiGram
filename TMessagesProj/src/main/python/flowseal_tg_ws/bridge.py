@@ -48,13 +48,15 @@ class MsgSplitter:
     Splits TCP stream data into individual MTProto transport packets
     so each can be sent as a separate WS frame.
     """
-    __slots__ = ('_proto', '_cipher_buf', '_plain_buf', '_disabled')
+    __slots__ = ('_abridged', '_cipher_buf', '_header', '_remaining', '_disabled')
 
     def __init__(self, proto_int: int):
-        self._proto = proto_int
+        self._abridged = proto_int == PROTO_ABRIDGED_INT
+        self._disabled = proto_int not in (PROTO_ABRIDGED_INT, PROTO_INTERMEDIATE_INT,
+                                           PROTO_PADDED_INTERMEDIATE_INT)
         self._cipher_buf = bytearray()
-        self._plain_buf = bytearray()
-        self._disabled = False
+        self._header = bytearray()
+        self._remaining = 0
 
     def split(self, chunk: bytes, plain: bytes) -> List[bytes]:
         if not chunk:
@@ -62,78 +64,58 @@ class MsgSplitter:
         if self._disabled:
             return [chunk]
 
-        self._cipher_buf.extend(chunk)
-        self._plain_buf.extend(plain)
-
+        # Only the length prefix needs plaintext. Keep fragmented bodies encrypted.
         parts = []
         offset = 0
-        buf_len = len(self._cipher_buf)
-        while offset < buf_len:
-            packet_len = self._next_packet_len(offset, buf_len - offset)
-            if packet_len is None:
-                break
-            if packet_len <= 0:
-                parts.append(bytes(self._cipher_buf) if offset == 0 else bytes(self._cipher_buf[offset:]))
-                offset = buf_len
-                self._disabled = True
-                break
-            if offset == 0 and packet_len == buf_len:
-                parts.append(bytes(self._cipher_buf))
-            else:
-                parts.append(bytes(self._cipher_buf[offset:offset + packet_len]))
-            offset += packet_len
+        size = len(chunk)
+        while offset < size:
+            start = offset
+            if not self._remaining:
+                first = self._header[0] if self._header else plain[offset]
+                short = self._abridged and first not in (0x7F, 0xFF)
+                prefix = 1 if short else 4
+                needed = prefix - len(self._header)
+                if size - offset < needed:
+                    self._header.extend(plain[offset:])
+                    self._cipher_buf.extend(chunk[offset:])
+                    break
+                if short:
+                    self._remaining = (first & 0x7F) * 4
+                else:
+                    if self._header:
+                        self._header.extend(plain[offset:offset + needed])
+                        length = _st_I_le.unpack(self._header)[0]
+                        self._header.clear()
+                    else:
+                        length = _st_I_le.unpack_from(plain, offset)[0]
+                    self._remaining = ((length >> 8) * 4 if self._abridged
+                                       else length & 0x7FFFFFFF)
+                offset += needed
+                if not self._remaining:
+                    self._disabled = True
+                    self._cipher_buf.extend(chunk[start:])
+                    parts.extend(self.flush())
+                    break
 
-        if offset:
-            del self._cipher_buf[:offset]
-            del self._plain_buf[:offset]
+            take = min(self._remaining, size - offset)
+            offset += take
+            self._remaining -= take
+            if self._remaining:
+                self._cipher_buf.extend(chunk[start:])
+            elif self._cipher_buf:
+                self._cipher_buf.extend(chunk[start:offset])
+                parts.append(bytes(self._cipher_buf))
+                self._cipher_buf.clear()
+            else:
+                parts.append(chunk[start:offset])
         return parts
 
     def flush(self) -> List[bytes]:
-        if not self._cipher_buf:
-            return []
         tail = bytes(self._cipher_buf)
         self._cipher_buf.clear()
-        self._plain_buf.clear()
-        return [tail]
-
-    def _next_packet_len(self, offset: int, avail: int) -> Optional[int]:
-        if avail <= 0:
-            return None
-        if self._proto == PROTO_ABRIDGED_INT:
-            return self._next_abridged_len(offset, avail)
-        if self._proto in (PROTO_INTERMEDIATE_INT,
-                           PROTO_PADDED_INTERMEDIATE_INT):
-            return self._next_intermediate_len(offset, avail)
-        return 0
-
-    def _next_abridged_len(self, offset: int, avail: int) -> Optional[int]:
-        first = self._plain_buf[offset]
-        if first in (0x7F, 0xFF):
-            if avail < 4:
-                return None
-            payload_len = int.from_bytes(
-                self._plain_buf[offset + 1:offset + 4], 'little') * 4
-            header_len = 4
-        else:
-            payload_len = (first & 0x7F) * 4
-            header_len = 1
-        if payload_len <= 0:
-            return 0
-        packet_len = header_len + payload_len
-        if avail < packet_len:
-            return None
-        return packet_len
-
-    def _next_intermediate_len(self, offset: int, avail: int) -> Optional[int]:
-        if avail < 4:
-            return None
-        payload_len = _st_I_le.unpack_from(self._plain_buf, offset)[0] & 0x7FFFFFFF
-        if payload_len <= 0:
-            return 0
-        packet_len = 4 + payload_len
-        if avail < packet_len:
-            return None
-        return packet_len
+        self._header.clear()
+        self._remaining = 0
+        return [tail] if tail else []
 
 
 async def do_fallback(reader, writer, relay_init, label,
