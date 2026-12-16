@@ -8,6 +8,8 @@
 
 package org.telegram.ui;
 
+import app.exteraless.motion.LinkiMotion.Key;
+import app.exteraless.motion.LinkiMotion;
 import static org.telegram.messenger.AndroidUtilities.dp;
 import static org.telegram.messenger.AndroidUtilities.dpf2;
 import static org.telegram.messenger.AndroidUtilities.ilerp;
@@ -1160,7 +1162,7 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
             ImageReceiver imageReceiver = animatedEmojiDrawable != null ? animatedEmojiDrawable.getImageReceiver() : this.imageReceiver;
 
             int r = /*isMetaballWorking && !hasStories ? roundRadiusCollapse : */roundRadiusExpand;
-            if (r > 0) {
+            if (r > 0 && !app.exteraless.motion.AvatarMask.enabled()) {
                 clipPath.rewind();
                 AndroidUtilities.rectTmp.set(inset, inset, thisWidth - inset, thisHeight - inset);
                 clipPath.addRoundRect(AndroidUtilities.rectTmp, r, r, Path.Direction.CW);
@@ -5647,6 +5649,7 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
             }
         };
         avatarImage.createBlurEffect(getActionsExtraHeight());
+        avatarImage.getImageReceiver().setAvatarOwner(avatarImage);
         avatarImage.getImageReceiver().setAllowDecodeSingleFrame(true);
         avatarImage.setRoundRadiusForExpand(getSmallAvatarRoundRadius());
         avatarImage.setPivotX(0);
@@ -10718,7 +10721,7 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
             updateStar();
         }
         final AnimatorSet animatorSet = new AnimatorSet();
-        animatorSet.setDuration(playProfileAnimation == 2 ? 250 : 180);
+        animatorSet.setDuration(LinkiMotion.time(Key.SHARED,playProfileAnimation == 2 ? 250 : 180));
         listView.setLayerType(View.LAYER_TYPE_HARDWARE, null);
         // no stand-in for the chat's menu in the old action bar: the glass header comes in with the transition
 
@@ -11038,7 +11041,7 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
                 fragmentView.invalidate();
             }
         });
-        animatorSet.setInterpolator(playProfileAnimation == 2 ? CubicBezierInterpolator.DEFAULT : new DecelerateInterpolator());
+        animatorSet.setInterpolator(LinkiMotion.bounded(Key.SHARED,playProfileAnimation == 2 ? CubicBezierInterpolator.DEFAULT : new DecelerateInterpolator()));
 
         AndroidUtilities.runOnUIThread(animatorSet::start, 50);
         return animatorSet;

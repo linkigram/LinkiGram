@@ -1,5 +1,6 @@
 package org.telegram.ui.Stories;
 
+import app.exteraless.motion.AvatarMask;
 import static org.telegram.messenger.AndroidUtilities.dp;
 import static org.telegram.messenger.AndroidUtilities.dpf2;
 import static org.telegram.messenger.AndroidUtilities.lerp;
@@ -611,7 +612,9 @@ public class ProfileStoriesView extends View implements NotificationCenter.Notif
                 paint.setStrokeWidth(AndroidUtilities.dp(2));
                 paint.setAlpha((int) (255 * segmentsAlpha));
                 boolean isForum = ChatObject.isForum(UserConfig.selectedAccount, dialogId);
-                if (isForum || useAvatarCornersRing()) {
+                if (AvatarMask.enabled() && expandProgress < .2f) {
+                    drawArc(canvas,rect2,0,360,false,paint);
+                } else if (isForum || useAvatarCornersRing()) {
                     float r = avatarCornersRingRadius(rect2, isForum);
                     canvas.drawRoundRect(rect2, r, r, paint);
                 } else {
@@ -918,6 +921,13 @@ public class ProfileStoriesView extends View implements NotificationCenter.Notif
     }
 
     private void drawArc(Canvas canvas, RectF oval, float startAngle, float sweepAngle, boolean useCenter, Paint paint) {
+        if (AvatarMask.enabled() && expandProgress < .2f) {
+            AvatarMask mask = avatarImage.getImageReceiver().prepareAvatarMask();
+            mask.refreshRing(this);
+            mask.ring(canvas,oval,paint,
+                    startAngle+Math.min(0,sweepAngle),startAngle+Math.max(0,sweepAngle));
+            return;
+        }
         boolean isForum = ChatObject.isForum(UserConfig.selectedAccount, dialogId);
         if (isForum || useAvatarCornersRing()) {
             float r = avatarCornersRingRadius(oval, isForum);

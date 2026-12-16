@@ -1,5 +1,7 @@
 package tw.nekomimi.nekogram.settings;
 
+import app.exteraless.motion.LinkiMotion.Key;
+import app.exteraless.motion.LinkiMotion;
 import static android.view.View.OVER_SCROLL_NEVER;
 import static org.telegram.messenger.AndroidUtilities.dp;
 import static org.telegram.messenger.LocaleController.getString;
@@ -136,8 +138,8 @@ public abstract class BaseNekoSettingsActivity extends BaseFragment {
         listView.setVerticalScrollBarEnabled(false);
 
         DefaultItemAnimator itemAnimator = new DefaultItemAnimator();
-        itemAnimator.setChangeDuration(350);
-        itemAnimator.setInterpolator(CubicBezierInterpolator.EASE_OUT_QUINT);
+        itemAnimator.setChangeDuration(LinkiMotion.time(Key.MICRO,350));
+        itemAnimator.setInterpolator(LinkiMotion.bounded(Key.MICRO,CubicBezierInterpolator.EASE_OUT_QUINT));
         itemAnimator.setDelayAnimations(false);
         itemAnimator.setSupportsChangeAnimations(false);
         listView.setItemAnimator(itemAnimator);

@@ -8,6 +8,8 @@
 
 package org.telegram.ui.ActionBar;
 
+import app.exteraless.motion.LinkiMotion.Key;
+import app.exteraless.motion.LinkiMotion;
 import app.exteraless.utils.AppUtils;
 
 import static org.telegram.messenger.AndroidUtilities.dp;
@@ -1193,8 +1195,16 @@ public class ActionBarLayout extends FrameLayout implements INavigationLayout, F
         return super.dispatchKeyEventPreIme(event);
     }
 
+    private long motionFrame;
+
     @Override
     protected void dispatchDraw(@NonNull Canvas canvas) {
+        if (Key.ENABLE.on() && Key.ADAPT.on()) {
+            long now = getDrawingTime();
+            if (animationInProgress || startedTracking || transitionAnimationInProgress)
+                LinkiMotion.frame(now-motionFrame, AndroidUtilities.screenRefreshRate);
+            motionFrame = now;
+        }
         if (bottomSheetTabs != null && getBottomTabsHeight(true) > 0) {
             canvas.drawRect(0, getHeight() - (systemAndDisplayInsets.bottom + bottomSheetTabs.getMeasuredHeight()),
                     getWidth(), getHeight(), bottomSheetTabs.getBackgroundPaint());
@@ -1287,7 +1297,7 @@ public class ActionBarLayout extends FrameLayout implements INavigationLayout, F
                     (int) (predictiveBackAnimation.getScrimAlpha(Theme.isCurrentThemeDark()) * k), 0, 0, 0));
             canvas.drawRect(0, 0, getWidth(), getHeight(), scrimPaint);
         }
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S && !isSheet && (!USE_SPRING_ANIMATION || !isTransitionAnimationInProgress() && !animationInProgress) && (translationX != 0 || overrideWidthOffset != -1)) {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S && !isSheet && (!useRouteSpring() || !isTransitionAnimationInProgress() && !animationInProgress) && (translationX != 0 || overrideWidthOffset != -1)) {
             if (child == containerView) {
                 final WindowInsets insets = getRootWindowInsets();
                 if (insets != null) {
@@ -1360,7 +1370,7 @@ public class ActionBarLayout extends FrameLayout implements INavigationLayout, F
             int widthOffset = overrideWidthOffset != -1 ? overrideWidthOffset : width - translationX;
             int top = getTop(widthOffset, (float) width);
             if (child == containerView) {
-                final int alpha = USE_SPRING_ANIMATION ? MathUtils.clamp(255 * widthOffset / width, 0, 255) : MathUtils.clamp(255 * widthOffset / dp(20), 0, 255);
+                final int alpha = useRouteSpring() ? MathUtils.clamp(255 * widthOffset / width, 0, 255) : MathUtils.clamp(255 * widthOffset / dp(20), 0, 255);
                 if (alpha > 0) {
                     final int tabsHeight = getBottomTabsHeight(false);
                     final int additionalHeight;
@@ -1386,7 +1396,7 @@ public class ActionBarLayout extends FrameLayout implements INavigationLayout, F
                 // exteraGram 12.9.0, drawChild: (springAnimations ? 102 : 120) * opacity.
                 // У нас при пружинах было 0x7a=122 — нижний экран затемнялся заметно сильнее.
                 // Режим crossfade — специфика NagramX, у exteraGram его нет, значение оставлено.
-                scrimPaint.setColor(Color.argb((int) ((USE_SPRING_ANIMATION ? USE_ACTIONBAR_CROSSFADE ? 0x29 : 102 : 120) * opacity), 0x00, 0x00, 0x00));
+                scrimPaint.setColor(Color.argb((int) ((useRouteSpring() ? USE_ACTIONBAR_CROSSFADE ? 0x29 : 102 : 120) * opacity), 0x00, 0x00, 0x00));
                 if (overrideWidthOffset != -1) {
                     canvas.drawRect(0, top, getWidth(), getHeight() * 1.5f, scrimPaint);
                 } else {
@@ -1677,7 +1687,7 @@ public class ActionBarLayout extends FrameLayout implements INavigationLayout, F
                             setInnerTranslationX(dx / (float) getWidth() * (5 * dp(56)));
                         } else {
                             containerView.setTranslationX(dx);
-                            if (USE_SPRING_ANIMATION) {
+                            if (useRouteSpring()) {
                                 containerViewBack.setTranslationX(-(containerView.getMeasuredWidth() - dx) * 0.35f);
                                 if (USE_ACTIONBAR_CROSSFADE) {
                                     swipeProgress = MathUtils.clamp((float) dx / containerView.getMeasuredWidth(), 0f, 1f);
@@ -1700,13 +1710,14 @@ public class ActionBarLayout extends FrameLayout implements INavigationLayout, F
                         }
                     }
                 } else if (ev != null && ev.getPointerId(0) == startedTrackingPointerId && (ev.getAction() == MotionEvent.ACTION_CANCEL || ev.getAction() == MotionEvent.ACTION_UP || ev.getAction() == MotionEvent.ACTION_POINTER_UP)) {
+                    final boolean canceled = ev.getActionMasked() == MotionEvent.ACTION_CANCEL;
                     if (velocityTracker == null) {
                         velocityTracker = VelocityTracker.obtain();
                     }
                     velocityTracker.addMovement(ev);
                     velocityTracker.computeCurrentVelocity(1000);
                     BaseFragment currentFragment = fragmentsStack.get(fragmentsStack.size() - 1);
-                    if (!inPreviewMode && !transitionAnimationPreviewMode && !startedTracking && currentFragment.isSwipeBackEnabled(ev)) {
+                    if (!canceled && !inPreviewMode && !transitionAnimationPreviewMode && !startedTracking && currentFragment.isSwipeBackEnabled(ev)) {
                         float velX = velocityTracker.getXVelocity();
                         float velY = velocityTracker.getYVelocity();
                         // Флик засчитывается только после реального сдвига пальца:
@@ -1728,8 +1739,12 @@ public class ActionBarLayout extends FrameLayout implements INavigationLayout, F
                         float x = containerView.getX();
                         float velX = velocityTracker.getXVelocity();
                         float velY = velocityTracker.getYVelocity();
-                        final boolean backAnimation = (newBackTransitions() ? x < dp(56) / 2 || velX < -1000 : x < containerView.getMeasuredWidth() / 4.0f) && (velX < AppUtils.getSwipeVelocity() || Math.abs(velX) < Math.abs(velY));
-                        animateBackEndAnimation(backAnimation, velX);
+                        final boolean backAnimation = canceled || (LinkiMotion.active(Key.NAV) && !newBackTransitions()
+                                ? app.exteraless.motion.Physics.returnToStart(x, containerView.getMeasuredWidth(),
+                                        velX, velY, AppUtils.getSwipeVelocity())
+                                : (newBackTransitions() ? x < dp(56) / 2 || velX < -1000 : x < containerView.getMeasuredWidth() / 4.0f)
+                                        && (velX < AppUtils.getSwipeVelocity() || Math.abs(velX) < Math.abs(velY)));
+                        animateBackEndAnimation(backAnimation, canceled ? 0f : velX);
                     } else {
                         maybeStartTracking = false;
                         startedTracking = false;
@@ -1843,8 +1858,8 @@ public class ActionBarLayout extends FrameLayout implements INavigationLayout, F
                     containerView.setAlpha(startAlpha + (1f - startAlpha) * anm.getAnimatedFraction());
                 }
             });
-            animator.setDuration(Math.max(120, (int) (startProgress * 220f)));
-            animator.setInterpolator(CubicBezierInterpolator.EASE_OUT_QUINT);
+            animator.setDuration(LinkiMotion.time(Key.NAV,Math.max(120, (int) (startProgress * 220f))));
+            animator.setInterpolator(LinkiMotion.bounded(Key.NAV,CubicBezierInterpolator.EASE_OUT_QUINT));
         } else {
             predictiveBackAnimation.prepareCommit();
             animator = ValueAnimator.ofFloat(0f, 1f);
@@ -2023,12 +2038,12 @@ public class ActionBarLayout extends FrameLayout implements INavigationLayout, F
         float distToMove;
         boolean overrideTransition = currentFragment.shouldOverrideSlideTransition(false, backAnimation);
 
-        if (USE_SPRING_ANIMATION) {
+        if (useRouteSpring()) {
             FloatValueHolder valueHolder = new FloatValueHolder((x / containerView.getMeasuredWidth()) * SPRING_MULTIPLIER);
             currentSpringAnimation = new SpringAnimation(valueHolder)
                     .setSpring(new SpringForce(backAnimation ? 0f : SPRING_MULTIPLIER)
-                            .setStiffness(SPRING_STIFFNESS)
-                            .setDampingRatio(SpringForce.DAMPING_RATIO_NO_BOUNCY));
+                            .setStiffness(LinkiMotion.stiffness(Key.NAV,SPRING_STIFFNESS))
+                            .setDampingRatio(LinkiMotion.ratio(Key.NAV,SpringForce.DAMPING_RATIO_NO_BOUNCY)));
             if (velX != 0) {
                 // exteraGram 12.9.0, onTouchEvent/ACTION_UP: скорость переводится в ту же
                 // нормированную шкалу 0..1000, в которой живёт пружина. У нас было velX/15 —
@@ -2317,7 +2332,7 @@ public class ActionBarLayout extends FrameLayout implements INavigationLayout, F
             animationProgress = 0.0f;
             lastFrameTime = System.nanoTime() / 1000000;
         }
-        if (USE_SPRING_ANIMATION) {
+        if (useRouteSpring()) {
             if (USE_ACTIONBAR_CROSSFADE) {
                 swipeProgress = open ? 1f : 0f;
                 invalidateActionBars();
@@ -2333,8 +2348,8 @@ public class ActionBarLayout extends FrameLayout implements INavigationLayout, F
             FloatValueHolder valueHolder = new FloatValueHolder(0);
             currentSpringAnimation = new SpringAnimation(valueHolder)
                     .setSpring(new SpringForce(SPRING_MULTIPLIER)
-                            .setStiffness(preview ? open ? SPRING_STIFFNESS_PREVIEW : SPRING_STIFFNESS_PREVIEW_OUT : SPRING_STIFFNESS)
-                            .setDampingRatio(preview ? 0.6f : 1f));
+                            .setStiffness(LinkiMotion.stiffness(Key.NAV,preview ? open ? SPRING_STIFFNESS_PREVIEW : SPRING_STIFFNESS_PREVIEW_OUT : SPRING_STIFFNESS))
+                            .setDampingRatio(LinkiMotion.ratio(Key.NAV,preview ? 0.6f : 1f)));
             currentSpringAnimation.addUpdateListener((animation, value, velocity) -> {
                 animationProgress = value / SPRING_MULTIPLIER;
                 if (USE_ACTIONBAR_CROSSFADE) {
@@ -2837,7 +2852,7 @@ public class ActionBarLayout extends FrameLayout implements INavigationLayout, F
                     animation = fragment.onCustomTransitionAnimation(true, () -> onAnimationEndCheck(false));
                 }
                 if (animation == null) {
-                    if (USE_SPRING_ANIMATION) {
+                    if (useRouteSpring()) {
                         if (preview) {
                             containerView.setAlpha(0.0f);
                             containerView.setTranslationX(0.0f);
@@ -3104,7 +3119,7 @@ public class ActionBarLayout extends FrameLayout implements INavigationLayout, F
             AndroidUtilities.setLightStatusBar(parentActivity, fragment.isLightStatusBar());
         } catch (Exception ignore) {}
 
-        if (USE_SPRING_ANIMATION) {
+        if (useRouteSpring()) {
             var view = fragment.fragmentView;
             rect.set(view.getLeft(), view.getTop(), view.getRight(), view.getBottom());
             float fromMenuY;
@@ -4285,6 +4300,10 @@ public class ActionBarLayout extends FrameLayout implements INavigationLayout, F
     public static final int BACK_ANIMATION_SPRING = 1;
     public static final int BACK_ANIMATION_PREDICTIVE = 2;
     public static final int BACK_ANIMATION_SLIDE = 3;
+    private static boolean useRouteSpring() {
+        return USE_SPRING_ANIMATION || LinkiMotion.active(Key.NAV);
+    }
+
     private static final boolean USE_SPRING_ANIMATION = NaConfig.INSTANCE.getBackAnimationStyle().Int() == BACK_ANIMATION_SPRING;
     private static final boolean USE_ACTIONBAR_CROSSFADE = USE_SPRING_ANIMATION && NaConfig.INSTANCE.getSpringAnimationCrossfade().Bool();
     private static final float SPRING_STIFFNESS = 900f;

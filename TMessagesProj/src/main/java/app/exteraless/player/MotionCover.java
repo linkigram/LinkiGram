@@ -195,6 +195,29 @@ final class MotionCover extends FrameLayout {
         texture.setTransform(matrix);
     }
 
+    // Keep the TextureView attached and visible. The parent draws its layer inside
+    // the moving clip instead of recreating a surface at each end of the morph.
+    private boolean inMorph;
+    void setInMorph(boolean value) {
+        inMorph = value;
+        invalidate();
+    }
+
+    @Override protected void dispatchDraw(android.graphics.Canvas canvas) {
+        if (!inMorph) super.dispatchDraw(canvas);
+    }
+
+    void drawFrame(android.graphics.Canvas canvas, android.graphics.RectF bounds, float progress) {
+        if (texture == null || texture.getAlpha() <= .001f || !texture.isAvailable()
+                || texture.getWidth() == 0 || texture.getHeight() == 0 || !canvas.isHardwareAccelerated()) return;
+        float scale = Math.max(bounds.width()/texture.getWidth(),bounds.height()/texture.getHeight());
+        int save = canvas.saveLayerAlpha(bounds,(int)(255 * texture.getAlpha() * Math.min(1,progress*3)));
+        canvas.translate(bounds.centerX()-texture.getWidth()*scale/2,bounds.centerY()-texture.getHeight()*scale/2);
+        canvas.scale(scale,scale);
+        texture.draw(canvas);
+        canvas.restoreToCount(save);
+    }
+
     void close() {
         closed = true;
         stop();

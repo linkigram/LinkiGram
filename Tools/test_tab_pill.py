@@ -20,7 +20,7 @@ public class TabPill extends Group {
     final List<Runnable> timers = new ArrayList<>();
     final Spring capsulePositionAnimation = new Spring(), capsuleLiftAnimation = new Spring(), capsuleStretchAnimation = new Spring();
     boolean drawCustomSelector;
-    float capsuleX, capsuleLift, capsuleVelocity, lastCapsuleX;
+    float capsuleX, capsuleLift, capsuleVelocity, lastCapsuleX, capsuleStretch;
     long lastCapsuleTime;
     final Runnable relaxCapsule = () -> {};
     static float dp(float value) { return value; }
@@ -40,7 +40,12 @@ public class TabPill extends Group {
     void postDelayed(Runnable task, long delay) { timers.add(task); }
     void removeCallbacks(Runnable task) { timers.remove(task); }
     void setCapsuleLift(float value) { capsuleLift = value; }
-    void setCapsuleStretch(float value) { }
+    void setCapsuleStretch(float value) { capsuleStretch = value; }
+    boolean isLaidOut() { return true; }
+    boolean canLiftSelector() { return true; }
+    boolean isHardwareAccelerated() { return true; }
+    int tuneCalls;
+    void tuneCapsule() { tuneCalls++; }
     void invalidate() {}
     void setSkipDrawSelector(boolean value) { drawCustomSelector = value; }
     void event(int action, float x, float y, int id) { dispatchTouchEvent(new MotionEvent(action, x, y, id)); }
@@ -95,6 +100,27 @@ public class TabPill extends Group {
         check(!v.timers.contains(v.liftCapsule));
         v.event(MotionEvent.ACTION_UP, 250, 36, 0);
         check(v.selected == v.tabs.get(0) && v.tabs.get(0).clicks == 1 && !v.parent.disallowed);
+        TabPill off = new TabPill();
+        off.onTabSelectionChanged(false);
+        off.selected = off.tabs.get(1);
+        off.onTabSelectionChanged(true);
+        check(off.tuneCalls == 0 && !off.drawCustomSelector);
+        off.event(MotionEvent.ACTION_DOWN, 150, 32, 0);
+        off.hold();
+        off.event(MotionEvent.ACTION_MOVE, 220, 32, 0);
+        check(off.capsuleStretch > 0);
+        LinkiMotion.glass = true;
+        TabPill on = new TabPill();
+        on.onTabSelectionChanged(false);
+        on.selected = on.tabs.get(1);
+        on.onTabSelectionChanged(true);
+        check(on.tuneCalls == 1 && on.drawCustomSelector && on.capsuleX == 150);
+        on.event(MotionEvent.ACTION_DOWN, 150, 32, 0);
+        on.hold();
+        on.event(MotionEvent.ACTION_MOVE, 220, 32, 0);
+        check(Math.abs(on.capsuleStretch - off.capsuleStretch * 0.5f) < 0.0001f);
+        on.event(MotionEvent.ACTION_CANCEL, 220, 32, 0);
+        check(on.capsuleStretch == 0 && on.selected == on.tabs.get(1));
         System.out.println("PASS: quick drag, tap, hold menu, RTL drag, hidden tab, cancel, multitouch and vertical slop");
     }
 
@@ -111,6 +137,13 @@ public class TabPill extends Group {
         void animateToFinalPosition(float value) {}
         void cancel() {}
         void setStartVelocity(float value) {}
+    }
+    enum Key { GLASS }
+    enum Option { MOTION; int get(int fallback) { return fallback; } }
+    static class LinkiMotion {
+        static boolean glass;
+        static boolean active(Key key) { return glass && key == Key.GLASS; }
+        static float stretch() { return 0.5f; }
     }
     static class Build { static class VERSION { static int SDK_INT = 33; } }
     static class ValueAnimator { static boolean areAnimatorsEnabled() { return false; } }

@@ -8,6 +8,8 @@
 
 package org.telegram.ui.ActionBar;
 
+import app.exteraless.motion.LinkiMotion.Key;
+import app.exteraless.motion.LinkiMotion;
 import static org.telegram.messenger.AndroidUtilities.dp;
 
 import app.nimarkogram.messenger.appearance.ClientTheme;
@@ -920,7 +922,8 @@ public class ActionBarPopupWindow extends PopupWindow {
                 ObjectAnimator.ofInt(content, "backAlpha", 0, 255),
                 childtranslations
         );
-        windowAnimatorSet.setDuration(150 + 16 * visibleCount);
+        windowAnimatorSet.setDuration(LinkiMotion.time(Key.GLASS,150 + 16 * visibleCount));
+        if (LinkiMotion.active(Key.GLASS)) windowAnimatorSet.setInterpolator(LinkiMotion.bounded(Key.GLASS,null));
         windowAnimatorSet.addListener(new AnimatorListenerAdapter() {
             @Override
             public void onAnimationEnd(Animator animation) {
@@ -1005,7 +1008,8 @@ public class ActionBarPopupWindow extends PopupWindow {
             windowAnimatorSet.playTogether(
                     ObjectAnimator.ofFloat(content, "backScaleY", 0.0f, finalScaleY),
                     ObjectAnimator.ofInt(content, "backAlpha", 0, 255));
-            windowAnimatorSet.setDuration(150 + 16 * visibleCount);
+            windowAnimatorSet.setDuration(LinkiMotion.time(Key.GLASS,150 + 16 * visibleCount));
+        if (LinkiMotion.active(Key.GLASS)) windowAnimatorSet.setInterpolator(LinkiMotion.bounded(Key.GLASS,null));
             windowAnimatorSet.addListener(new AnimatorListenerAdapter() {
                 @Override
                 public void onAnimationEnd(Animator animation) {

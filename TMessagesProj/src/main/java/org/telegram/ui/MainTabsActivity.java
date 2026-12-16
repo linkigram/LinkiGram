@@ -1116,7 +1116,7 @@ public class MainTabsActivity extends ViewPagerActivity implements NotificationC
             tab.setSelected(indexToPosition(a) == position, animated);
         }
         if (tabsView != null) {
-            tabsView.onTabSelectionChanged();
+            tabsView.onTabSelectionChanged(animated);
         }
     }
 

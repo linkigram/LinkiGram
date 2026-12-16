@@ -8,6 +8,8 @@
 
 package org.telegram.ui.Components;
 
+import app.exteraless.motion.LinkiMotion.Key;
+import app.exteraless.motion.LinkiMotion;
 import static org.telegram.messenger.AndroidUtilities.dp;
 import static org.telegram.messenger.AndroidUtilities.dpf2;
 import static org.telegram.messenger.AndroidUtilities.lerp;
@@ -5529,7 +5531,7 @@ public class ChatAttachAlert extends BottomSheet implements NotificationCenter.N
 
         buttonsAnimation = new AnimatorSet();
         buttonsAnimation.playTogether(ObjectAnimator.ofFloat(this, ATTACH_ALERT_PROGRESS, 0.0f, 400.0f));
-        buttonsAnimation.setDuration(400);
+        buttonsAnimation.setDuration(LinkiMotion.time(Key.MICRO,(int)(400)));
         buttonsAnimation.setStartDelay(20);
         ATTACH_ALERT_PROGRESS.set(this, 0.0f);
         buttonsAnimation.start();
@@ -5566,9 +5568,9 @@ public class ChatAttachAlert extends BottomSheet implements NotificationCenter.N
         currentSheetAnimation.playTogether(
                 ObjectAnimator.ofInt(backDrawable, AnimationProperties.COLOR_DRAWABLE_ALPHA, dimBehind ? dimBehindAlpha : 0)
         );
-        currentSheetAnimation.setDuration(400);
+        currentSheetAnimation.setDuration(LinkiMotion.time(Key.MICRO,(int)(400)));
         currentSheetAnimation.setStartDelay(20);
-        currentSheetAnimation.setInterpolator(openInterpolator);
+        currentSheetAnimation.setInterpolator(LinkiMotion.bounded(Key.MICRO,openInterpolator));
         AnimationNotificationsLocker locker = new AnimationNotificationsLocker();
         BottomSheetDelegateInterface delegate = super.delegate;
         final boolean[] finished = { false };

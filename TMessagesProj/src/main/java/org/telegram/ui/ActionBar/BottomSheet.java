@@ -8,6 +8,8 @@
 
 package org.telegram.ui.ActionBar;
 
+import app.exteraless.motion.LinkiMotion.Key;
+import app.exteraless.motion.LinkiMotion;
 import static org.telegram.messenger.AndroidUtilities.dp;
 
 import android.animation.Animator;
@@ -2007,11 +2009,11 @@ public class BottomSheet extends Dialog implements BaseFragment.AttachedSheet {
                 currentSheetAnimation.setDuration(250);
                 currentSheetAnimation.setInterpolator(CubicBezierInterpolator.DEFAULT);
             } else {
-                currentSheetAnimation.setDuration(openDuration);
-                currentSheetAnimation.setInterpolator(openInterpolator);
+                currentSheetAnimation.setDuration(LinkiMotion.time(Key.NAV,openDuration));
+                currentSheetAnimation.setInterpolator(LinkiMotion.bounded(Key.NAV,openInterpolator));
             }
             currentSheetAnimation.setStartDelay(waitingKeyboard ? 0 : 20);
-            currentSheetAnimation.setInterpolator(openInterpolator);
+            currentSheetAnimation.setInterpolator(LinkiMotion.bounded(Key.NAV,openInterpolator));
             int finalAccount = currentAccount;
             notificationsLocker.lock();
             currentSheetAnimation.addListener(new AnimatorListenerAdapter() {

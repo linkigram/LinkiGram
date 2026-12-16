@@ -1,5 +1,7 @@
 package org.telegram.ui.Components;
 
+import app.exteraless.motion.LinkiMotion.Key;
+import app.exteraless.motion.LinkiMotion;
 import android.animation.ValueAnimator;
 import android.graphics.Canvas;
 import android.graphics.RenderEffect;
@@ -86,10 +88,13 @@ public final class LiquidGlassSeekBar {
             float dt = Math.min(0.032f, (now - last) * 1e-9f);
             last = now;
             float goal = pressed ? 1f : 0f;
+            boolean motion = LinkiMotion.active(Key.GLASS);
+            float k = LinkiMotion.stiffness(Key.GLASS,560);
+            float damping = motion ? 2f * (float)Math.sqrt(k)*LinkiMotion.damping() : 34;
             // Small substeps keep the same spring stable on slow or skipped frames.
             while (dt > 0) {
                 float step = Math.min(0.004f, dt);
-                velocity += ((goal - lift) * 560f - velocity * 34f) * step;
+                velocity += ((goal - lift) * k - velocity * damping) * step;
                 lift += velocity * step;
                 dt -= step;
             }
@@ -101,8 +106,9 @@ public final class LiquidGlassSeekBar {
                 owner.postInvalidateOnAnimation();
             }
 
-            float w = Math.min(track.getWidth(), dpf2(26 + 10 * lift));
-            float h = Math.min(track.getHeight(), dpf2(17 + 7 * lift));
+            float expansion = motion ? lift * LinkiMotion.stretch() : lift;
+            float w = Math.min(track.getWidth(), dpf2(26 + 10 * expansion));
+            float h = Math.min(track.getHeight(), dpf2(17 + 7 * expansion));
             float r = Math.min(w, h) / 2f;
             int dx = (int) Math.ceil(dpf2(26)), dy = (int) Math.ceil(dpf2(20));
             int left = Math.round(x) - dx, top = Math.round(y) - dy;

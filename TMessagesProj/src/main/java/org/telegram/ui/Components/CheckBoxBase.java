@@ -1,5 +1,7 @@
 package org.telegram.ui.Components;
 
+import app.exteraless.motion.LinkiMotion.Key;
+import app.exteraless.motion.LinkiMotion;
 import static org.telegram.messenger.AndroidUtilities.dp;
 import static org.telegram.messenger.AndroidUtilities.lerp;
 
@@ -289,8 +291,8 @@ public class CheckBoxBase {
                 }
             }
         });
-        checkAnimator.setInterpolator(CubicBezierInterpolator.EASE_OUT);
-        checkAnimator.setDuration(animationDuration);
+        checkAnimator.setInterpolator(LinkiMotion.bounded(Key.MICRO,CubicBezierInterpolator.EASE_OUT));
+        checkAnimator.setDuration(LinkiMotion.time(Key.MICRO,(int)(animationDuration)));
         checkAnimator.start();
     }
 

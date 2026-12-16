@@ -8,6 +8,8 @@
 
 package org.telegram.ui;
 
+import app.exteraless.motion.LinkiMotion.Key;
+import app.exteraless.motion.LinkiMotion;
 import static org.telegram.messenger.AndroidUtilities.dp;
 import static org.telegram.messenger.AndroidUtilities.dpf2;
 import static org.telegram.messenger.AndroidUtilities.lerp;
@@ -18772,7 +18774,8 @@ public class PhotoViewer implements NotificationCenter.NotificationCenterDelegat
                             animators.add(ObjectAnimator.ofFloat(photoCropView, View.ALPHA, 0, 1.0f));
                         }
                         animatorSet.playTogether(animators);
-                        animatorSet.setDuration(200);
+                        animatorSet.setDuration(LinkiMotion.time(Key.SHARED,200));
+                        if (LinkiMotion.active(Key.SHARED)) animatorSet.setInterpolator(LinkiMotion.bounded(Key.SHARED,null));
                         animatorSet.addListener(new AnimatorListenerAdapter() {
                             @Override
                             public void onAnimationEnd(Animator animation) {
@@ -19444,7 +19447,8 @@ public class PhotoViewer implements NotificationCenter.NotificationCenterDelegat
                     }
                 };
 
-                animatorSet.setDuration(200);
+                animatorSet.setDuration(LinkiMotion.time(Key.SHARED,200));
+                if (LinkiMotion.active(Key.SHARED)) animatorSet.setInterpolator(LinkiMotion.bounded(Key.SHARED,null));
                 animatorSet.addListener(new AnimatorListenerAdapter() {
                     @Override
                     public void onAnimationEnd(Animator animation) {
@@ -19507,7 +19511,8 @@ public class PhotoViewer implements NotificationCenter.NotificationCenterDelegat
                         }
                     }
                 };
-                animatorSet.setDuration(200);
+                animatorSet.setDuration(LinkiMotion.time(Key.SHARED,200));
+                if (LinkiMotion.active(Key.SHARED)) animatorSet.setInterpolator(LinkiMotion.bounded(Key.SHARED,null));
                 animatorSet.addListener(new AnimatorListenerAdapter() {
                     @Override
                     public void onAnimationEnd(Animator animation) {

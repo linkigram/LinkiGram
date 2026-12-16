@@ -1,6 +1,8 @@
 package org.telegram.ui.Components;
 
 
+import app.exteraless.motion.LinkiMotion.Key;
+import app.exteraless.motion.LinkiMotion;
 import android.animation.Animator;
 import android.animation.AnimatorListenerAdapter;
 import android.animation.ValueAnimator;
@@ -82,11 +84,11 @@ public class ButtonBounce {
             });
             if (isPressed) {
                 animator.setInterpolator(CubicBezierInterpolator.DEFAULT);
-                animator.setDuration((long) (60 * durationPressMultiplier));
+                animator.setDuration(LinkiMotion.time(Key.MICRO,(int)(60 * durationPressMultiplier)));
                 animator.setStartDelay(0);
             } else {
-                animator.setInterpolator(new OvershootInterpolator(overshoot));
-                animator.setDuration((long) (350 * durationReleaseMultiplier));
+                animator.setInterpolator(LinkiMotion.curve(Key.MICRO,new OvershootInterpolator(overshoot)));
+                animator.setDuration(LinkiMotion.time(Key.MICRO,(int)(350 * durationReleaseMultiplier)));
                 animator.setStartDelay(releaseDelay);
             }
             animator.start();

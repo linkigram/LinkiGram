@@ -1,5 +1,7 @@
 package org.telegram.ui;
 
+import app.exteraless.motion.LinkiMotion.Key;
+import app.exteraless.motion.LinkiMotion;
 import static org.telegram.messenger.AndroidUtilities.dp;
 import static org.telegram.messenger.AndroidUtilities.lerp;
 
@@ -57,6 +59,8 @@ import org.telegram.ui.Components.spoilers.SpoilerEffect;
 
 public class TextMessageEnterTransition implements MessageEnterTransitionContainer.Transition {
     float fromRadius;
+    private final android.view.animation.Interpolator entrance =
+            LinkiMotion.bounded(Key.MICRO,ChatListItemAnimator.DEFAULT_INTERPOLATOR);
     float progress;
 
     Paint bitmapPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
@@ -392,7 +396,7 @@ public class TextMessageEnterTransition implements MessageEnterTransitionContain
 
 
         animator.setInterpolator(new LinearInterpolator());
-        animator.setDuration(ChatListItemAnimator.DEFAULT_DURATION);
+        animator.setDuration(LinkiMotion.time(Key.MICRO,(int)(ChatListItemAnimator.DEFAULT_DURATION)));
 
         container.addTransition(this);
         notificationsLocker.lock();
@@ -473,7 +477,7 @@ public class TextMessageEnterTransition implements MessageEnterTransitionContain
             lastMessageY = messageViewY;
         }
 
-        float progress = ChatListItemAnimator.DEFAULT_INTERPOLATOR.getInterpolation(this.progress);
+        float progress = entrance.getInterpolation(this.progress);
         float alphaProgress = this.progress > 0.4f ? 1f : this.progress / 0.4f;
         float outA = 1f - alphaProgress, inA = alphaProgress; // [AI-ALWAYS]
         if (aiHandoff) {

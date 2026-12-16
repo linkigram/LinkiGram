@@ -1,0 +1,30 @@
+<resources>
+    <string name="LMTitle">LinkiMotion</string>
+    <string name="LMEnable">Enable LinkiMotion</string>
+    <string name="LMProfile">Motion profile</string>
+    <string name="LMSpeed">Speed</string>
+    <string name="LMForce">Stiffness</string>
+    <string name="LMDamp">Damping</string>
+    <string name="LMStretch">Deformation</string>
+    <string name="LMNav">Interactive transitions</string>
+    <string name="LMShared">Shared elements</string>
+    <string name="LMPlayer">Player transitions</string>
+    <string name="LMGlass">LinkiGlass physics</string>
+    <string name="LMMicro">Microanimations</string>
+    <string name="LMAdapt">Simplify when busy</string>
+    <string name="LMSystem">Respect reduced motion</string>
+    <string name="LMAvatars">Avatar shapes</string>
+    <string name="LMMask">Use custom masks</string>
+    <string name="LMShape">Shape</string>
+    <string name="LMMode">Rotation</string>
+    <string name="LMPeriod">Seconds per turn</string>
+    <string name="LMReverse">Reverse direction</string>
+    <string name="LMPhoto">Rotate photo with mask</string>
+    <string name="LMList">Chat list</string>
+    <string name="LMChat">Conversations</string>
+    <string name="LMPersonal">Profile</string>
+    <string name="LMProfiles">Standard|Smooth|Spring|Custom</string>
+    <string name="LMShapes">Circle|Rounded square|Square|Cookie|Clover|Burst|Sun|Pentagon|Hexagon|Heart|Squircle|Octagon|Diamond|Star</string>
+    <string name="LMModes">Off|Continuous|On press|Spring on touch|On profile open</string>
+    <string name="LMReset">Reset settings</string>
+</resources>

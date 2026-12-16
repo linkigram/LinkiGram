@@ -8,6 +8,8 @@
 
 package org.telegram.ui.Components;
 
+import app.exteraless.motion.LinkiMotion.Key;
+import app.exteraless.motion.LinkiMotion;
 import static org.telegram.messenger.AndroidUtilities.dp;
 
 import android.content.Context;
@@ -644,12 +646,12 @@ public class SeekBarView extends FrameLayout implements Theme.Colorable {
         }
         if (currentRadius != newRad) {
             if (currentRadius < newRad) {
-                currentRadius += AndroidUtilities.dp(1) * (dt / 60.0f);
+                currentRadius += AndroidUtilities.dp(1) * (dt / (float)LinkiMotion.time(Key.MICRO,60));
                 if (currentRadius > newRad) {
                     currentRadius = newRad;
                 }
             } else {
-                currentRadius -= AndroidUtilities.dp(1) * (dt / 60.0f);
+                currentRadius -= AndroidUtilities.dp(1) * (dt / (float)LinkiMotion.time(Key.MICRO,60));
                 if (currentRadius < newRad) {
                     currentRadius = newRad;
                 }

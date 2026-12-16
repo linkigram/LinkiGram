@@ -1,5 +1,7 @@
 package app.exteraless.player;
 
+import app.exteraless.motion.LinkiMotion.Key;
+import app.exteraless.motion.LinkiMotion;
 import static org.telegram.messenger.AndroidUtilities.dp;
 import static org.telegram.messenger.LocaleController.getString;
 
@@ -194,6 +196,28 @@ public class PlayerSheet extends BottomSheet implements NotificationCenter.Notif
     private int morphFromColor;
     private Bitmap morphSnapshot;
     private Bitmap morphCoverBitmap;
+    private final RectF textStart = new RectF(), textEnd = new RectF();
+    private final RectF playStart = new RectF(), playEnd = new RectF();
+    private boolean sharedControls;
+
+    private void hideMorphCover() {
+        if (morphCoverView == cover) cover.setInMorph(true);
+        else morphCoverView.setVisibility(View.INVISIBLE);
+    }
+
+    private void drawSharedControl(Canvas canvas, View view, RectF from, RectF to) {
+        float p = morphProgress;
+        if (from.isEmpty() || to.isEmpty() || p <= 0) return;
+        float scale = p + (1-p)*Math.min(from.width()/to.width(),from.height()/to.height());
+        float x = from.centerX() + (to.centerX()-from.centerX())*p;
+        float y = from.centerY() + (to.centerY()-from.centerY())*p;
+        int save = canvas.save();
+        canvas.translate(x-view.getWidth()*scale*.5f,y-view.getHeight()*scale*.5f);
+        canvas.scale(scale,scale);
+        if (p < .2f) canvas.saveLayerAlpha(0,0,view.getWidth(),view.getHeight(),(int)(255*p/.2f));
+        view.draw(canvas);
+        canvas.restoreToCount(save);
+    }
     private int morphBarsState = -1;
     private boolean underLightStatus;
     private boolean underLightNav;
@@ -301,6 +325,10 @@ public class PlayerSheet extends BottomSheet implements NotificationCenter.Notif
                     if (!backPreview) {
                         drawMorphCover(canvas);
                     }
+                }
+                if (sharedControls) {
+                    drawSharedControl(canvas,titles,textStart,textEnd);
+                    drawSharedControl(canvas,controls.play,playStart,playEnd);
                 }
             }
 
@@ -703,7 +731,7 @@ public class PlayerSheet extends BottomSheet implements NotificationCenter.Notif
                 cancelBackAnimator();
                 if (preview) {
                     backPreview = false;
-                    morphCoverView.setVisibility(View.INVISIBLE);
+                    hideMorphCover();
                     setMorphUnderlay(morphCoverView == cover && coverIsBackdrop());
                 }
                 startMorph(morphProgress, 0f, preview ? 380 : 300, this::finishMorphClose);
@@ -742,6 +770,7 @@ public class PlayerSheet extends BottomSheet implements NotificationCenter.Notif
     }
 
     private void finishMorphClose() {
+        cover.close();
         if (miniSource != null) {
             miniSource.setTransitionHidden(false);
         }
@@ -753,6 +782,7 @@ public class PlayerSheet extends BottomSheet implements NotificationCenter.Notif
 
     @Override
     public void dismissInternal() {
+        cover.close();
         if (miniSource != null) {
             miniSource.setTransitionHidden(false);
         }
@@ -844,7 +874,7 @@ public class PlayerSheet extends BottomSheet implements NotificationCenter.Notif
             }
         });
         backAnimator.setDuration((long) (250 * clamp01(backProgress)));
-        backAnimator.setInterpolator(CubicBezierInterpolator.DEFAULT);
+        backAnimator.setInterpolator(LinkiMotion.bounded(Key.PLAYER,CubicBezierInterpolator.DEFAULT));
         backAnimator.start();
     }
 
@@ -872,6 +902,7 @@ public class PlayerSheet extends BottomSheet implements NotificationCenter.Notif
     }
 
     private void restoreMorphCover() {
+        cover.setInMorph(false);
         if (morphCoverView == cover) {
             cover.setVisibility(lyricsFraction >= 1f && coverStyle != PlayerStyle.COVER_FULL ? View.INVISIBLE : View.VISIBLE);
         } else if (morphCoverView != null) {
@@ -915,6 +946,17 @@ public class PlayerSheet extends BottomSheet implements NotificationCenter.Notif
         morphCoverView = coverView;
         int[] loc = new int[2];
         root.getLocationOnScreen(loc);
+        sharedControls = LinkiMotion.active(Key.SHARED) && LinkiMotion.active(Key.PLAYER)
+                && hideCover && lyricsFraction == 0 && !LinkiMotion.light() && titles.getWidth()>0 && controls.play.getWidth()>0;
+        if (sharedControls) {
+            mini.locateControls(textStart,playStart);
+            textStart.offset(-loc[0],-loc[1]);
+            playStart.offset(-loc[0],-loc[1]);
+            rectInRoot(titles,textEnd);
+            rectInRoot(controls.play,playEnd);
+            titles.setAlpha(0);
+            controls.play.setAlpha(0);
+        }
         mini.getCardRect(morphFrom);
         morphFrom.offset(-loc[0], -loc[1]);
         morphAnchorBottom = morphFrom.centerY() > root.getHeight() / 2f;
@@ -937,7 +979,7 @@ public class PlayerSheet extends BottomSheet implements NotificationCenter.Notif
         morphBarsState = -1;
         mini.setTransitionHidden(true);
         if (hideCover) {
-            coverView.setVisibility(View.INVISIBLE);
+            hideMorphCover();
         }
         setMorphUnderlay(hideCover && coverView == cover && coverIsBackdrop());
         seekBar.setFrozen(true);
@@ -968,8 +1010,8 @@ public class PlayerSheet extends BottomSheet implements NotificationCenter.Notif
                 onEnd.run();
             }
         });
-        morphAnimator.setDuration(duration);
-        morphAnimator.setInterpolator(EMPHASIZED);
+        morphAnimator.setDuration(LinkiMotion.time(Key.PLAYER,(int)duration));
+        morphAnimator.setInterpolator(LinkiMotion.bounded(Key.PLAYER,EMPHASIZED));
         morphAnimator.start();
     }
 
@@ -991,6 +1033,11 @@ public class PlayerSheet extends BottomSheet implements NotificationCenter.Notif
 
     private void clearMorph() {
         morphProgress = -1f;
+        if (sharedControls) {
+            titles.setAlpha(1);
+            controls.play.setAlpha(1);
+            sharedControls = false;
+        }
         layout.setScaleX(1f);
         layout.setScaleY(1f);
         layout.setTranslationX(0);
@@ -1097,6 +1144,7 @@ public class PlayerSheet extends BottomSheet implements NotificationCenter.Notif
         canvas.save();
         canvas.clipPath(morphPath);
         Bitmap bitmap = morphCoverBitmap;
+        if (bitmap == null) bitmap = (morphCoverView == cover ? cover.getImageReceiver() : smallCover.getImageReceiver()).getBitmap();
         if (bitmap != null && !bitmap.isRecycled() && bitmap.getWidth() > 0 && bitmap.getHeight() > 0) {
             int bw = bitmap.getWidth();
             int bh = bitmap.getHeight();
@@ -1116,6 +1164,7 @@ public class PlayerSheet extends BottomSheet implements NotificationCenter.Notif
             backgroundPaint.setColor(colors.primaryContainer);
             canvas.drawRect(morphCover, backgroundPaint);
         }
+        if (morphCoverView == cover) cover.drawFrame(canvas,morphCover,p);
         if (morphUnderlay) {
             coverScrim.drawMorph(canvas, morphCover, clamp01(p));
         }
@@ -1126,7 +1175,7 @@ public class PlayerSheet extends BottomSheet implements NotificationCenter.Notif
     }
 
     private void detach() {
-        cover.close();
+        if (!closing) cover.close();
         if (detached) {
             return;
         }
@@ -1225,6 +1274,10 @@ public class PlayerSheet extends BottomSheet implements NotificationCenter.Notif
         smallArtist.setText(mo.getMusicAuthor());
         cover.bind(mo, query(mo).album);
         smallCover.setMessage(mo);
+        if (changed && morphProgress >= 0) {
+            recycleSnapshot();
+            morphCoverBitmap = null;
+        }
         if (changed) {
             Integer seed = PlayerStyle.themeColors() ? null : PlayerArt.cachedSeed(mo);
             if (seed != null) {
@@ -1523,8 +1576,8 @@ public class PlayerSheet extends BottomSheet implements NotificationCenter.Notif
                 setLyricsFraction(target);
             }
         });
-        lyricsAnimator.setDuration(360);
-        lyricsAnimator.setInterpolator(EMPHASIZED);
+        lyricsAnimator.setDuration(LinkiMotion.time(Key.PLAYER,360));
+        lyricsAnimator.setInterpolator(LinkiMotion.bounded(Key.PLAYER,EMPHASIZED));
         lyricsAnimator.start();
     }
 

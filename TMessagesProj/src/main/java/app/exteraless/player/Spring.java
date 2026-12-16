@@ -1,5 +1,8 @@
 package app.exteraless.player;
 
+import app.exteraless.motion.LinkiMotion;
+import app.exteraless.motion.LinkiMotion.Key;
+
 public final class Spring {
 
     private final float stiffness;
@@ -33,10 +36,13 @@ public final class Spring {
             velocity = 0;
             return false;
         }
-        float remaining = Math.min(dt, 0.064f);
+        boolean motion = LinkiMotion.active(Key.PLAYER);
+        float k = motion ? stiffness * LinkiMotion.force()/500f : stiffness;
+        float drag = motion ? 2f * (float)Math.sqrt(k)*LinkiMotion.damping() : damping;
+        float remaining = Math.min(dt * (motion ? LinkiMotion.speed() : 1f), 0.064f);
         while (remaining > 0f) {
             float h = Math.min(remaining, 0.008f);
-            float a = -stiffness * (value - target) - damping * velocity;
+            float a = -k * (value - target) - drag * velocity;
             velocity += a * h;
             value += velocity * h;
             remaining -= h;

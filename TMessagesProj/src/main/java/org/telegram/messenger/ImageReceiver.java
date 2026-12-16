@@ -8,6 +8,7 @@
 
 package org.telegram.messenger;
 
+import app.exteraless.motion.AvatarMask;
 import static org.telegram.messenger.ImageLoader.getHttpUrlExtension;
 
 import android.graphics.Bitmap;
@@ -1119,6 +1120,7 @@ public class ImageReceiver implements NotificationCenter.NotificationCenterDeleg
     }
 
     public void onDetachedFromWindow() {
+        avatarMask = null;
         if (!attachedToWindow) {
             return;
         }
@@ -1897,7 +1899,45 @@ public class ImageReceiver implements NotificationCenter.NotificationCenterDeleg
         return draw(canvas, null);
     }
 
+    private AvatarMask avatarMask;
+    private View avatarOwner;
+
+    public void setAvatarOwner(View view) {
+        avatarOwner = view;
+    }
+
+    public AvatarMask prepareAvatarMask() {
+        if (avatarMask == null) avatarMask = new AvatarMask();
+        avatarMask.prepare(avatarOwner == null ? parentView : avatarOwner, false);
+        return avatarMask;
+    }
+
     public boolean draw(Canvas canvas, BackgroundThreadDrawHolder backgroundThreadDrawHolder) {
+        if (backgroundThreadDrawHolder == null && AvatarMask.enabled()
+                && (oeIsAvatar || oeAvatarCornersApplied || staticThumbDrawable instanceof AvatarDrawable || avatarOwner != null)
+                && imageW > 0 && Math.abs(imageW-imageH) < 2
+                && android.os.Looper.myLooper() == android.os.Looper.getMainLooper()) {
+            int save = canvas.save();
+            boolean drawing = AvatarMask.drawing;
+            int a = roundRadius[0], b = roundRadius[1], c = roundRadius[2], d = roundRadius[3];
+            boolean uniform = isRoundRect;
+            try {
+                prepareAvatarMask().clip(canvas,imageX,imageY,imageW,imageH);
+                isRoundRect = true;
+                Arrays.fill(roundRadius,0);
+                AvatarMask.drawing = true;
+                return drawContent(canvas,null);
+            } finally {
+                AvatarMask.drawing = drawing;
+                roundRadius[0]=a; roundRadius[1]=b; roundRadius[2]=c; roundRadius[3]=d;
+                isRoundRect = uniform;
+                canvas.restoreToCount(save);
+            }
+        }
+        return drawContent(canvas,backgroundThreadDrawHolder);
+    }
+
+    private boolean drawContent(Canvas canvas, BackgroundThreadDrawHolder backgroundThreadDrawHolder) {
         boolean result = false;
         if (gradientBitmap != null && currentImageKey != null) {
             canvas.save();

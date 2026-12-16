@@ -8,6 +8,8 @@
 
 package org.telegram.ui.Components;
 
+import app.exteraless.motion.LinkiMotion.Key;
+import app.exteraless.motion.LinkiMotion;
 import android.graphics.Canvas;
 import android.graphics.Paint;
 import android.graphics.Path;
@@ -225,12 +227,12 @@ public class SeekBar {
                 dt = 16;
             }
             if (currentRadius < newRad) {
-                currentRadius += AndroidUtilities.dp(1) * (dt / 60.0f);
+                currentRadius += AndroidUtilities.dp(1) * (dt / (float)LinkiMotion.time(Key.MICRO,60));
                 if (currentRadius > newRad) {
                     currentRadius = newRad;
                 }
             } else {
-                currentRadius -= AndroidUtilities.dp(1) * (dt / 60.0f);
+                currentRadius -= AndroidUtilities.dp(1) * (dt / (float)LinkiMotion.time(Key.MICRO,60));
                 if (currentRadius < newRad) {
                     currentRadius = newRad;
                 }

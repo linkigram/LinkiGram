@@ -9,6 +9,8 @@
 package org.telegram.ui;
 
 
+import app.exteraless.motion.LinkiMotion.Key;
+import app.exteraless.motion.LinkiMotion;
 import app.exteraless.appearance.AppearanceConfig;
 import app.exteraless.components.TranslateBeforeSendWrapper;
 import app.exteraless.drawer.DrawerContainer;
@@ -8018,8 +8020,8 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
 
             animators.add(valueAnimator);
             searchAnimator.playTogether(animators);
-            searchAnimator.setDuration(show ? 200 : 180);
-            searchAnimator.setInterpolator(CubicBezierInterpolator.EASE_OUT);
+            searchAnimator.setDuration(LinkiMotion.time(Key.MICRO,(int)(show ? 200 : 180)));
+            searchAnimator.setInterpolator(LinkiMotion.bounded(Key.MICRO,CubicBezierInterpolator.EASE_OUT));
 
             if (!show) {
                 searchAnimator.setStartDelay(20);

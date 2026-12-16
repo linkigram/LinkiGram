@@ -1,5 +1,7 @@
 package org.telegram.ui;
 
+import app.exteraless.motion.LinkiMotion.Key;
+import app.exteraless.motion.LinkiMotion;
 import app.exteraless.appearance.TabStyle;
 import app.exteraless.appearance.TabStyle.Option;
 import app.nimarkogram.messenger.appearance.ClientTheme;
@@ -385,7 +387,7 @@ public class MainTabsLayout extends AnimatedLinearLayout implements ItemOptions.
                 ((GlassTabView) getChildAt(i)).setSelected(getChildAt(i) == tab, animated);
             }
         }
-        onTabSelectionChanged();
+        onTabSelectionChanged(animated);
     }
 
     private View findSelectedTab() {
@@ -437,6 +439,10 @@ public class MainTabsLayout extends AnimatedLinearLayout implements ItemOptions.
                         x + width / 2f, (getHeight() + height) / 2f);
             }
 
+            if (LinkiMotion.active(Key.GLASS) && capsuleOrigin != null) {
+                float offset = Math.signum(capsuleVelocity)*selectorRect.width()*capsuleStretch*.32f;
+                selectorRect.offset(offset,0f);
+            }
             final float corner = navigation ? TabStyle.shape(selectorRect) : Math.min(selectorRect.width(), selectorRect.height()) / 2f;
             final float lift = Math.max(0f, Math.min(1f, capsuleLift));
             final boolean lifted = canLift && lift > 0.01f && !selectorRect.isEmpty() && capsuleLens.draw(
@@ -449,7 +455,8 @@ public class MainTabsLayout extends AnimatedLinearLayout implements ItemOptions.
                 if (lifted) {
                     selectorPaint.setAlpha(Math.round(alpha * (1f - lift * 4f)));
                 }
-                final float radius = corner;
+                final float radius = LinkiMotion.active(Key.GLASS)
+                        ? corner * (1f - .35f * capsuleStretch) : corner;
                 canvas.drawRoundRect(selectorRect, radius, radius, selectorPaint);
                 selectorPaint.setAlpha(alpha);
             }
@@ -510,7 +517,19 @@ public class MainTabsLayout extends AnimatedLinearLayout implements ItemOptions.
         return capsuleLens.isReady();
     }
 
+    private void tuneCapsule() {
+        tune(capsulePositionAnimation,440f,.82f);
+        tune(capsuleLiftAnimation,500f,.8f);
+        tune(capsuleStretchAnimation,420f,.65f);
+    }
+
+    private void tune(SpringAnimation animation, float stiffness, float ratio) {
+        animation.getSpring().setStiffness(LinkiMotion.stiffness(Key.GLASS,stiffness))
+                .setDampingRatio(LinkiMotion.ratio(Key.GLASS,ratio));
+    }
+
     private void setCapsuleLift(float value) {
+        tuneCapsule();
         if (Build.VERSION.SDK_INT < 26 || ValueAnimator.areAnimatorsEnabled()) {
             capsuleLiftAnimation.animateToFinalPosition(value);
         } else {
@@ -544,6 +563,7 @@ public class MainTabsLayout extends AnimatedLinearLayout implements ItemOptions.
             capsuleLens.clearScene();
         }
         setSkipDrawSelector(false);
+        lastSelected = null;
         super.onDetachedFromWindow();
     }
 
@@ -615,7 +635,8 @@ public class MainTabsLayout extends AnimatedLinearLayout implements ItemOptions.
         final long elapsed = Math.max(1L, time - lastCapsuleTime);
         final float speed = (capsuleX - lastCapsuleX) * 1000f / elapsed;
         capsuleVelocity += Math.min(1f, elapsed / 40f) * (speed - capsuleVelocity);
-        setCapsuleStretch(Math.min(0.15f, Math.abs(capsuleVelocity) / dp(6000)));
+        setCapsuleStretch(Math.min(0.15f, Math.abs(capsuleVelocity) / dp(6000))
+                * (LinkiMotion.active(Key.GLASS) ? LinkiMotion.stretch() : 1f));
         lastCapsuleX = capsuleX;
         lastCapsuleTime = time;
         removeCallbacks(relaxCapsule);
@@ -654,7 +675,24 @@ public class MainTabsLayout extends AnimatedLinearLayout implements ItemOptions.
         }
     }
 
-    void onTabSelectionChanged() {
+    private View lastSelected;
+
+    void onTabSelectionChanged(boolean animated) {
+        View next = findSelectedTab();
+        View old = lastSelected;
+        lastSelected = next;
+        if (animated && Option.MOTION.get(1) != 0 && LinkiMotion.active(Key.GLASS)
+                && old != next && old != null && next != null && isAvailableTab(old) && isAvailableTab(next)
+                && !drawCustomSelector && capsuleOrigin == null && !swallowCapsuleTouch && isLaidOut()
+                && canLiftSelector() && isHardwareAccelerated()) {
+            tuneCapsule();
+            capsuleX = getCenterX(old);
+            setSkipDrawSelector(true);
+            capsuleLift = .65f;
+            capsuleStretch = .12f * LinkiMotion.stretch();
+            setCapsuleLift(0);
+            setCapsuleStretch(0);
+        }
         if (drawCustomSelector && capsuleOrigin == null && !swallowCapsuleTouch) {
             final View selected = findSelectedTab();
             if (selected != null) {

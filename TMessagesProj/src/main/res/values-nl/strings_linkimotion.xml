@@ -1,0 +1,30 @@
+<resources>
+    <string name="LMTitle">LinkiMotion</string>
+    <string name="LMEnable">LinkiMotion inschakelen</string>
+    <string name="LMProfile">Bewegingsprofiel</string>
+    <string name="LMSpeed">Snelheid</string>
+    <string name="LMForce">Stijfheid</string>
+    <string name="LMDamp">Demping</string>
+    <string name="LMStretch">Vervorming</string>
+    <string name="LMNav">Interactieve overgangen</string>
+    <string name="LMShared">Gedeelde elementen</string>
+    <string name="LMPlayer">Speleranimaties</string>
+    <string name="LMGlass">LinkiGlass-fysica</string>
+    <string name="LMMicro">Microanimaties</string>
+    <string name="LMAdapt">Vereenvoudigen bij drukte</string>
+    <string name="LMSystem">Minder beweging volgen</string>
+    <string name="LMAvatars">Avatarvormen</string>
+    <string name="LMMask">Maskers gebruiken</string>
+    <string name="LMShape">Vorm</string>
+    <string name="LMMode">Rotatie</string>
+    <string name="LMPeriod">Seconden per omwenteling</string>
+    <string name="LMReverse">Richting omkeren</string>
+    <string name="LMPhoto">Foto meedraaien</string>
+    <string name="LMList">Chatlijst</string>
+    <string name="LMChat">Gesprekken</string>
+    <string name="LMPersonal">Profiel</string>
+    <string name="LMProfiles">Standaard|Vloeiend|Verend|Aangepast</string>
+    <string name="LMShapes">Cirkel|Afgerond vierkant|Vierkant|Koekje|Klaver|Flits|Zon|Vijfhoek|Zeshoek|Hart|Superellips|Achthoek|Ruit|Ster</string>
+    <string name="LMModes">Uit|Continu|Bij indrukken|Verend bij aanraking|Bij openen profiel</string>
+    <string name="LMReset">Instellingen herstellen</string>
+</resources>

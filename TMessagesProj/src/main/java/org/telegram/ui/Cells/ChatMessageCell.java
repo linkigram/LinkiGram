@@ -8,6 +8,8 @@
 
 package org.telegram.ui.Cells;
 
+import app.exteraless.motion.LinkiMotion.Key;
+import app.exteraless.motion.LinkiMotion;
 import static org.telegram.messenger.AndroidUtilities.dp;
 import static org.telegram.messenger.AndroidUtilities.dpf2;
 import static org.telegram.messenger.AndroidUtilities.find;
@@ -1613,6 +1615,7 @@ public class ChatMessageCell extends BaseCell implements SeekBar.SeekBarDelegate
     private ImageReceiver avatarImage;
     protected AvatarDrawable avatarDrawable;
     private boolean avatarPressed;
+    public boolean isAvatarPressed() { return avatarPressed; }
     private boolean forwardNamePressed;
     private boolean forwardBotPressed;
 
@@ -1943,6 +1946,7 @@ public class ChatMessageCell extends BaseCell implements SeekBar.SeekBarDelegate
 
         backgroundDrawable = new MessageBackgroundDrawable(this);
         avatarImage = new ImageReceiver();
+        avatarImage.setAvatarOwner(this);
         avatarImage.setAllowLoadingOnAttachedOnly(true);
         avatarImage.setRoundRadius(dp(21));
         avatarDrawable = new AvatarDrawable();
@@ -4748,6 +4752,7 @@ public class ChatMessageCell extends BaseCell implements SeekBar.SeekBarDelegate
                 if (delegate == null || delegate.canPerformActions()) {
                     if (isAvatarVisible && avatarImage.isInsideImage(x, event.getY() + getTop())) {
                         avatarPressed = true;
+                        if (Key.MASK.on()) avatarImage.invalidate();
                         result = true;
                     } else if (psaButtonVisible && hasPsaHint && x >= psaHelpX && x <= psaHelpX + dp(40) && y >= psaHelpY && y <= psaHelpY + dp(40)) {
                         psaHintPressed = true;
@@ -4812,6 +4817,7 @@ public class ChatMessageCell extends BaseCell implements SeekBar.SeekBarDelegate
                     cancelCheckLongPress();
                 }
                 if (avatarPressed) {
+                    if (Key.MASK.on() && event.getAction() != MotionEvent.ACTION_MOVE) avatarImage.invalidate();
                     if (event.getAction() == MotionEvent.ACTION_UP) {
                         avatarPressed = false;
                         playSoundEffect(SoundEffectConstants.CLICK);
@@ -18764,12 +18770,12 @@ public class ChatMessageCell extends BaseCell implements SeekBar.SeekBarDelegate
                 lastCheckBoxAnimationTime = newTime;
 
                 if (checkBoxVisible) {
-                    checkBoxAnimationProgress += dt / 200.0f;
+                    checkBoxAnimationProgress += dt / (float)LinkiMotion.time(Key.MICRO,200);
                     if (checkBoxAnimationProgress > 1.0f) {
                         checkBoxAnimationProgress = 1.0f;
                     }
                 } else {
-                    checkBoxAnimationProgress -= dt / 200.0f;
+                    checkBoxAnimationProgress -= dt / (float)LinkiMotion.time(Key.MICRO,200);
                     if (checkBoxAnimationProgress <= 0.0f) {
                         checkBoxAnimationProgress = 0.0f;
                     }

@@ -8,6 +8,8 @@
 
 package org.telegram.ui.Components;
 
+import app.exteraless.motion.LinkiMotion.Key;
+import app.exteraless.motion.LinkiMotion;
 import android.animation.ObjectAnimator;
 import android.content.Context;
 import android.graphics.Bitmap;
@@ -125,7 +127,8 @@ public class RadioButton extends View {
 
     private void animateToCheckedState(boolean newCheckedState) {
         checkAnimator = ObjectAnimator.ofFloat(this, "progress", newCheckedState ? 1 : 0);
-        checkAnimator.setDuration(200);
+        checkAnimator.setDuration(LinkiMotion.time(Key.MICRO,(int)(200)));
+        if (LinkiMotion.active(Key.MICRO)) checkAnimator.setInterpolator(LinkiMotion.bounded(Key.MICRO,null));
         checkAnimator.start();
     }
 

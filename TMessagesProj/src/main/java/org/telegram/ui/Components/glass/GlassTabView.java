@@ -1,5 +1,7 @@
 package org.telegram.ui.Components.glass;
 
+import app.exteraless.motion.LinkiMotion.Key;
+import app.exteraless.motion.LinkiMotion;
 import app.exteraless.appearance.TabStyle;
 import app.exteraless.appearance.TabStyle.Option;
 import static org.telegram.messenger.AndroidUtilities.dp;
@@ -146,7 +148,7 @@ public class GlassTabView extends FrameLayout implements MainTabsLayout.Tab, Fac
 
     public void applyNavigationStyle(boolean compact) {
         navigation = true;
-        isSelectedAnimator.setDuration(Option.DURATION.get(mainTabMaterial3 ? 500 : 320));
+        isSelectedAnimator.setDuration(LinkiMotion.time(Key.GLASS,Option.DURATION.get(mainTabMaterial3 ? 500 : 320)));
         setMainTabsCompact(compact);
         if (Option.ICON.get(-1) < 0 && Option.LABEL.get(-1) < 0 && Option.OFFSET.get(-100) == -100
                 && Option.HEIGHT.get(-1) < 0 && Option.INNER.get(-1) < 0) {

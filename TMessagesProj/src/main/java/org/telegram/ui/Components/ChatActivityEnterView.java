@@ -8,6 +8,8 @@
 
 package org.telegram.ui.Components;
 
+import app.exteraless.motion.LinkiMotion.Key;
+import app.exteraless.motion.LinkiMotion;
 import static tw.nekomimi.nekogram.helpers.MessageHelper.canSendAsDice;
 import static tw.nekomimi.nekogram.helpers.MessageHelper.containsMarkdown;
 import static org.telegram.messenger.AndroidUtilities.dp;
@@ -13076,8 +13078,8 @@ public class ChatActivityEnterView extends FrameLayout implements
                         animators.add(ObjectAnimator.ofFloat(slowModeButton, View.ALPHA, 1.0f));
                         setSlowModeButtonVisible(true);
                         runningAnimation.playTogether(animators);
-                        runningAnimation.setDuration(220);
-                        runningAnimation.setInterpolator(CubicBezierInterpolator.EASE_OUT_QUINT);
+                        runningAnimation.setDuration(LinkiMotion.time(Key.MICRO,(int)(220)));
+                        runningAnimation.setInterpolator(LinkiMotion.bounded(Key.MICRO,CubicBezierInterpolator.EASE_OUT_QUINT));
                         runningAnimation.addListener(new AnimatorListenerAdapter() {
                             @Override
                             public void onAnimationEnd(Animator animation) {
@@ -13311,8 +13313,8 @@ public class ChatActivityEnterView extends FrameLayout implements
                     }
 
                     runningAnimation.playTogether(animators);
-                    runningAnimation.setDuration(220);
-                    runningAnimation.setInterpolator(CubicBezierInterpolator.EASE_OUT_QUINT);
+                    runningAnimation.setDuration(LinkiMotion.time(Key.MICRO,(int)(220)));
+                    runningAnimation.setInterpolator(LinkiMotion.bounded(Key.MICRO,CubicBezierInterpolator.EASE_OUT_QUINT));
                     runningAnimation.addListener(new AnimatorListenerAdapter() {
                         @Override
                         public void onAnimationEnd(Animator animation) {
@@ -13550,7 +13552,7 @@ public class ChatActivityEnterView extends FrameLayout implements
                 }
 
                 runningAnimation.playTogether(animators);
-                runningAnimation.setDuration(AdjustPanLayoutHelper.keyboardDuration);
+                runningAnimation.setDuration(LinkiMotion.time(Key.MICRO,(int)(AdjustPanLayoutHelper.keyboardDuration)));
                 runningAnimation.addListener(new AnimatorListenerAdapter() {
                     @Override
                     public void onAnimationEnd(Animator animation) {
@@ -18338,8 +18340,8 @@ public class ChatActivityEnterView extends FrameLayout implements
                             currentView.setTranslationY(currentHeight - previousHeight);
                             panelAnimation.playTogether(ObjectAnimator.ofFloat(currentView, View.TRANSLATION_Y, currentHeight - previousHeight, 0));
                         }
-                        panelAnimation.setInterpolator(AdjustPanLayoutHelper.keyboardInterpolator);
-                        panelAnimation.setDuration(AdjustPanLayoutHelper.keyboardDuration);
+                        panelAnimation.setInterpolator(LinkiMotion.bounded(Key.MICRO,AdjustPanLayoutHelper.keyboardInterpolator));
+                        panelAnimation.setDuration(LinkiMotion.time(Key.MICRO,(int)(AdjustPanLayoutHelper.keyboardDuration)));
                         panelAnimation.addListener(new AnimatorListenerAdapter() {
                             @Override
                             public void onAnimationEnd(Animator animation) {
@@ -18399,8 +18401,8 @@ public class ChatActivityEnterView extends FrameLayout implements
                             } else {
                                 panelAnimation.playTogether(ObjectAnimator.ofFloat(emojiView, View.TRANSLATION_Y, emojiView.getMeasuredHeight()));
                             }
-                            panelAnimation.setInterpolator(AdjustPanLayoutHelper.keyboardInterpolator);
-                            panelAnimation.setDuration(AdjustPanLayoutHelper.keyboardDuration);
+                            panelAnimation.setInterpolator(LinkiMotion.bounded(Key.MICRO,AdjustPanLayoutHelper.keyboardInterpolator));
+                            panelAnimation.setDuration(LinkiMotion.time(Key.MICRO,(int)(AdjustPanLayoutHelper.keyboardDuration)));
                             notificationsLocker.lock();
                             panelAnimation.addListener(new AnimatorListenerAdapter() {
                                 @Override
@@ -18446,8 +18448,8 @@ public class ChatActivityEnterView extends FrameLayout implements
                         } else {
                             panelAnimation.playTogether(ObjectAnimator.ofFloat(botKeyboardView, View.TRANSLATION_Y, botKeyboardView.getMeasuredHeight()));
                         }
-                        panelAnimation.setInterpolator(AdjustPanLayoutHelper.keyboardInterpolator);
-                        panelAnimation.setDuration(AdjustPanLayoutHelper.keyboardDuration);
+                        panelAnimation.setInterpolator(LinkiMotion.bounded(Key.MICRO,AdjustPanLayoutHelper.keyboardInterpolator));
+                        panelAnimation.setDuration(LinkiMotion.time(Key.MICRO,(int)(AdjustPanLayoutHelper.keyboardDuration)));
                         panelAnimation.addListener(new AnimatorListenerAdapter() {
                             @Override
                             public void onAnimationEnd(Animator animation) {
@@ -18969,8 +18971,8 @@ public class ChatActivityEnterView extends FrameLayout implements
                             } else {
                                 panelAnimation.playTogether(ObjectAnimator.ofFloat(currentView, View.TRANSLATION_Y, emojiPadding - oldHeight, 0));
                             }
-                            panelAnimation.setInterpolator(AdjustPanLayoutHelper.keyboardInterpolator);
-                            panelAnimation.setDuration(AdjustPanLayoutHelper.keyboardDuration);
+                            panelAnimation.setInterpolator(LinkiMotion.bounded(Key.MICRO,AdjustPanLayoutHelper.keyboardInterpolator));
+                            panelAnimation.setDuration(LinkiMotion.time(Key.MICRO,(int)(AdjustPanLayoutHelper.keyboardDuration)));
                             panelAnimation.addListener(new AnimatorListenerAdapter() {
                                 @Override
                                 public void onAnimationEnd(Animator animation) {

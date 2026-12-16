@@ -1,0 +1,30 @@
+<resources>
+    <string name="LMTitle">LinkiMotion</string>
+    <string name="LMEnable">Attiva LinkiMotion</string>
+    <string name="LMProfile">Profilo di movimento</string>
+    <string name="LMSpeed">Velocità</string>
+    <string name="LMForce">Rigidità</string>
+    <string name="LMDamp">Smorzamento</string>
+    <string name="LMStretch">Deformazione</string>
+    <string name="LMNav">Transizioni interattive</string>
+    <string name="LMShared">Elementi condivisi</string>
+    <string name="LMPlayer">Animazioni del lettore</string>
+    <string name="LMGlass">Fisica LinkiGlass</string>
+    <string name="LMMicro">Microanimazioni</string>
+    <string name="LMAdapt">Semplifica sotto carico</string>
+    <string name="LMSystem">Rispetta movimento ridotto</string>
+    <string name="LMAvatars">Forme degli avatar</string>
+    <string name="LMMask">Usa maschere</string>
+    <string name="LMShape">Forma</string>
+    <string name="LMMode">Rotazione</string>
+    <string name="LMPeriod">Secondi per giro</string>
+    <string name="LMReverse">Inverti direzione</string>
+    <string name="LMPhoto">Ruota anche la foto</string>
+    <string name="LMList">Elenco chat</string>
+    <string name="LMChat">Conversazioni</string>
+    <string name="LMPersonal">Profilo</string>
+    <string name="LMProfiles">Standard|Fluido|Elastico|Personalizzato</string>
+    <string name="LMShapes">Cerchio|Quadrato arrotondato|Quadrato|Biscotto|Trifoglio|Bagliore|Sole|Pentagono|Esagono|Cuore|Superellisse|Ottagono|Rombo|Stella</string>
+    <string name="LMModes">Disattivata|Continua|Alla pressione|Molla al tocco|Aprendo il profilo</string>
+    <string name="LMReset">Ripristina impostazioni</string>
+</resources>

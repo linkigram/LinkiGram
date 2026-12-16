@@ -1,0 +1,30 @@
+<resources>
+    <string name="LMTitle">LinkiMotion</string>
+    <string name="LMEnable">LinkiMotion aktivieren</string>
+    <string name="LMProfile">Bewegungsprofil</string>
+    <string name="LMSpeed">Geschwindigkeit</string>
+    <string name="LMForce">Federsteifigkeit</string>
+    <string name="LMDamp">Dämpfung</string>
+    <string name="LMStretch">Verformung</string>
+    <string name="LMNav">Interaktive Übergänge</string>
+    <string name="LMShared">Gemeinsame Elemente</string>
+    <string name="LMPlayer">Player-Animationen</string>
+    <string name="LMGlass">LinkiGlass-Physik</string>
+    <string name="LMMicro">Mikroanimationen</string>
+    <string name="LMAdapt">Bei Last vereinfachen</string>
+    <string name="LMSystem">Bewegung reduzieren wie im System</string>
+    <string name="LMAvatars">Avatarformen</string>
+    <string name="LMMask">Eigene Formen</string>
+    <string name="LMShape">Form</string>
+    <string name="LMMode">Drehung</string>
+    <string name="LMPeriod">Sekunden pro Drehung</string>
+    <string name="LMReverse">Richtung umkehren</string>
+    <string name="LMPhoto">Foto mitdrehen</string>
+    <string name="LMList">Chatliste</string>
+    <string name="LMChat">Chats</string>
+    <string name="LMPersonal">Profil</string>
+    <string name="LMProfiles">Standard|Sanft|Federnd|Eigene</string>
+    <string name="LMShapes">Kreis|Abgerundetes Quadrat|Quadrat|Keks|Klee|Blitz|Sonne|Fünfeck|Sechseck|Herz|Squircle|Achteck|Raute|Stern</string>
+    <string name="LMModes">Aus|Ständig|Beim Drücken|Federnd bei Berührung|Beim Öffnen des Profils</string>
+    <string name="LMReset">Zurücksetzen</string>
+</resources>

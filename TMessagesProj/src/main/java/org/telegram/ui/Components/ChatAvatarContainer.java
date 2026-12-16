@@ -514,6 +514,7 @@ public class ChatAvatarContainer extends FrameLayout implements FactorAnimator.T
     public void setPressed(boolean pressed) {
         super.setPressed(pressed);
         bounce.setPressed(pressed);
+        if (app.exteraless.motion.AvatarMask.enabled() && avatarImageView != null) avatarImageView.invalidate();
     }
 
     @Override

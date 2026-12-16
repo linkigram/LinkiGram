@@ -1,5 +1,7 @@
 package org.telegram.ui.recyclerview;
 
+import app.exteraless.motion.LinkiMotion.Key;
+import app.exteraless.motion.LinkiMotion;
 import android.animation.Animator;
 import android.animation.AnimatorListenerAdapter;
 import android.animation.AnimatorSet;
@@ -71,7 +73,7 @@ public class ChatListItemAnimator extends DefaultItemAnimator {
         this.resourcesProvider = resourcesProvider;
         this.activity = activity;
         this.recyclerListView = listView;
-        translationInterpolator = DEFAULT_INTERPOLATOR;
+        translationInterpolator = LinkiMotion.bounded(Key.MICRO,DEFAULT_INTERPOLATOR);
         alwaysCreateMoveAnimationIfPossible = true;
         setSupportsChangeAnimations(false);
     }
@@ -1510,7 +1512,7 @@ public class ChatListItemAnimator extends DefaultItemAnimator {
             animatorSet.setInterpolator(new OvershootInterpolator());
         } else {
             animatorSet.setStartDelay(currentDelay);
-            animatorSet.setDuration(DEFAULT_DURATION);
+            animatorSet.setDuration(LinkiMotion.time(Key.MICRO,(int)(DEFAULT_DURATION)));
         }
 
         animatorSet.addListener(new AnimatorListenerAdapter() {
@@ -1629,12 +1631,12 @@ public class ChatListItemAnimator extends DefaultItemAnimator {
 
     @Override
     public long getMoveDuration() {
-        return DEFAULT_DURATION;
+        return LinkiMotion.time(Key.MICRO,(int)DEFAULT_DURATION);
     }
 
     @Override
     public long getChangeDuration() {
-        return DEFAULT_DURATION;
+        return LinkiMotion.time(Key.MICRO,(int)DEFAULT_DURATION);
     }
 
     public void runOnAnimationEnd(Runnable runnable) {

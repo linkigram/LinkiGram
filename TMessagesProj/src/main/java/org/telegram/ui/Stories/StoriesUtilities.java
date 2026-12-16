@@ -1,5 +1,6 @@
 package org.telegram.ui.Stories;
 
+import app.exteraless.motion.AvatarMask;
 import static org.telegram.messenger.AndroidUtilities.dp;
 import static org.telegram.messenger.AndroidUtilities.lerp;
 import static org.telegram.messenger.LocaleController.getString;
@@ -123,6 +124,7 @@ public class StoriesUtilities {
     };
 
     public static void drawAvatarWithStory(long dialogId, Canvas canvas, ImageReceiver avatarImage, boolean hasStories, AvatarStoryParams params) {
+        params.mask = AvatarMask.enabled() ? avatarImage.prepareAvatarMask() : null;
         StoriesController storiesController = MessagesController.getInstance(UserConfig.selectedAccount).getStoriesController();
         boolean animated = params.animate;
         if (params.dialogId != dialogId) {
@@ -696,6 +698,10 @@ public class StoriesUtilities {
     }
 
     private static void drawCircleInternal(Canvas canvas, View view, AvatarStoryParams params, Paint paint, boolean isForum) {
+        if (params.mask != null) {
+            params.mask.ring(canvas,rectTmp,paint,360 + params.progressToArc/2,720 - params.progressToArc/2);
+            return;
+        }
         if (isForum || !app.exteraless.appearance.AppearanceConfig.avatarCornersDefault()) {
             forumRect.set(rectTmp);
             forumRect.inset(dp(0.5f), dp(0.5f));
@@ -716,6 +722,10 @@ public class StoriesUtilities {
     private static final Path forumSegmentPath = new Path();
 
     private static void drawSegment(Canvas canvas, RectF rectTmp, Paint paint, float startAngle, float endAngle, AvatarStoryParams params, boolean isForum) {
+        if (params.mask != null) {
+            params.mask.ring(canvas,rectTmp,paint,startAngle,endAngle);
+            return;
+        }
         if (isForum || !app.exteraless.appearance.AppearanceConfig.avatarCornersDefault()) {
             // Сегментированное кольцо тоже идёт по форме аватарки.
             float r = isForum && app.exteraless.appearance.AppearanceConfig.avatarCornersDefault()
@@ -1239,6 +1249,7 @@ public class StoriesUtilities {
     }
 
     public static class AvatarStoryParams {
+        private AvatarMask mask;
         public boolean drawSegments = true;
         public boolean animate = true;
         public int storyId;

@@ -1,0 +1,30 @@
+<resources>
+    <string name="LMTitle">LinkiMotion</string>
+    <string name="LMEnable">Включить LinkiMotion</string>
+    <string name="LMProfile">Профиль движения</string>
+    <string name="LMSpeed">Скорость</string>
+    <string name="LMForce">Жёсткость</string>
+    <string name="LMDamp">Затухание</string>
+    <string name="LMStretch">Деформация</string>
+    <string name="LMNav">Интерактивные переходы</string>
+    <string name="LMShared">Переходы общих элементов</string>
+    <string name="LMPlayer">Анимации плеера</string>
+    <string name="LMGlass">Физика LinkiGlass</string>
+    <string name="LMMicro">Микроанимации</string>
+    <string name="LMAdapt">Упрощать при нагрузке</string>
+    <string name="LMSystem">Учитывать уменьшение движения</string>
+    <string name="LMAvatars">Формы аватарок</string>
+    <string name="LMMask">Фигурные аватарки</string>
+    <string name="LMShape">Форма</string>
+    <string name="LMMode">Вращение</string>
+    <string name="LMPeriod">Секунд на оборот</string>
+    <string name="LMReverse">Обратное направление</string>
+    <string name="LMPhoto">Вращать вместе с фото</string>
+    <string name="LMList">Список чатов</string>
+    <string name="LMChat">Переписка</string>
+    <string name="LMPersonal">Профиль</string>
+    <string name="LMProfiles">Стандартный|Плавный|Пружинный|Свой</string>
+    <string name="LMShapes">Круг|Скруглённый квадрат|Квадрат|Печенье|Клевер|Вспышка|Солнце|Пятиугольник|Шестиугольник|Сердце|Сквиркл|Восьмиугольник|Ромб|Звезда</string>
+    <string name="LMModes">Выключено|Постоянно|При нажатии|Пружина при касании|При открытии профиля</string>
+    <string name="LMReset">Сбросить настройки</string>
+</resources>

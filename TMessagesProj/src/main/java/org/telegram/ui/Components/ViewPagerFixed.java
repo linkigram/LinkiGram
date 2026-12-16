@@ -1,5 +1,7 @@
 package org.telegram.ui.Components;
 
+import app.exteraless.motion.LinkiMotion.Key;
+import app.exteraless.motion.LinkiMotion;
 import app.exteraless.utils.AppUtils;
 
 import static org.telegram.messenger.AndroidUtilities.dp;
@@ -318,8 +320,8 @@ public class ViewPagerFixed extends FrameLayout {
                 notificationsLocker.unlock();
             }
         });
-        manualScrolling.setDuration(getManualScrollDuration());
-        manualScrolling.setInterpolator(CubicBezierInterpolator.EASE_OUT_QUINT);
+        manualScrolling.setDuration(LinkiMotion.time(Key.NAV,(int)getManualScrollDuration()));
+        manualScrolling.setInterpolator(LinkiMotion.bounded(Key.NAV,CubicBezierInterpolator.EASE_OUT_QUINT));
         manualScrolling.start();
         return true;
     }

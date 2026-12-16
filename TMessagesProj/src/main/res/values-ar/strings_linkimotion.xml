@@ -1,0 +1,30 @@
+<resources>
+    <string name="LMTitle">LinkiMotion</string>
+    <string name="LMEnable">تفعيل LinkiMotion</string>
+    <string name="LMProfile">نمط الحركة</string>
+    <string name="LMSpeed">السرعة</string>
+    <string name="LMForce">الصلابة</string>
+    <string name="LMDamp">التخميد</string>
+    <string name="LMStretch">التشوه</string>
+    <string name="LMNav">انتقالات تفاعلية</string>
+    <string name="LMShared">عناصر مشتركة</string>
+    <string name="LMPlayer">حركات المشغل</string>
+    <string name="LMGlass">فيزياء LinkiGlass</string>
+    <string name="LMMicro">حركات دقيقة</string>
+    <string name="LMAdapt">تبسيط عند الضغط</string>
+    <string name="LMSystem">اتباع تقليل الحركة</string>
+    <string name="LMAvatars">أشكال الصور الشخصية</string>
+    <string name="LMMask">استخدام الأقنعة</string>
+    <string name="LMShape">الشكل</string>
+    <string name="LMMode">الدوران</string>
+    <string name="LMPeriod">ثوان لكل دورة</string>
+    <string name="LMReverse">عكس الاتجاه</string>
+    <string name="LMPhoto">تدوير الصورة أيضا</string>
+    <string name="LMList">قائمة المحادثات</string>
+    <string name="LMChat">المحادثات</string>
+    <string name="LMPersonal">الملف الشخصي</string>
+    <string name="LMProfiles">قياسي|سلس|نابض|مخصص</string>
+    <string name="LMShapes">دائرة|مربع مستدير|مربع|بسكويت|برسيم|وميض|شمس|خماسي|سداسي|قلب|مربع دائري|ثماني|معين|نجمة</string>
+    <string name="LMModes">إيقاف|مستمر|عند الضغط|نابض عند اللمس|عند فتح الملف الشخصي</string>
+    <string name="LMReset">إعادة تعيين الإعدادات</string>
+</resources>

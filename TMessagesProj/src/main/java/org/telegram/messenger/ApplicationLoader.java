@@ -376,6 +376,7 @@ public class ApplicationLoader extends Application implements CameraXConfig.Prov
             return;
         }
         installCrashReportFilter();
+        app.exteraless.motion.LinkiMotion.init(this);
 
         // AndroidUtilities must be initialized before FileLog
         final String helloWorld = AndroidUtilities.getHelloWorld();

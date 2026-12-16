@@ -228,9 +228,12 @@ public class TabStyleActivity extends BaseFragment {
     }
 
     private void styleRows() {
+        styleRows(controls, getThemedColor(Theme.key_windowBackgroundWhite));
+    }
+
+    static void styleRows(LinearLayout controls, int fill) {
         int outer = dp(AppearanceConfig.sectionRadius());
         int inner = Math.min(outer, dp(8));
-        int fill = getThemedColor(Theme.key_windowBackgroundWhite);
         for (int i = 0; i < controls.getChildCount(); i++) {
             View row = controls.getChildAt(i);
             if (row instanceof HeaderCell) continue;

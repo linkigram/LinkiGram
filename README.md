@@ -1,15 +1,16 @@
 <div align="center">
   <img src="TMessagesProj/src/main/res/drawable-nodpi/linkigram_about_icon.png" width="160" alt="Значок LinkiGram с котом">
-  <h1>LinkiGram 3.0 (13.3.1)</h1>
+  <h1>LinkiGram 3.2 (13.3.1)</h1>
   <p>Неофициальный клиент Telegram для Android</p>
   <a href="https://t.me/linkirelease">@linkirelease</a> · <a href="#english">English</a>
 </div>
 
-LinkiGram 3.0 (13.3.1) основан на Telegram для Android через exteraless.
+LinkiGram 3.2 (13.3.1) основан на Telegram для Android через exteraless.
 Клиент использует пакет `app.linkigram.messenger` и требует Android 7.0 или новее.
 
 ## Возможности
 
+- **LinkiMotion.** Профили движения, интерактивные переходы и 14 форм аватарок с настройкой вращения.
 - **Оформление.** Темы Monet, Linki Glass, наборы значков с котом LinkiGram и настройки чатов.
 - **Приватность.** Режим призрака и сохранение удалённых и отредактированных сообщений с исключениями по чатам.
 - **Соединение.** Встроенный tg-ws-linki на базе Flowseal и другие параметры обхода блокировок.
@@ -20,9 +21,9 @@ LinkiGram 3.0 (13.3.1) основан на Telegram для Android через ex
 
 ## Установка
 
-Подписанная сборка для ARM64 с кодом версии `202612119` доступна в артефакте `linkigram-recode-arm64` ниже.
+Подписанная сборка для ARM64 с кодом версии `202612131` доступна в артефакте `linkigram-recode-arm64` в GitHub Actions.
 APK с тем же релизным сертификатом можно установить поверх предыдущего LinkiGram
-с сохранением данных. [Изменения LinkiGram 3.0 (13.3.1)](CHANGELOG-3.0.md)
+с сохранением данных. [Изменения LinkiGram 3.2 (13.3.1)](CHANGELOG-3.2.md)
 
 ## Сборка из исходников
 
@@ -60,18 +61,18 @@ NATIVE_TARGET=arm64-v8a ./gradlew :TMessagesProj:assembleDebug
 
 ## English
 
-LinkiGram 3.0 (13.3.1) is an unofficial Telegram client based on
+LinkiGram 3.2 (13.3.1) is an unofficial Telegram client based on
 Telegram for Android via exteraless. The application ID is `app.linkigram.messenger`.
 The client requires Android 7.0 or later.
 
-Features include Linki Glass, Monet themes, privacy controls, tg-ws-linki,
+Features include LinkiMotion, custom avatar masks, Linki Glass, Monet themes, privacy controls, tg-ws-linki,
 a Material 3 music player, and support for `.plugin`, `.elyx`, and `.eaf`.
 Installed plugins have full SDK access. Plugin Guard scans readable code
 locally before installation and startup.
 
-Download the signed ARM64 APK (version code `202612119`) from the `linkigram-recode-arm64` artifact.
+Download the signed ARM64 APK (version code `202612131`) from the `linkigram-recode-arm64` artifact.
 Using the same release certificate allows the APK to update an existing
-LinkiGram installation in place. [LinkiGram 3.0 (13.3.1) changelog](CHANGELOG-3.0.md)
+LinkiGram installation in place. [LinkiGram 3.2 (13.3.1) changelog](CHANGELOG-3.2.md)
 
 For a local build, install JDK 21, Python 3.11 and the Android tools listed
 above, clone the branch with submodules, configure `local.properties`, and

@@ -1,5 +1,7 @@
 package org.telegram.ui.ActionBar;
 
+import app.exteraless.motion.LinkiMotion.Key;
+import app.exteraless.motion.LinkiMotion;
 import android.animation.Animator;
 import android.animation.AnimatorListenerAdapter;
 import android.animation.ValueAnimator;
@@ -146,8 +148,8 @@ public class AdjustPanLayoutHelper {
                 }
             }
         });
-        animator.setDuration(keyboardDuration);
-        animator.setInterpolator(keyboardInterpolator);
+        animator.setDuration(LinkiMotion.time(Key.MICRO,(int)(keyboardDuration)));
+        animator.setInterpolator(LinkiMotion.bounded(Key.MICRO,keyboardInterpolator));
 
         notificationsLocker.lock();
         if (needDelay) {

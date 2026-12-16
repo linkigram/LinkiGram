@@ -1,5 +1,7 @@
 package org.telegram.ui.Components;
 
+import app.exteraless.motion.LinkiMotion.Key;
+import app.exteraless.motion.LinkiMotion;
 import static org.telegram.messenger.AndroidUtilities.dp;
 
 import android.animation.Animator;
@@ -1622,11 +1624,11 @@ public class ReactionsContainerLayout extends FrameLayout implements Notificatio
         notificationsLocker.lock();
         ObjectAnimator animator;
         if (allowSmoothEnterTransition()) {
-            animator = ObjectAnimator.ofFloat(this, ReactionsContainerLayout.TRANSITION_PROGRESS_VALUE, 0f, 1f).setDuration(250);
-            animator.setInterpolator(new OvershootInterpolator(0.5f));
+            animator = ObjectAnimator.ofFloat(this, ReactionsContainerLayout.TRANSITION_PROGRESS_VALUE, 0f, 1f).setDuration(LinkiMotion.time(Key.MICRO,250));
+            animator.setInterpolator(LinkiMotion.curve(Key.MICRO,new OvershootInterpolator(0.5f)));
         } else {
-            animator = ObjectAnimator.ofFloat(this, ReactionsContainerLayout.TRANSITION_PROGRESS_VALUE, 0f, 1f).setDuration(250);
-            animator.setInterpolator(new OvershootInterpolator(0.5f));
+            animator = ObjectAnimator.ofFloat(this, ReactionsContainerLayout.TRANSITION_PROGRESS_VALUE, 0f, 1f).setDuration(LinkiMotion.time(Key.MICRO,250));
+            animator.setInterpolator(LinkiMotion.curve(Key.MICRO,new OvershootInterpolator(0.5f)));
         }
         animator.addListener(new AnimatorListenerAdapter() {
             @Override
@@ -1644,11 +1646,11 @@ public class ReactionsContainerLayout extends FrameLayout implements Notificatio
         notificationsLocker.lock();
         ObjectAnimator animator;
         if (allowSmoothEnterTransition()) {
-            animator = ObjectAnimator.ofFloat(this, ReactionsContainerLayout.TRANSITION_PROGRESS_VALUE, 1f, 0f).setDuration(250);
-            animator.setInterpolator(new OvershootInterpolator(0.5f));
+            animator = ObjectAnimator.ofFloat(this, ReactionsContainerLayout.TRANSITION_PROGRESS_VALUE, 1f, 0f).setDuration(LinkiMotion.time(Key.MICRO,250));
+            animator.setInterpolator(LinkiMotion.curve(Key.MICRO,new OvershootInterpolator(0.5f)));
         } else {
-            animator = ObjectAnimator.ofFloat(this, ReactionsContainerLayout.TRANSITION_PROGRESS_VALUE, 1f, 0f).setDuration(250);
-            animator.setInterpolator(new OvershootInterpolator(0.5f));
+            animator = ObjectAnimator.ofFloat(this, ReactionsContainerLayout.TRANSITION_PROGRESS_VALUE, 1f, 0f).setDuration(LinkiMotion.time(Key.MICRO,250));
+            animator.setInterpolator(LinkiMotion.curve(Key.MICRO,new OvershootInterpolator(0.5f)));
         }
         animator.addListener(new AnimatorListenerAdapter() {
             @Override

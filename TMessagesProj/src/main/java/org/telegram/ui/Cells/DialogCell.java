@@ -6377,6 +6377,13 @@ public class DialogCell extends BaseCell implements StoriesListPlaceProvider.Ava
     }
 
     @Override
+    public void setPressed(boolean pressed) {
+        boolean changed = pressed != isPressed();
+        super.setPressed(pressed);
+        if (changed && app.exteraless.motion.AvatarMask.enabled()) invalidate();
+    }
+
+    @Override
     public boolean onTouchEvent(MotionEvent event) {
         if (rightFragmentOpenedProgress == 0 && !isTopic && !isShareToStoryCell && storyParams.checkOnTouchEvent(event, this)) {
             return true;

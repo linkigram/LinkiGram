@@ -1,5 +1,7 @@
 package app.exteraless.player;
 
+import app.exteraless.motion.LinkiMotion.Key;
+import app.exteraless.motion.LinkiMotion;
 import static org.telegram.messenger.AndroidUtilities.dp;
 import static org.telegram.messenger.LocaleController.getString;
 
@@ -486,6 +488,11 @@ public class PlayerMiniView extends FrameLayout implements NotificationCenter.No
         locate(card, out);
     }
 
+    void locateControls(RectF title, RectF play) {
+        locate(texts,title);
+        locate(playButton,play);
+    }
+
     public void getCoverRect(RectF out) {
         locate(cover, out);
     }
@@ -688,8 +695,8 @@ public class PlayerMiniView extends FrameLayout implements NotificationCenter.No
                 }
             }
         });
-        animator.setDuration(380);
-        animator.setInterpolator(CubicBezierInterpolator.EASE_OUT_QUINT);
+        animator.setDuration(LinkiMotion.time(Key.PLAYER,380));
+        animator.setInterpolator(LinkiMotion.bounded(Key.PLAYER,CubicBezierInterpolator.EASE_OUT_QUINT));
         dockAnimator = animator;
         animator.start();
         notifyOffset();
@@ -701,8 +708,8 @@ public class PlayerMiniView extends FrameLayout implements NotificationCenter.No
         }
         liftAnimator = ValueAnimator.ofFloat(lift, up ? 1f : 0f);
         liftAnimator.addUpdateListener(a -> setLift((float) a.getAnimatedValue()));
-        liftAnimator.setDuration(up ? 180 : 260);
-        liftAnimator.setInterpolator(CubicBezierInterpolator.DEFAULT);
+        liftAnimator.setDuration(LinkiMotion.time(Key.PLAYER,up ? 180 : 260));
+        liftAnimator.setInterpolator(LinkiMotion.bounded(Key.PLAYER,CubicBezierInterpolator.DEFAULT));
         liftAnimator.start();
     }
 
@@ -900,8 +907,8 @@ public class PlayerMiniView extends FrameLayout implements NotificationCenter.No
             applyTransform();
             notifyOffset();
         });
-        showAnimator.setDuration(value ? 450 : 300);
-        showAnimator.setInterpolator(value ? new CubicBezierInterpolator(0.05, 0.7, 0.1, 1) : new CubicBezierInterpolator(0.3, 0, 0.8, 0.15));
+        showAnimator.setDuration(LinkiMotion.time(Key.PLAYER,value ? 450 : 300));
+        showAnimator.setInterpolator(LinkiMotion.bounded(Key.PLAYER,value ? new CubicBezierInterpolator(0.05, 0.7, 0.1, 1) : new CubicBezierInterpolator(0.3, 0, 0.8, 0.15)));
         showAnimator.start();
     }
 

@@ -1,0 +1,30 @@
+<resources>
+    <string name="LMTitle">LinkiMotion</string>
+    <string name="LMEnable">LinkiMotion 사용</string>
+    <string name="LMProfile">모션 프로필</string>
+    <string name="LMSpeed">속도</string>
+    <string name="LMForce">강성</string>
+    <string name="LMDamp">감쇠</string>
+    <string name="LMStretch">변형</string>
+    <string name="LMNav">대화형 전환</string>
+    <string name="LMShared">공유 요소</string>
+    <string name="LMPlayer">플레이어 애니메이션</string>
+    <string name="LMGlass">LinkiGlass 물리 효과</string>
+    <string name="LMMicro">미세 애니메이션</string>
+    <string name="LMAdapt">부하 시 효과 줄이기</string>
+    <string name="LMSystem">시스템 동작 줄이기 적용</string>
+    <string name="LMAvatars">프로필 사진 모양</string>
+    <string name="LMMask">마스크 사용</string>
+    <string name="LMShape">모양</string>
+    <string name="LMMode">회전</string>
+    <string name="LMPeriod">한 바퀴당 초</string>
+    <string name="LMReverse">반대 방향</string>
+    <string name="LMPhoto">사진도 함께 회전</string>
+    <string name="LMList">채팅 목록</string>
+    <string name="LMChat">대화</string>
+    <string name="LMPersonal">프로필</string>
+    <string name="LMProfiles">표준|부드럽게|탄력 있게|사용자 설정</string>
+    <string name="LMShapes">원|둥근 사각형|정사각형|쿠키|클로버|섬광|태양|오각형|육각형|하트|스쿼클|팔각형|마름모|별</string>
+    <string name="LMModes">끔|계속|누를 때|터치 시 탄력 회전|프로필을 열 때</string>
+    <string name="LMReset">설정 초기화</string>
+</resources>

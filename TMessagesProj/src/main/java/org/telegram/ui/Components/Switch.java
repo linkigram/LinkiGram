@@ -8,6 +8,8 @@
 
 package org.telegram.ui.Components;
 
+import app.exteraless.motion.LinkiMotion.Key;
+import app.exteraless.motion.LinkiMotion;
 import static org.telegram.messenger.AndroidUtilities.dp;
 import static org.telegram.messenger.AndroidUtilities.dpf2;
 
@@ -333,8 +335,8 @@ public class Switch extends View implements Theme.Colorable {
             return;
         }
         checkAnimator = ObjectAnimator.ofFloat(this, "progress", newCheckedState ? 1 : 0);
-        checkAnimator.setDuration(200);
-        checkAnimator.setInterpolator(CubicBezierInterpolator.EASE_OUT_QUINT);
+        checkAnimator.setDuration(LinkiMotion.time(Key.MICRO,(int)(200)));
+        checkAnimator.setInterpolator(LinkiMotion.bounded(Key.MICRO,CubicBezierInterpolator.EASE_OUT_QUINT));
         checkAnimator.addListener(new AnimatorListenerAdapter() {
             @Override
             public void onAnimationEnd(Animator animation) {

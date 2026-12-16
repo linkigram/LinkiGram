@@ -8,6 +8,7 @@
 
 package org.telegram.ui.Components;
 
+import app.exteraless.motion.AvatarMask;
 import static org.telegram.messenger.AndroidUtilities.dp;
 
 import android.graphics.Canvas;
@@ -604,8 +605,26 @@ public class AvatarDrawable extends Drawable {
         return customIconDrawable;
     }
 
-    @Override
+    private AvatarMask mask;
+
     public void draw(Canvas canvas) {
+        if (!AvatarMask.drawing && AvatarMask.enabled() && android.os.Looper.myLooper() == android.os.Looper.getMainLooper()) {
+            if (mask == null) mask = new AvatarMask();
+            Rect r = getBounds();
+            mask.prepare(getCallback() instanceof android.view.View ? (android.view.View)getCallback() : null,false);
+            int save = canvas.save();
+            try {
+                mask.clip(canvas,r.left,r.top,r.width(),r.height());
+                AvatarMask.drawing = true;
+                drawContent(canvas);
+            } finally {
+                AvatarMask.drawing = false;
+                canvas.restoreToCount(save);
+            }
+        } else drawContent(canvas);
+    }
+
+    private void drawContent(Canvas canvas) {
         Rect bounds = getBounds();
         if (bounds == null) {
             return;
@@ -837,6 +856,11 @@ public class AvatarDrawable extends Drawable {
      */
     private void drawBackgroundShape(Canvas canvas, int size, float scale, Paint paint) {
         final float half = size / 2.0f;
+        if (AvatarMask.drawing && android.os.Looper.myLooper() == android.os.Looper.getMainLooper()) {
+            float inset = half*(1-scale);
+            canvas.drawRect(inset,inset,size-inset,size-inset,paint);
+            return;
+        }
         int radius = roundRadius;
         if (radius <= 0 && !app.exteraless.appearance.AppearanceConfig.avatarCornersDefault()) {
             radius = app.exteraless.appearance.AppearanceConfig.getAvatarCorners(size);
