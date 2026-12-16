@@ -5,6 +5,7 @@ import android.content.Context;
 import android.content.Intent;
 import android.content.IntentFilter;
 import android.graphics.Matrix;
+import android.net.ConnectivityManager;
 import android.net.Uri;
 import android.os.PowerManager;
 import android.view.TextureView;
@@ -17,6 +18,7 @@ import androidx.media3.common.Player;
 import androidx.media3.common.VideoSize;
 import androidx.media3.exoplayer.ExoPlayer;
 
+import org.telegram.messenger.ApplicationLoader;
 import org.telegram.messenger.ImageReceiver;
 import org.telegram.messenger.MessageObject;
 import org.telegram.tgnet.TLRPC;
@@ -31,6 +33,17 @@ final class MotionCover extends FrameLayout {
     private final Runnable refresh = this::update;
     private final BroadcastReceiver state = new BroadcastReceiver() {
         public void onReceive(Context context, Intent intent) {
+            if (ConnectivityManager.CONNECTIVITY_ACTION.equals(intent.getAction())) {
+                // ApplicationLoader also refreshes its cached network info from this broadcast.
+                post(() -> {
+                    if (!isAttachedToWindow() || closed) return;
+                    boolean connected = ApplicationLoader.isConnectedToWiFi();
+                    boolean regained = connected && !wifiConnected;
+                    wifiConnected = connected;
+                    if (regained && AppearanceConfig.motionWifi.Bool() && player == null) restart();
+                });
+                return;
+            }
             restart();
         }
     };
@@ -41,6 +54,7 @@ final class MotionCover extends FrameLayout {
     private String trackKey;
     private String active;
     private boolean visible;
+    private boolean wifiConnected;
     private boolean disc;
     private boolean closed;
     private float aspect;
@@ -93,6 +107,8 @@ final class MotionCover extends FrameLayout {
         IntentFilter filter = new IntentFilter(Intent.ACTION_SCREEN_OFF);
         filter.addAction(Intent.ACTION_SCREEN_ON);
         filter.addAction(PowerManager.ACTION_POWER_SAVE_MODE_CHANGED);
+        filter.addAction(ConnectivityManager.CONNECTIVITY_ACTION);
+        wifiConnected = ApplicationLoader.isConnectedToWiFi();
         getContext().registerReceiver(state, filter);
         schedule();
     }

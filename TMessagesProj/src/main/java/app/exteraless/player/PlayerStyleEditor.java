@@ -3,11 +3,13 @@ package app.exteraless.player;
 import static org.telegram.messenger.AndroidUtilities.dp;
 import static org.telegram.messenger.LocaleController.getString;
 
+import android.animation.ValueAnimator;
 import android.annotation.SuppressLint;
 import android.content.Context;
 import android.content.res.ColorStateList;
 import android.graphics.drawable.GradientDrawable;
 import android.graphics.drawable.RippleDrawable;
+import android.os.Build;
 import android.transition.AutoTransition;
 import android.transition.ChangeBounds;
 import android.transition.TransitionManager;
@@ -18,6 +20,7 @@ import android.view.HapticFeedbackConstants;
 import android.view.View;
 import android.view.ViewGroup;
 import android.view.accessibility.AccessibilityNodeInfo;
+import android.view.animation.DecelerateInterpolator;
 import android.widget.FrameLayout;
 import android.widget.LinearLayout;
 import android.widget.ScrollView;
@@ -26,6 +29,7 @@ import android.widget.TextView;
 import org.telegram.messenger.AndroidUtilities;
 import org.telegram.messenger.LocaleController;
 import org.telegram.messenger.R;
+import org.telegram.messenger.SharedConfig;
 import org.telegram.ui.ActionBar.Theme;
 import org.telegram.ui.Components.LayoutHelper;
 
@@ -34,6 +38,7 @@ import java.util.function.IntConsumer;
 import java.util.function.IntSupplier;
 
 import app.exteraless.appearance.AppearanceConfig;
+import app.exteraless.motion.LinkiMotion;
 import tw.nekomimi.nekogram.config.ConfigItem;
 
 @SuppressLint("ViewConstructor")
@@ -74,6 +79,9 @@ public class PlayerStyleEditor extends LinearLayout {
     private final LinearLayout[] sections = new LinearLayout[3];
     private LinearLayout section;
     private static int selectedSection;
+    private final Segmented tabs;
+    private int shownSection = -1;
+    private Runnable pendingCardScroll;
 
     public PlayerStyleEditor(Context context, PlayerColors colors, Listener listener) {
         super(context);
@@ -82,7 +90,7 @@ public class PlayerStyleEditor extends LinearLayout {
         setOrientation(VERTICAL);
         setPadding(0, 0, 0, dp(16));
 
-        Segmented tabs = new Segmented(context, new String[]{
+        tabs = new Segmented(context, new String[]{
                 getString(R.string.OEPlayerStyleCover), getString(R.string.OEPlayerStyleElements), getString(R.string.OEPlayerStyleMini)
         }, () -> selectedSection, this::selectSection);
         addView(tabs, LayoutHelper.createLinear(LayoutHelper.MATCH_PARENT, 44, 16, 8, 16, 4));
@@ -207,11 +215,19 @@ public class PlayerStyleEditor extends LinearLayout {
         if (card == null) {
             return;
         }
-        if (selectedSection != 1) {
+        if (shownSection != 1) {
             selectSection(1);
         }
-        expand(card, true);
-        postDelayed(() -> scrollToCard(card), 260);
+        cancelCardScroll();
+        boolean animated = animateSectionChange();
+        expand(card, animated);
+        pendingCardScroll = () -> {
+            pendingCardScroll = null;
+            if (shownSection == 1 && isAttachedToWindow()) {
+                scrollToCard(card);
+            }
+        };
+        postDelayed(pendingCardScroll, animated ? 260 : 0);
     }
 
     private void scrollToCard(View card) {
@@ -222,7 +238,13 @@ public class PlayerStyleEditor extends LinearLayout {
         for (View view = card; view != null && view != this; view = view.getParent() instanceof View ? (View) view.getParent() : null) {
             y += view.getTop();
         }
-        ((ScrollView) getParent()).smoothScrollTo(0, Math.max(0, y - dp(8)));
+        ScrollView scroll = (ScrollView) getParent();
+        int offset = Math.max(0, y - dp(8));
+        if (animateSectionChange()) {
+            scroll.smoothScrollTo(0, offset);
+        } else {
+            scroll.scrollTo(0, offset);
+        }
     }
 
     private void expand(ElementCard card, boolean animated) {
@@ -278,14 +300,58 @@ public class PlayerStyleEditor extends LinearLayout {
         }
     }
 
+    private static boolean animateSectionChange() {
+        return LinkiMotion.active(LinkiMotion.Key.PLAYER) && SharedConfig.animationsEnabled()
+                && (Build.VERSION.SDK_INT < 26 || ValueAnimator.areAnimatorsEnabled());
+    }
+
     private void selectSection(int index) {
-        selectedSection = Math.max(0, Math.min(sections.length - 1, index));
-        for (int i = 0; i < sections.length; i++) {
-            sections[i].setVisibility(i == selectedSection ? VISIBLE : GONE);
+        int next = Math.max(0, Math.min(sections.length - 1, index));
+        int previous = shownSection;
+        selectedSection = next;
+        tabs.refresh();
+        cancelCardScroll();
+        if (previous != next) {
+            shownSection = next;
+            resetSectionViews();
+            if (previous >= 0 && isAttachedToWindow() && isLaidOut() && animateSectionChange()) {
+                View incoming = sections[next];
+                int direction = (next > previous ? 1 : -1) * (LocaleController.isRTL ? -1 : 1);
+                incoming.setTranslationX(direction * dp(LinkiMotion.light() ? 12 : 36));
+                incoming.setAlpha(.65f);
+                incoming.animate().translationX(0).alpha(1)
+                        .setDuration(LinkiMotion.time(LinkiMotion.Key.PLAYER, 240))
+                        .setInterpolator(LinkiMotion.bounded(LinkiMotion.Key.PLAYER, new DecelerateInterpolator()))
+                        .start();
+            }
         }
         if (getParent() instanceof ScrollView) {
             ((ScrollView) getParent()).scrollTo(0, 0);
         }
+    }
+
+    private void resetSectionViews() {
+        for (int i = 0; i < sections.length; i++) {
+            View pane = sections[i];
+            pane.animate().cancel();
+            pane.setTranslationX(0);
+            pane.setAlpha(1);
+            pane.setVisibility(i == shownSection ? VISIBLE : GONE);
+        }
+    }
+
+    private void cancelCardScroll() {
+        if (pendingCardScroll != null) {
+            removeCallbacks(pendingCardScroll);
+            pendingCardScroll = null;
+        }
+    }
+
+    @Override
+    protected void onDetachedFromWindow() {
+        cancelCardScroll();
+        resetSectionViews();
+        super.onDetachedFromWindow();
     }
 
     public void setColors(PlayerColors colors) {

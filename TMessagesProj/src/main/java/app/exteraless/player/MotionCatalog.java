@@ -213,7 +213,8 @@ final class MotionCatalog {
 
     static boolean resolve(Track track, int preferred, Network net) throws IOException {
         if (!track.valid()) return false;
-        int first = preferred >= 1 && preferred <= SOURCES.length ? preferred - 1 : track.album.isEmpty() ? 3 : 1;
+        // Try the primary catalog before sending a lookup to third-party mirrors in Auto.
+        int first = preferred >= 1 && preferred <= SOURCES.length ? preferred - 1 : SOURCES.length - 1;
         boolean temporary = false;
         for (int i = 0; i < SOURCES.length && !net.cancelled(); i++) {
             try {

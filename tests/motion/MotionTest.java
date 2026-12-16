@@ -43,6 +43,24 @@ public class MotionTest {
             throw new AssertionError();
         } catch (IOException expected) {}
         assert !MotionCatalog.allowed("https://mvod.itunes.apple.com.evil.example/itunes-assets/a.mp4");
+        List<String> autoCalls = new ArrayList<>();
+        String clip = CDN + "artwork.mp4";
+        MotionCatalog.Network auto = new MotionCatalog.Network() {
+            public boolean cancelled() { return false; }
+            public String read(String url) {
+                autoCalls.add(url);
+                if (url.startsWith("https://itunes.apple.com/")) {
+                    return "{\"results\":[{\"artistName\":\"The Weeknd\",\"trackName\":\"Blinding Lights\","
+                            + "\"collectionName\":\"After Hours\",\"trackTimeMillis\":200046,"
+                            + "\"collectionViewUrl\":\"https://music.apple.com/us/album/blinding-lights/1499378108?i=1499378607\"}]}";
+                }
+                assert url.startsWith("https://music.apple.com/");
+                return "{\"motionDetailSquare\":{\"video\":\"" + clip + "\"}}";
+            }
+            public boolean download(String url) { return url.equals(clip); }
+        };
+        assert MotionCatalog.resolve(new MotionCatalog.Track("The Weeknd", "Blinding Lights", "After Hours", 200, 1, false), 0, auto);
+        assert autoCalls.size() == 2 && autoCalls.get(0).startsWith("https://itunes.apple.com/");
         File dir = Files.createTempDirectory("motion-test").toFile();
         MotionCache cache = new MotionCache(dir);
         for (String id : new String[]{"a", "b", "c"}) {
