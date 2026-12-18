@@ -10,7 +10,6 @@ import org.telegram.messenger.LocaleController;
 import org.telegram.messenger.R;
 
 import app.exteraless.plugins.PluginsController;
-import tw.nekomimi.nekogram.NekoConfig;
 
 public class QuickToggleActivity extends Activity {
 
@@ -25,7 +24,9 @@ public class QuickToggleActivity extends Activity {
         try {
             ApplicationLoader.postInitApplication();
             if (ACTION_GHOST_MODE.equals(action)) {
-                message = toggleGhostMode();
+                startActivity(new android.content.Intent(this, org.telegram.ui.LaunchActivity.class)
+                        .setAction(android.content.Intent.ACTION_VIEW)
+                        .setData(android.net.Uri.parse("tg://settings/privacy/last-seen")));
             } else if (ACTION_SAFE_MODE.equals(action)) {
                 message = toggleSafeMode();
             }
@@ -36,17 +37,6 @@ public class QuickToggleActivity extends Activity {
             Toast.makeText(getApplicationContext(), message, Toast.LENGTH_SHORT).show();
         }
         finish();
-    }
-
-    private CharSequence toggleGhostMode() {
-        try {
-            NekoConfig.toggleGhostMode();
-        } catch (Throwable e) {
-            FileLog.e(e);
-        }
-        return LocaleController.getString(NekoConfig.isGhostModeActive()
-                ? R.string.GhostModeEnabled
-                : R.string.GhostModeDisabled);
     }
 
     private CharSequence toggleSafeMode() {

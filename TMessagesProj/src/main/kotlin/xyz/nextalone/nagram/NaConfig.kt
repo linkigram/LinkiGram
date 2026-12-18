@@ -557,12 +557,14 @@ object NaConfig {
         )
 
     // NagramX
-    val enableSaveDeletedMessages =
-        addConfig(
-            "EnableSaveDeletedMessages",
-            ConfigItem.configTypeBool,
-            false
-        )
+    // Keep existing readers source-compatible. Never register these retired keys for
+    // preference loading: old backups must not reactivate local privacy overrides.
+    private fun retiredPrivacyFlag(key: String): ConfigItem =
+        object : ConfigItem(key, ConfigItem.configTypeBool, false) {
+            override fun Bool() = false
+        }
+
+    val enableSaveDeletedMessages = retiredPrivacyFlag("EnableSaveDeletedMessages")
     val enableSaveEditsHistory =
         addConfig(
             "EnableSaveEditsHistory",
@@ -581,18 +583,8 @@ object NaConfig {
             ConfigItem.configTypeInt,
             0
         )
-    val saveLocalLastSeen =
-        addConfig(
-            "SaveLocalLastSeen",
-            ConfigItem.configTypeBool,
-            false
-        )
-    val saveReadDate =
-        addConfig(
-            "OEAyuSaveReadDate",
-            ConfigItem.configTypeBool,
-            false
-        )
+    val saveLocalLastSeen = retiredPrivacyFlag("SaveLocalLastSeen")
+    val saveReadDate = retiredPrivacyFlag("OEAyuSaveReadDate")
     val messageSavingSaveMedia =
         addConfig(
             "MessageSavingSaveMedia",
@@ -1442,12 +1434,6 @@ object NaConfig {
     val mainTabsHideTitles =
         addConfig(
             "MainTabsHideTitles",
-            ConfigItem.configTypeBool,
-            false
-        )
-    val ghostScheduledSend =
-        addConfig(
-            "GhostScheduledSend",
             ConfigItem.configTypeBool,
             false
         )

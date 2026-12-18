@@ -154,12 +154,7 @@ import tw.nekomimi.nekogram.utils.AlertUtil;
 import xyz.nextalone.nagram.NaConfig;
 import xyz.nextalone.nagram.helper.LocalPremiumStatusHelper;
 
-import com.radolyn.ayugram.AyuConstants;
 import com.radolyn.ayugram.messages.AyuDeletedDialogs;
-import com.radolyn.ayugram.messages.AyuSavePreferences;
-import com.radolyn.ayugram.messages.AyuMessagesController;
-import com.radolyn.ayugram.utils.AyuGhostUtils;
-import com.radolyn.ayugram.utils.AyuState;
 import com.radolyn.ayugram.utils.LastSeenHelper;
 
 public class MessagesController extends BaseController implements NotificationCenter.NotificationCenterDelegate {
@@ -434,7 +429,9 @@ public class MessagesController extends BaseController implements NotificationCe
 
     private long lastStatusUpdateTime;
     private int statusRequest;
-    private int statusSettingState;
+    private TL_account.updateStatus pendingStatus;
+    private long statusRetryAt;
+    private int statusFailures;
     private boolean offlineSent;
     private String uploadingAvatar;
     private final LongSparseArray<ArrayList<MessageObject>> welcomeMessages = new LongSparseArray<>();
@@ -6876,8 +6873,6 @@ public class MessagesController extends BaseController implements NotificationCe
         firstGettingTask = false;
         updatingState = false;
         resetingDialogs = false;
-        lastStatusUpdateTime = 0;
-        offlineSent = false;
         registeringForPush = false;
         pushRegistrationId++;
         clearSimplePushRegistration();
@@ -6887,10 +6882,13 @@ public class MessagesController extends BaseController implements NotificationCe
         uploadingWallpaperInfo = null;
         uploadingThemes.clear();
         gettingChatInviters.clear();
-        statusRequest = 0;
-        statusSettingState = 0;
-
         Utilities.stageQueue.postRunnable(() -> {
+            pendingStatus = null;
+            statusRequest = 0;
+            statusRetryAt = 0;
+            statusFailures = 0;
+            lastStatusUpdateTime = 0;
+            offlineSent = false;
             FileLog.d("cleanup: isUpdating = false");
             getConnectionsManager().setIsUpdating(false);
             updatesQueueChannels.clear();
@@ -9757,81 +9755,6 @@ public class MessagesController extends BaseController implements NotificationCe
             return;
         }
 
-        // --- AyuGram hook
-        int ayuDeletedMessagesCount = 0;
-        if (!scheduled && NaConfig.INSTANCE.getEnableSaveDeletedMessages().Bool()) {
-            var ayuMessagesController = AyuMessagesController.getInstance();
-            if (DialogObject.isEncryptedDialog(dialogId) && messages != null && !messages.isEmpty()) { // process TTL messages from secrets
-                final ArrayList<Integer> messagesCopy = new ArrayList<>(messages);
-                final long dialogIdFinal = dialogId;
-                getMessagesStorage().getStorageQueue().postRunnable(() -> {
-                    for (int a = 0; a < messagesCopy.size(); a++) {
-                        int msgId = messagesCopy.get(a);
-                        if (AyuState.isDeletePermitted(dialogIdFinal, msgId)) {
-                            continue;
-                        }
-                        MessageObject obj = dialogMessagesByIds.get(msgId);
-                        TLRPC.Message msg;
-                        if (obj == null) {
-                            msg = MessageHelper.getInstance(currentAccount).getMessage(dialogIdFinal, msgId);
-                            if (msg != null) {
-                                obj = new MessageObject(currentAccount, msg, false, false);
-                            }
-                        }
-                        if (obj != null) {
-                            var prefs = new AyuSavePreferences(obj.messageOwner, currentAccount);
-                            prefs.setDialogId(dialogIdFinal);
-                            ayuMessagesController.onMessageDeleted(prefs);
-                        }
-                    }
-                    AndroidUtilities.runOnUIThread(() -> {
-                        getNotificationCenter().postNotificationName(AyuConstants.MESSAGES_DELETED_NOTIFICATION, dialogIdFinal, messagesCopy);
-                    });
-                });
-            } else if (messages != null && !messages.isEmpty() && (taskId != 0 || cacheOnly)) { // process TTL messages
-                final ArrayList<Integer> messagesCopy = new ArrayList<>(messages);
-                final long dialogIdFinal = dialogId;
-                getMessagesStorage().getStorageQueue().postRunnable(() -> {
-                    var invalidate = new ArrayList<Integer>();
-                    for (var msgId : messagesCopy) {
-                        if (AyuState.isDeletePermitted(dialogIdFinal, msgId)) {
-                            continue;
-                        }
-                        MessageObject obj = dialogMessagesByIds.get(msgId);
-                        TLRPC.Message msg = obj != null ? obj.messageOwner : MessageHelper.getInstance(currentAccount).getMessage(dialogIdFinal, msgId);
-                        if (msg != null) {
-                            if (msg.ttl > 0 || msg.ttl_period > 0) {
-                                invalidate.add(msgId);
-                                var prefs = new AyuSavePreferences(msg, currentAccount);
-                                prefs.setDialogId(dialogIdFinal);
-                                ayuMessagesController.onMessageDeleted(prefs);
-                            }
-                        }
-                    }
-                    AndroidUtilities.runOnUIThread(() -> {
-                        getNotificationCenter().postNotificationName(AyuConstants.MESSAGES_DELETED_NOTIFICATION, dialogIdFinal, invalidate);
-                    });
-                });
-            } else if ((messages != null && !messages.isEmpty())) { // process manual deletion of deleted messages
-                var userId = UserConfig.getInstance(currentAccount).clientUserId;
-                ArrayList<Integer> permittedForAyuDeletion = new ArrayList<>();
-                for (var msgId : messages) {
-                    if (!AyuState.isDeleteKept(dialogId, msgId) && !AyuState.isDeletePermitted(dialogId, msgId)) {
-                        AyuState.permitDeleteMessage(dialogId, msgId);
-                    }
-                    if (AyuState.isDeletePermitted(dialogId, msgId)) {
-                        permittedForAyuDeletion.add(msgId);
-                    }
-                }
-                var existingMessageIds = ayuMessagesController.getExistingMessageIds(userId, dialogId, permittedForAyuDeletion);
-                if (!existingMessageIds.isEmpty()) {
-                    Utilities.globalQueue.postRunnable(() -> ayuMessagesController.deleteMessages(userId, dialogId, existingMessageIds));
-                    ayuDeletedMessagesCount = existingMessageIds.size();
-                }
-            }
-        }
-        // --- AyuGram hook
-
         ArrayList<Integer> toSend = null;
         long channelId;
         if (taskId == 0) {
@@ -9886,8 +9809,7 @@ public class MessagesController extends BaseController implements NotificationCe
             return;
         }
 
-       // nax: do not send request if deleting ayuDeleted messages
-        if (messages != null && messages.size() == ayuDeletedMessagesCount) {
+        if (messages != null && messages.isEmpty()) {
             return;
         }
 
@@ -11121,55 +11043,59 @@ public class MessagesController extends BaseController implements NotificationCe
         });
     }
 
+    // Called on stageQueue. A cancelled request may still have a queued callback.
+    private void updatePresence(boolean offline) {
+        long now = SystemClock.elapsedRealtime();
+        if (pendingStatus != null) {
+            if (pendingStatus.offline == offline) return;
+            pendingStatus = null;
+            getConnectionsManager().cancelRequest(statusRequest, true);
+        } else {
+            if (now < statusRetryAt) return;
+            if (offline ? offlineSent : !offlineSent && lastStatusUpdateTime != 0
+                    && now - lastStatusUpdateTime < 55_000) return;
+        }
+
+        long owner = getUserConfig().getClientUserId();
+        if (owner == 0) return;
+        TL_account.updateStatus request = new TL_account.updateStatus();
+        request.offline = offline;
+        pendingStatus = request;
+        statusRequest = getConnectionsManager().sendRequest(request, (response, error) -> {
+            if (pendingStatus != request) return;
+            pendingStatus = null;
+            statusRequest = 0;
+            if (getUserConfig().getClientUserId() != owner) return;
+            if (error == null && response instanceof TLRPC.TL_boolTrue) {
+                offlineSent = offline;
+                lastStatusUpdateTime = SystemClock.elapsedRealtime();
+                statusFailures = 0;
+                statusRetryAt = 0;
+            } else {
+                // Retry from the normal timer only, with bounded exponential backoff.
+                statusRetryAt = SystemClock.elapsedRealtime() + (5_000L << Math.min(statusFailures, 4));
+                statusFailures = Math.min(statusFailures + 1, 4);
+                lastStatusUpdateTime = 0;
+                offlineSent = false;
+            }
+        });
+    }
+
     public void updateTimerProc() {
         long currentTime = System.currentTimeMillis();
 
         checkDeletingTask(false);
         checkReadTasks();
 
-        if (getUserConfig().isClientActivated() && !getUserConfig().getCurrentUser().bot) {
-            if (!ignoreSetOnline && getConnectionsManager().getPauseTime() == 0 && ApplicationLoader.isScreenOn && !ApplicationLoader.mainInterfacePausedStageQueue) {
-                if (ApplicationLoader.mainInterfacePausedStageQueueTime != 0 && Math.abs(ApplicationLoader.mainInterfacePausedStageQueueTime - System.currentTimeMillis()) > 1000) {
-                    if (statusSettingState != 1 && (lastStatusUpdateTime == 0 || Math.abs(System.currentTimeMillis() - lastStatusUpdateTime) >= 55000 || offlineSent)) {
-                        statusSettingState = 1;
-
-                        if (statusRequest != 0) {
-                            getConnectionsManager().cancelRequest(statusRequest, true);
-                        }
-
-                        TL_account.updateStatus req = new TL_account.updateStatus();
-                        req.offline = false;
-                        statusRequest = getConnectionsManager().sendRequest(req, (response, error) -> {
-                            if (error == null) {
-                                lastStatusUpdateTime = System.currentTimeMillis();
-                                offlineSent = false;
-                                statusSettingState = 0;
-                            } else {
-                                if (lastStatusUpdateTime != 0) {
-                                    lastStatusUpdateTime += 5000;
-                                }
-                            }
-                            statusRequest = 0;
-                        });
-                    }
+        TLRPC.User presenceUser = getUserConfig().getCurrentUser();
+        if (presenceUser != null && !presenceUser.bot && getUserConfig().isClientActivated()) {
+            long pauseTime = getConnectionsManager().getPauseTime();
+            if (!ignoreSetOnline && pauseTime == 0 && ApplicationLoader.isScreenOn && !ApplicationLoader.mainInterfacePausedStageQueue) {
+                if (ApplicationLoader.mainInterfacePausedStageQueueTime != 0 && Math.abs(currentTime - ApplicationLoader.mainInterfacePausedStageQueueTime) > 1000) {
+                    updatePresence(false);
                 }
-            } else if (statusSettingState != 2 && !offlineSent && Math.abs(System.currentTimeMillis() - getConnectionsManager().getPauseTime()) >= 2000) {
-                statusSettingState = 2;
-                if (statusRequest != 0) {
-                    getConnectionsManager().cancelRequest(statusRequest, true);
-                }
-                TL_account.updateStatus req = new TL_account.updateStatus();
-                req.offline = true;
-                statusRequest = getConnectionsManager().sendRequest(req, (response, error) -> {
-                    if (error == null) {
-                        offlineSent = true;
-                    } else {
-                        if (lastStatusUpdateTime != 0) {
-                            lastStatusUpdateTime += 5000;
-                        }
-                    }
-                    statusRequest = 0;
-                });
+            } else if (Math.abs(currentTime - pauseTime) >= 2000) {
+                updatePresence(true);
             }
 
             if (updatesQueueChannels.size() != 0) {
@@ -15170,13 +15096,13 @@ public class MessagesController extends BaseController implements NotificationCe
                     return;
                 }
                 req.id.add(messageObject.getId());
-                getConnectionsManager().sendRequest(AyuGhostUtils.withDialog(req, messageObject.getDialogId()), (response, error) -> {
+                getConnectionsManager().sendRequest(req, (response, error) -> {
 
                 });
             } else {
                 TLRPC.TL_messages_readMessageContents req = new TLRPC.TL_messages_readMessageContents();
                 req.id.add(messageObject.getId());
-                getConnectionsManager().sendRequest(AyuGhostUtils.withDialog(req, messageObject.getDialogId()), (response, error) -> {
+                getConnectionsManager().sendRequest(req, (response, error) -> {
                     if (error == null) {
                         TLRPC.TL_messages_affectedMessages res = (TLRPC.TL_messages_affectedMessages) response;
                         processNewDifferenceParams(-1, res.pts, -1, res.pts_count);
@@ -15195,13 +15121,13 @@ public class MessagesController extends BaseController implements NotificationCe
                 return;
             }
             req.id.add(mid);
-            getConnectionsManager().sendRequest(AyuGhostUtils.withDialog(req, did), (response, error) -> {
+            getConnectionsManager().sendRequest(req, (response, error) -> {
 
             });
         } else {
             TLRPC.TL_messages_readMessageContents req = new TLRPC.TL_messages_readMessageContents();
             req.id.add(mid);
-            getConnectionsManager().sendRequest(AyuGhostUtils.withDialog(req, did), (response, error) -> {
+            getConnectionsManager().sendRequest(req, (response, error) -> {
                 if (error == null) {
                     TLRPC.TL_messages_affectedMessages res = (TLRPC.TL_messages_affectedMessages) response;
                     processNewDifferenceParams(-1, res.pts, -1, res.pts_count);
@@ -15231,7 +15157,7 @@ public class MessagesController extends BaseController implements NotificationCe
         }
         final String key = dialogId + "_" + messageId;
         pendingReactionReads.merge(key, 1, Integer::sum);
-        getConnectionsManager().sendRequest(AyuGhostUtils.withDialog(request, dialogId), (response, error) -> {
+        getConnectionsManager().sendRequest(request, (response, error) -> {
             pendingReactionReads.computeIfPresent(key, (k, v) -> v > 1 ? v - 1 : null);
             if (response instanceof TLRPC.TL_messages_affectedMessages) {
                 TLRPC.TL_messages_affectedMessages res = (TLRPC.TL_messages_affectedMessages) response;
@@ -15350,11 +15276,6 @@ public class MessagesController extends BaseController implements NotificationCe
     }
 
     public void markMessageAsRead2(long dialogId, int mid, TLRPC.InputChannel inputChannel, int ttl, long taskId, boolean createDeleteTask) {
-        markMessageAsRead2(dialogId, mid, inputChannel, ttl, taskId, createDeleteTask, false);
-    }
-
-    public void markMessageAsRead2(long dialogId, int mid, TLRPC.InputChannel inputChannel, int ttl, long taskId,
-                                   boolean createDeleteTask, boolean explicitRead) {
         if (mid == 0 || ttl < 0) {
             return;
         }
@@ -15391,7 +15312,7 @@ public class MessagesController extends BaseController implements NotificationCe
             TLRPC.TL_channels_readMessageContents req = new TLRPC.TL_channels_readMessageContents();
             req.channel = inputChannel;
             req.id.add(mid);
-            getConnectionsManager().sendRequest(explicitRead ? AyuGhostUtils.bypass(req) : AyuGhostUtils.withDialog(req, dialogId),
+            getConnectionsManager().sendRequest(req,
                     (response, error) -> {
                 if (newTaskId != 0) {
                     getMessagesStorage().removePendingTask(newTaskId);
@@ -15400,7 +15321,7 @@ public class MessagesController extends BaseController implements NotificationCe
         } else {
             TLRPC.TL_messages_readMessageContents req = new TLRPC.TL_messages_readMessageContents();
             req.id.add(mid);
-            getConnectionsManager().sendRequest(explicitRead ? AyuGhostUtils.bypass(req) : AyuGhostUtils.withDialog(req, dialogId),
+            getConnectionsManager().sendRequest(req,
                     (response, error) -> {
                 if (error == null) {
                     TLRPC.TL_messages_affectedMessages res = (TLRPC.TL_messages_affectedMessages) response;
@@ -20859,51 +20780,6 @@ public class MessagesController extends BaseController implements NotificationCe
                 updatesOnMainThread.add(baseUpdate);
             }
         }
-
-        // --- AyuGram request hook
-        if (NaConfig.INSTANCE.getEnableSaveDeletedMessages().Bool() && deletedMessages != null) {
-            var ayuMessagesController = AyuMessagesController.getInstance();
-            var deletedMessagesFinal = deletedMessages.clone();
-            getMessagesStorage().getStorageQueue().postRunnable(() -> {
-                var notificationsToSend = new LongSparseArray<ArrayList<Integer>>();
-                for (int a = 0, size = deletedMessagesFinal.size(); a < size; a++) {
-                    var possibleDialogId = deletedMessagesFinal.keyAt(a);
-                    var messageIds = deletedMessagesFinal.valueAt(a);
-                    var dialogIds = new ArrayList<Long>();
-                    if (possibleDialogId == 0) {
-                        // Telegram sometimes won't give us dialog id directly...
-                        var possibleIds = getMessagesStorage().getDialogIdsToUpdate(possibleDialogId, messageIds);
-                        if (possibleIds != null && !possibleIds.isEmpty()) {
-                            dialogIds = possibleIds;
-                        }
-                    }
-                    if (dialogIds.isEmpty()) {
-                        dialogIds.add(possibleDialogId);
-                    }
-                    for (var dialogId : dialogIds) {
-                        var messagesToSave = MessageHelper.getInstance(currentAccount).getMessagesStorageMessages(dialogId, messageIds);
-                        if (messagesToSave != null && !messagesToSave.isEmpty()) {
-                            for (var msg : messagesToSave) {
-                                var topicId = MessageObject.getTopicId(currentAccount, msg, isForum(dialogId));
-                                var prefs = new AyuSavePreferences(msg, currentAccount, dialogId, topicId, msg.id, (int)(currentTime / 1000));
-                                ayuMessagesController.onMessageDeleted(prefs);
-                            }
-                        }
-                        notificationsToSend.put(dialogId, messageIds);
-                    }
-                }
-                if (!notificationsToSend.isEmpty()) {
-                    AndroidUtilities.runOnUIThread(() -> {
-                        for (int i = 0, n = notificationsToSend.size(); i < n; i++) {
-                            long dialogId = notificationsToSend.keyAt(i);
-                            ArrayList<Integer> messageIds = notificationsToSend.valueAt(i);
-                            getNotificationCenter().postNotificationName(AyuConstants.MESSAGES_DELETED_NOTIFICATION, dialogId, messageIds);
-                        }
-                    });
-                }
-            });
-        }
-        // --- AyuGram request hook
 
         if (messages != null) {
             for (int a = 0, size = messages.size(); a < size; a++) {

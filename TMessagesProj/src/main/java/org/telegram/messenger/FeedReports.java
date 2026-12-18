@@ -23,7 +23,6 @@ import java.util.HashMap;
 import java.util.LinkedHashMap;
 import java.util.List;
 
-import tw.nekomimi.nekogram.NekoConfig;
 
 /** FeedTelemetry on the app: a screen's reads sent per channel, and each user's feed-event outbox. */
 public final class FeedReports {
@@ -115,10 +114,6 @@ public final class FeedReports {
 
         private void flush() {
             AndroidUtilities.cancelRunOnUIThread(flush);
-            if (!NekoConfig.sendReadMessagePackets.Bool()) {
-                pending.clear();
-                return;
-            }
             int now = (int) (SystemClock.elapsedRealtime() / 1000);
             cancel(inFlight.due(now));
             // One call per peer as sent: a channel, or one forward's inputPeerChannelFromMessage (reads.md §6).

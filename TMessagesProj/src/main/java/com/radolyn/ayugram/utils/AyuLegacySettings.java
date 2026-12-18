@@ -20,12 +20,9 @@ public final class AyuLegacySettings {
         Map<String, ?> legacy = context.getSharedPreferences("nimarkoconfig", Context.MODE_PRIVATE).getAll();
         SharedPreferences.Editor editor = target.edit();
         if (!legacy.isEmpty()) {
-            migrateBoolean(legacy, target, editor, "saveDeletedMessages", "EnableSaveDeletedMessages", true);
             migrateBoolean(legacy, target, editor, "enableSaveEditsHistory", "EnableSaveEditsHistory", false);
             migrateBoolean(legacy, target, editor, "saveInArchivedChats", "SaveInArchivedChats", false);
             migrateBoolean(legacy, target, editor, "saveMediaFiles", "MessageSavingSaveMedia", false);
-            migrateBoolean(legacy, target, editor, "saveLocalLastSeen", "SaveLocalLastSeen", false);
-            migrateBoolean(legacy, target, editor, "saveReadDate", "OEAyuSaveReadDate", false);
             migrateBoolean(legacy, target, editor, "saveDeletedInPrivateChats", "SaveDeletedInPrivateChats", true);
             migrateBoolean(legacy, target, editor, "saveDeletedInGroups", "SaveDeletedInGroups", true);
             migrateBoolean(legacy, target, editor, "saveDeletedInChannels", "SaveDeletedInChannels", true);

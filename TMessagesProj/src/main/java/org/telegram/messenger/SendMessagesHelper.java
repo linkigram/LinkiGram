@@ -51,7 +51,6 @@ import androidx.annotation.UiThread;
 import androidx.collection.LongSparseArray;
 import androidx.core.view.inputmethod.InputContentInfoCompat;
 
-import com.radolyn.ayugram.utils.AyuState;
 
 import org.json.JSONObject;
 import org.telegram.messenger.audioinfo.AudioInfo;
@@ -1715,9 +1714,6 @@ public class SendMessagesHelper extends BaseController implements NotificationCe
             } else if (scheduled) {
                 mode = ChatActivity.MODE_SCHEDULED;
             }
-            for (int i = 0; i < messageIds.size(); i++) {
-                AyuState.permitDeleteMessage(dialogId, messageIds.get(i));
-            }
             getMessagesController().deleteMessages(messageIds, null, null, dialogId, topicId, false, mode);
         }
     }
@@ -2258,10 +2254,6 @@ public class SendMessagesHelper extends BaseController implements NotificationCe
     ) {
         if (messages == null || messages.isEmpty()) {
             return 0;
-        }
-        if (scheduleDate == 0 && payStars == 0 && monoForumPeerId == 0 && suggestionParams == null && shouldGhostSchedule(peer)) {
-            return sendMessage(messages, peer, forwardFromMyName, hideCaption, notify, getConnectionsManager().getCurrentTime() + 12, scheduleRepeatPeriod,
-                    replyToTopMsg, video_timestamp, payStars, monoForumPeerId, suggestionParams, true);
         }
         return sendMessage(messages, peer, forwardFromMyName, hideCaption, notify, scheduleDate, scheduleRepeatPeriod,
                 replyToTopMsg, video_timestamp, payStars, monoForumPeerId, suggestionParams, false);
@@ -4507,23 +4499,6 @@ public class SendMessagesHelper extends BaseController implements NotificationCe
         sendMessage(SendMessageParams.of(message, null, null, null, null, null, null, null, null, null, peer, null, replyToMsg, replyToTopMsg, webPage, searchLinks, null, entities, replyMarkup, params, notify, scheduleDate, scheduleRepeatPeriod, 0, null, sendAnimationData, updateStickersOrder, false));
     }
 
-    private boolean shouldSendAsGhostScheduled(SendMessageParams params, long peer, String quickReplyShortcut, int quickReplyShortcutId) {
-        if (params.retryMessageObject != null || params.sendingStory != null || params.invoice != null || params.game != null
-                || params.stars > 0 || params.payStars > 0 || params.monoForumPeer != 0 || params.suggestionParams != null
-                || quickReplyShortcut != null || quickReplyShortcutId != 0
-                || (params.sendMessageChatArguments != null && params.sendMessageChatArguments.welcomeMessageChatId != 0)) {
-            return false;
-        }
-        return shouldGhostSchedule(peer);
-    }
-
-    private boolean shouldGhostSchedule(long peer) {
-        if (!NaConfig.INSTANCE.getGhostScheduledSend().Bool() || NekoConfig.sendOnlinePackets.Bool()) {
-            return false;
-        }
-        return peer != 0 && !DialogObject.isEncryptedDialog(peer);
-    }
-
     public void sendMessage(SendMessageParams originalParams) {
         app.exteraless.plugins.HookResult hookResult = app.exteraless.plugins.HookResult.DEFAULT;
         // exteraless plugins: исходящее сообщение через on_send_message_hook (CANCEL = не отправлять)
@@ -4587,10 +4562,6 @@ public class SendMessagesHelper extends BaseController implements NotificationCe
             sendMessageChatArguments.quickReplyShortcutId;
 
         boolean ghostScheduled = sendMessageParams.ghostScheduled || originalParams.ghostScheduled;
-        if (scheduleDate == 0 && shouldSendAsGhostScheduled(sendMessageParams, peer, quick_reply_shortcut, quick_reply_shortcut_id)) {
-            scheduleDate = ConnectionsManager.getInstance(currentAccount).getCurrentTime() + 12;
-            ghostScheduled = true;
-        }
         ghostScheduled = ghostScheduled && scheduleDate != 0;
 
         long stars = sendMessageParams.stars;

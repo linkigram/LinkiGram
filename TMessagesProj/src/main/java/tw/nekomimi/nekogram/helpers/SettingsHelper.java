@@ -62,7 +62,7 @@ public class SettingsHelper {
 
     static {
         SEARCH_TITLE_ALIASES.put("OEGeneral:botPrivacyAccount", "OEBotPrivacyAccount");
-        SEARCH_TITLE_ALIASES.put("OEAyu:ayuGhost", "GhostMode");
+        SEARCH_TITLE_ALIASES.put("OEAyu:ayuGhost", "PrivacyLastSeen");
         SEARCH_TITLE_ALIASES.put("OEAyu:ayuDisableAll", "OEGeneralAyuMomentsDisableAll");
         SEARCH_TITLE_ALIASES.put("OEAyu:ayuClearDatabase", "ClearMessageDatabase");
         SEARCH_TITLE_ALIASES.put("OEAppearance:appNavigation", "OEAppearanceNavigation");

@@ -2,7 +2,7 @@
 <resources>
     <string name="NM_PrivacyPreset">Privacy preset</string>
     <string name="NM_QuickPrivacyModes">Quick privacy modes</string>
-    <string name="NM_QuickPrivacyModesInfo">Apply a preset to Ghost Mode. You can adjust individual options in AyuMoments.</string>
+    <string name="NM_QuickPrivacyModesInfo">Telegram controls who sees your last seen and online status. Ghost shortcuts now open these settings. Read receipts, typing and story views work normally. Deleted messages are no longer archived. You can clear the existing archive in AyuMoments.</string>
     <string name="NM_QuickPrivacyModesApplied">Privacy mode applied</string>
     <string name="NM_PresetNormal">Normal</string>
     <string name="NM_PresetGhost">Invisible</string>

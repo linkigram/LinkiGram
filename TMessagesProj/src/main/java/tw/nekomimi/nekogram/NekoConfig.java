@@ -12,10 +12,7 @@ import android.annotation.SuppressLint;
 import android.content.Context;
 import android.content.SharedPreferences;
 import android.util.Base64;
-import android.util.Pair;
 
-import com.radolyn.ayugram.utils.AyuGhostUtils;
-import com.radolyn.ayugram.utils.AyuGhostMigration;
 
 import org.telegram.messenger.ApplicationLoader;
 import org.telegram.messenger.FileLog;
@@ -23,10 +20,8 @@ import org.telegram.messenger.FileLog;
 import java.io.ByteArrayInputStream;
 import java.io.ObjectInputStream;
 import java.util.ArrayList;
-import java.util.Arrays;
 import java.util.HashMap;
 import java.util.HashSet;
-import java.util.List;
 import java.util.Map;
 import java.util.Set;
 
@@ -189,25 +184,7 @@ public class NekoConfig {
 
     public static ConfigItem minimizedStickerCreator = addConfig("minimizedStickerCreator", configTypeBool, false);
 
-    // --- Ghost Mode ---
-    public static ConfigItem sendReadMessagePackets = addConfig("sendReadMessagePackets", configTypeBool, true);
-    public static ConfigItem sendReadStoriesPackets = addConfig("sendReadStoriesPackets", configTypeBool, true);
-    public static ConfigItem sendOnlinePackets = addConfig("sendOnlinePackets", configTypeBool, true);
-    public static ConfigItem sendUploadProgress = addConfig("sendUploadProgress", configTypeBool, true);
-    public static ConfigItem sendRecordingStatus = addConfig("sendRecordingStatus", configTypeBool, true);
-    public static ConfigItem sendOfflinePacketAfterOnline = addConfig("sendOfflinePacketAfterOnline", configTypeBool, false);
-    public static ConfigItem markReadAfterSend = addConfig("markReadAfterSend", configTypeBool, false);
     public static ConfigItem showGhostInDrawer = addConfig("showGhostInDrawer", configTypeBool, false);
-    public static ConfigItem showGhostModeStatus = addConfig("showGhostModeStatus", configTypeBool, false);
-
-    // --- Locked Status ---
-    public static ConfigItem sendReadMessagePacketsLocked = addConfig("sendReadMessagePacketsLocked", configTypeBool, false);
-    public static ConfigItem sendReadStoriesPacketsLocked = addConfig("sendReadStoriesPacketsLocked", configTypeBool, false);
-    public static ConfigItem sendOnlinePacketsLocked = addConfig("sendOnlinePacketsLocked", configTypeBool, false);
-    public static ConfigItem sendUploadProgressLocked = addConfig("sendUploadProgressLocked", configTypeBool, false);
-    public static ConfigItem sendRecordingStatusLocked = addConfig("sendRecordingStatusLocked", configTypeBool, false);
-    public static ConfigItem sendOfflinePacketAfterOnlineLocked = addConfig("sendOfflinePacketAfterOnlineLocked", configTypeBool, false);
-    // --- Ghost Mode ---
 
     static {
         init();
@@ -226,14 +203,12 @@ public class NekoConfig {
     private static void importLinkiGramPreferences(SharedPreferences destination) {
         final String displayMarker = "linkiGramDisplaySettingsImported";
         final String confirmationMarker = "linkiGramConfirmationsImported";
-        final String ghostMarker = "linkiGramGhostPreferencesImported";
         final String downloadsMarker = "linkiGramDownloadSettingsImported";
         final String destinationDownloadSpeed = "OEGeneralDownloadSpeedBoost";
         boolean importDownloads = !destination.getBoolean(downloadsMarker, false);
-        boolean importGhost = !destination.getBoolean(ghostMarker, false);
         boolean importDisplay = !destination.getBoolean(displayMarker, false);
         boolean importConfirmations = !destination.getBoolean(confirmationMarker, false);
-        if (!importDisplay && !importConfirmations && !importGhost && !importDownloads) {
+        if (!importDisplay && !importConfirmations && !importDownloads) {
             return;
         }
         Map<String, ?> previous = ApplicationLoader.applicationContext
@@ -255,10 +230,6 @@ public class NekoConfig {
                 editor.putInt(destinationDownloadSpeed, mode);
             }
             editor.putBoolean(downloadsMarker, true);
-        }
-        if (importGhost) {
-            AyuGhostMigration.apply(destination, editor, previous);
-            editor.putBoolean(ghostMarker, true);
         }
         editor.apply();
     }
@@ -359,50 +330,6 @@ public class NekoConfig {
     public static boolean fixDriftingForGoogleMaps() {
         return !useOSMDroidMap.Bool() && mapDriftingFixForGoogleMaps.Bool();
     }
-
-    // --- Ghost Mode ---
-    public static boolean isGhostModeActive() {
-        for (Pair<ConfigItem, ConfigItem> pair : ghostToggleItems) {
-            ConfigItem item = pair.first;
-            ConfigItem lockedItem = pair.second;
-            if (!lockedItem.Bool()) {
-                boolean currentValue = item.Bool();
-                boolean isGhostState = !currentValue;
-
-                if (!isGhostState) {
-                    return false;
-                }
-            }
-        }
-        return true;
-    }
-
-    public static void setGhostMode(boolean enabled) {
-        for (Pair<ConfigItem, ConfigItem> pair : ghostToggleItems) {
-            ConfigItem item = pair.first;
-            ConfigItem lockedItem = pair.second;
-            if (!lockedItem.Bool()) {
-                boolean targetValue = !enabled;
-                item.setConfigBool(targetValue);
-            }
-        }
-    }
-
-    public static void toggleGhostMode() {
-        boolean newState = !isGhostModeActive();
-        setGhostMode(newState);
-
-        if (newState && !sendOnlinePackets.Bool()) AyuGhostUtils.setOfflineForAllAccounts();
-    }
-
-    private static final List<Pair<ConfigItem, ConfigItem>> ghostToggleItems = Arrays.asList(
-            new Pair<>(sendReadMessagePackets, sendReadMessagePacketsLocked),
-            new Pair<>(sendReadStoriesPackets, sendReadStoriesPacketsLocked),
-            new Pair<>(sendOnlinePackets, sendOnlinePacketsLocked),
-            new Pair<>(sendUploadProgress, sendUploadProgressLocked),
-            new Pair<>(sendRecordingStatus, sendRecordingStatusLocked)
-    );
-    // --- Ghost Mode ---
 
     public static Map<String, Integer> getConfigTypes() {
         synchronized (sync) {

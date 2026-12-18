@@ -87,12 +87,9 @@ public final class LinkiSettingsBackup {
             new Rule(NEKO, "OEChatsAlwaysSendInHD", "b", "extras_hdPhotos"),
             new Rule(NEKO, "LinkiArticleEditorDrafts", "b", "richArticle"),
             new Rule(NEKO, "OEVoskLanguage", "language", "OEVoskLanguage"),
-            new Rule(NEKO, "EnableSaveDeletedMessages", "b", "saveDeletedMessages"),
             new Rule(NEKO, "EnableSaveEditsHistory", "b", "enableSaveEditsHistory"),
             new Rule(NEKO, "SaveInArchivedChats", "b", "saveInArchivedChats"),
             new Rule(NEKO, "MessageSavingSaveMedia", "b", "saveMediaFiles"),
-            new Rule(NEKO, "SaveLocalLastSeen", "b", "saveLocalLastSeen"),
-            new Rule(NEKO, "OEAyuSaveReadDate", "b", "saveReadDate"),
             new Rule(NEKO, "SaveDeletedInPrivateChats", "b", "saveDeletedInPrivateChats"),
             new Rule(NEKO, "SaveDeletedInGroups", "b", "saveDeletedInGroups"),
             new Rule(NEKO, "SaveDeletedInChannels", "b", "saveDeletedInChannels"),
@@ -104,13 +101,6 @@ public final class LinkiSettingsBackup {
             new Rule(NEKO, "SaveMediaInPublicGroups", "b", "saveMediaInPublicGroups"),
             new Rule(NEKO, "SaveMediaInPrivateGroups", "b", "saveMediaInPrivateGroups"),
             new Rule(NEKO, "TranslucentDeletedMessages", "b", "translucentDeletedMessages"),
-            new Rule(NEKO, "sendReadMessagePackets", "inverse", "ghostReadReceipts"),
-            new Rule(NEKO, "sendOnlinePackets", "inverse", "ghostOnline"),
-            new Rule(NEKO, "sendUploadProgress", "inverse", "ghostTyping"),
-            new Rule(NEKO, "sendRecordingStatus", "inverse", "ghostRecording"),
-            new Rule(NEKO, "sendReadStoriesPackets", "inverse", "ghostStories"),
-            new Rule(NEKO, "sendOfflinePacketAfterOnline", "b", "ghostOfflineAfterSend"),
-            new Rule(NEKO, "markReadAfterSend", "b", "ghostReadAfterSend"),
     };
 
     private LinkiSettingsBackup() {}
@@ -170,42 +160,17 @@ public final class LinkiSettingsBackup {
             if (section == null) continue;
             JsonElement value = object(section).get(key);
             if (legacy) {
-                value = legacyValue(object(section), key, rule.type);
+                value = tagged(object(section), key, legacyType(rule.type));
             }
             if (value == null) continue;
             Object decoded = decode(value, rule.type);
-            if (legacy && "inverse".equals(rule.type)) decoded = !(Boolean) decoded;
             result.add(rule.store, rule.key, decoded);
         }
         return result;
     }
 
-    private static JsonElement legacyValue(JsonObject section, String key, String type) {
-        JsonElement value = tagged(section, key, legacyType(type));
-        if ("ghostRecording".equals(key) && value == null) return tagged(section, "ghostTyping", "b");
-        if ("ghostStories".equals(key)) {
-            JsonElement hidden = tagged(section, "hideStoryViews", "b");
-            if (value != null || hidden != null) {
-                final boolean ghostStories = enabled(value);
-                final boolean hideStoryViews = enabled(hidden);
-                return new JsonPrimitive(ghostStories || hideStoryViews);
-            }
-        }
-        if ("ghostReadAfterSend".equals(key) && value != null) {
-            final boolean optedIn = enabled(tagged(section, "ghostReadAfterSendOptInV2", "b"));
-            final boolean readAfterSend = enabled(value);
-            return new JsonPrimitive(optedIn && readAfterSend);
-        }
-        return value;
-    }
-
-    private static boolean enabled(JsonElement value) {
-        return value != null && (boolean) decode(value, "b");
-    }
-
     private static String legacyType(String type) {
         return switch (type) {
-            case "inverse" -> "b";
             case "mode", "rgb", "downloadSpeed", "themeColor", "themeRadius" -> "i";
             case "language", "order" -> "s";
             default -> type;
@@ -236,7 +201,7 @@ public final class LinkiSettingsBackup {
     }
 
     private static Object decode(JsonElement value, String type) {
-        if ("b".equals(type) || "inverse".equals(type)) {
+        if ("b".equals(type)) {
             if (!value.isJsonPrimitive() || !value.getAsJsonPrimitive().isBoolean()) {
                 throw new IllegalArgumentException("Expected boolean");
             }

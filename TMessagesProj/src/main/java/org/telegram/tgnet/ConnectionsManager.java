@@ -27,7 +27,6 @@ import androidx.media3.exoplayer.upstream.DefaultBandwidthMeter;
 // import com.google.android.play.core.integrity.IntegrityTokenRequest;
 // import com.google.android.play.core.integrity.IntegrityTokenResponse;
 
-import com.radolyn.ayugram.utils.AyuGhostUtils;
 
 import org.json.JSONArray;
 import org.json.JSONObject;
@@ -449,19 +448,10 @@ public class ConnectionsManager extends BaseController {
         return requestToken;
     }
 
-    private void sendRequestInternal(TLObject object, RequestDelegate onCompleteOrig, RequestDelegateTimestamp onCompleteTimestamp, QuickAckDelegate onQuickAck, WriteToSocketDelegate onWriteToSocket, int flags, int datacenterId, int connectionType, boolean immediate, int requestToken) {
+    private void sendRequestInternal(TLObject object, RequestDelegate onComplete, RequestDelegateTimestamp onCompleteTimestamp, QuickAckDelegate onQuickAck, WriteToSocketDelegate onWriteToSocket, int flags, int datacenterId, int connectionType, boolean immediate, int requestToken) {
         if (BuildVars.LOGS_ENABLED) {
             FileLog.d("send request " + object + " with token = " + requestToken);
         }
-
-        // --- Ghost Mode ---
-        AyuGhostUtils.InterceptResult interceptResult = AyuGhostUtils.interceptRequest(currentAccount, object, onCompleteOrig);
-        if (interceptResult.blockRequest()) {
-            FileLog.d("GhostMode: Request " + object.getClass().getSimpleName() + " blocked by handler.");
-            return;
-        }
-        final var onComplete = interceptResult.effectiveOnComplete();
-        // --- Ghost Mode ---
 
         // --- exteraless plugins: pre_request_hook (CANCEL = запрос не уходит) ---
         TLObject pluginRequest = object;
@@ -481,7 +471,6 @@ public class ConnectionsManager extends BaseController {
 
         try {
             final TLObject normalizedObject = FeedRequestNormalizer.normalize(currentAccount, pluginRequest);
-            final Runnable afterSend = AyuGhostUtils.afterSuccessfulSend(currentAccount, normalizedObject);
             NativeByteBuffer buffer = new NativeByteBuffer(normalizedObject.getObjectSize());
             normalizedObject.serializeToStream(buffer);
             normalizedObject.freeResources();
@@ -546,13 +535,6 @@ public class ConnectionsManager extends BaseController {
                     final TLObject finalResponse = resp;
                     final TLRPC.TL_error finalError = error;
                     Utilities.stageQueue.postRunnable(() -> {
-                        if (afterSend != null && finalError == null && finalResponse != null) {
-                            try {
-                                afterSend.run();
-                            } catch (Exception e) {
-                                FileLog.e(e);
-                            }
-                        }
                         TLObject pluginResponse = finalResponse;
                         TLRPC.TL_error pluginError = finalError;
                         // exteraless plugins: post_request_hook

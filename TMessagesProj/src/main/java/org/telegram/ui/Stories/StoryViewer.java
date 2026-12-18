@@ -165,7 +165,6 @@ public class StoryViewer implements NotificationCenter.NotificationCenterDelegat
     boolean allowSwipeToReply;
     boolean isShowing;
     private boolean storyAskPassed;
-    private boolean ownsStoryGhostSession;
     public StoriesViewPager storiesViewPager;
     float pointPosition[] = new float[2];
 
@@ -383,22 +382,14 @@ public class StoryViewer implements NotificationCenter.NotificationCenterDelegat
             new org.telegram.ui.ActionBar.AlertDialog.Builder(context)
                     .setTitle(org.telegram.messenger.LocaleController.getString(R.string.AskBeforeOpeningStoryTitle))
                     .setItems(new CharSequence[]{
-                            org.telegram.messenger.LocaleController.getString(R.string.AskBeforeOpeningStoryGhost),
                             org.telegram.messenger.LocaleController.getString(R.string.AskBeforeOpeningStoryNormal)
                     }, (dialog, which) -> {
                         chosen[0] = true;
-                        if (which == 0) {
-                            ownsStoryGhostSession = true;
-                            com.radolyn.ayugram.utils.AyuGhostUtils.storyGhostSession = true;
-                        }
                         storyAskPassed = true;
                         try {
                             open(account, context, storyItem, peerIds, position, storiesList, userStories, placeProvider, reversed);
                         } finally {
                             storyAskPassed = false;
-                        }
-                        if (!isShowing) {
-                            releaseStoryGhostSession();
                         }
                     })
                     .setNegativeButton(org.telegram.messenger.LocaleController.getString(R.string.Cancel), null)
@@ -2714,13 +2705,12 @@ public class StoryViewer implements NotificationCenter.NotificationCenterDelegat
 
         globalInstances.remove(this);
         doOnAnimationReadyRunnables.clear();
-        releaseStoryGhostSession();
         selfStoriesViewsOffset = 0;
         lastStoryItem = null;
     }
 
     private boolean shouldAskBeforeOpening(int account, TL_stories.StoryItem storyItem, ArrayList<Long> peerIds, int position) {
-        if (!xyz.nextalone.nagram.NaConfig.INSTANCE.getAskBeforeOpeningStory().Bool() || !NekoConfig.sendReadStoriesPackets.Bool()) {
+        if (!xyz.nextalone.nagram.NaConfig.INSTANCE.getAskBeforeOpeningStory().Bool()) {
             return false;
         }
         long dialogId = 0;
@@ -2730,13 +2720,6 @@ public class StoryViewer implements NotificationCenter.NotificationCenterDelegat
             dialogId = peerIds.get(position);
         }
         return dialogId != UserConfig.getInstance(account).getClientUserId();
-    }
-
-    private void releaseStoryGhostSession() {
-        if (ownsStoryGhostSession) {
-            ownsStoryGhostSession = false;
-            com.radolyn.ayugram.utils.AyuGhostUtils.storyGhostSession = false;
-        }
     }
 
     public void close(boolean backAnimation) {

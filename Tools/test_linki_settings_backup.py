@@ -100,6 +100,9 @@ class BackupFixture {
             {"magic":"nimarkoconfig","version":4,"namespaces":{
              "nimarkoconfig":{"systemFonts":{"t":"b","v":false},
                 "settingsIconCustomColor":{"t":"i","v":1193046},
+                "saveDeletedMessages":{"t":"b","v":true},
+                "ghostOnline":{"t":"b","v":true},
+                "ghostReadReceipts":{"t":"b","v":true},
                 "ghostTyping":{"t":"b","v":true},
                 "ghostStories":{"t":"b","v":false},
                 "hideStoryViews":{"t":"b","v":true},
@@ -118,17 +121,18 @@ class BackupFixture {
              "pythonPluginSettings":{"test":{"permission":true}}}
             """;
         var plan = LinkiSettingsBackup.parse(old);
-        expect(plan.size() == 14, "known settings only");
+        expect(plan.size() == 10, "known settings only");
         for (int version : new int[]{2, 3}) {
             expect(LinkiSettingsBackup.parse(old.replace("\"version\":4", "\"version\":" + version)).size() == plan.size(),
                     "legacy namespace backup version " + version);
         }
         LinkiSettingsBackup.apply(context, plan);
         expect(settings.get("TypefaceUseDefault").equals(false), "mapped preference overrides installed value");
-        expect(settings.get("sendUploadProgress").equals(false) && settings.get("sendRecordingStatus").equals(false),
-                "legacy typing and recording meanings");
-        expect(settings.get("sendReadStoriesPackets").equals(false), "separate story privacy flags combine");
-        expect(settings.get("markReadAfterSend").equals(false), "privacy opt-in is required");
+        for (String key : new String[]{"sendUploadProgress", "sendRecordingStatus", "sendReadStoriesPackets",
+                "sendOnlinePackets", "sendReadMessagePackets", "markReadAfterSend", "EnableSaveDeletedMessages"}) {
+            expect(!settings.containsKey(key), "retired key imported: " + key);
+            settings.put(key, true);
+        }
         expect(legacy.get("settingsIconCustomColor").equals(0xFF123456), "old RGB color promoted to opaque");
         expect(ota.get("autoOTA").equals(false), "OTA setting survives");
         expect(legacy.get("colorOs17ThemeEnabled").equals(true) && legacy.get("colorOs17PreviousYouTheme").equals(true),
@@ -158,8 +162,8 @@ class BackupFixture {
                 "theme override survives portable export");
         expect(restored.getSharedPreferences("nkmrcfg", 0).values.get("OEGeneralDownloadSpeedBoost").equals(2),
                 "download profile survives a portable backup");
-        expect(restored.getSharedPreferences("nkmrcfg", 0).values.get("sendReadStoriesPackets").equals(false),
-                "new format stores positive privacy preferences");
+        expect(!current.contains("sendReadStoriesPackets") && !current.contains("EnableSaveDeletedMessages")
+                && !current.contains("sendOnlinePackets"), "retired settings not exported");
 
         expect(LinkiSettingsBackup.parse("{\"other\":true}") == null, "foreign format detected");
         try {

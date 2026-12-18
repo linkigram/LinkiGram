@@ -24,7 +24,6 @@ import android.text.TextUtils;
 import android.util.LongSparseArray;
 import android.util.SparseIntArray;
 
-import com.radolyn.ayugram.utils.AyuGhostUtils;
 
 import org.telegram.SQLite.SQLiteCursor;
 import org.telegram.SQLite.SQLitePreparedStatement;
@@ -969,7 +968,7 @@ public class LocationController extends BaseController implements NotificationCe
             }
             request = req;
         }
-        getConnectionsManager().sendRequest(AyuGhostUtils.withDialog(request, dialogId), (response, error) -> {
+        getConnectionsManager().sendRequest(request, (response, error) -> {
             if (response instanceof TLRPC.TL_messages_affectedMessages) {
                 TLRPC.TL_messages_affectedMessages res = (TLRPC.TL_messages_affectedMessages) response;
                 getMessagesController().processNewDifferenceParams(-1, res.pts, -1, res.pts_count);

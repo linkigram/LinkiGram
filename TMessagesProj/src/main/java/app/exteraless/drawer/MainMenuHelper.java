@@ -19,7 +19,6 @@ import app.exteraless.feed.ui.FeedActivity;
 import org.telegram.messenger.AndroidUtilities;
 import org.telegram.messenger.BuildVars;
 import org.telegram.messenger.LocaleController;
-import org.telegram.messenger.NotificationCenter;
 import org.telegram.messenger.MediaDataController;
 import org.telegram.messenger.MessagesController;
 import org.telegram.messenger.R;
@@ -51,7 +50,6 @@ import org.telegram.ui.WebAppDisclaimerAlert;
 import org.telegram.ui.bots.BotWebViewSheet;
 import org.telegram.ui.web.SearchEngine;
 
-import tw.nekomimi.nekogram.NekoConfig;
 import tw.nekomimi.nekogram.settings.GhostModeActivity;
 
 /**
@@ -319,8 +317,8 @@ public final class MainMenuHelper {
                 return new MenuItemInfo(R.drawable.msg_qrcode, LocaleController.getString(R.string.AuthAnotherClient),
                         () -> openQrScanner(fragment), null);
             case GHOST_MODE:
-                return new MenuItemInfo(R.drawable.ayu_ghost, ghostModeTitle(),
-                        () -> toggleGhostMode(fragment, currentAccount),
+                return new MenuItemInfo(R.drawable.ayu_ghost, LocaleController.getString(R.string.PrivacyLastSeen),
+                        () -> fragment.presentFragment(new GhostModeActivity()),
                         () -> fragment.presentFragment(new GhostModeActivity()));
             case RECENT_CHATS:
                 return new MenuItemInfo(R.drawable.menu_recent, LocaleController.getString(R.string.RecentChats),
@@ -372,23 +370,6 @@ public final class MainMenuHelper {
         }
         final View anchor = actionBar.getBackButton() != null ? actionBar.getBackButton() : actionBar;
         tw.nekomimi.nekogram.BackButtonMenuRecent.show(currentAccount, fragment, anchor);
-    }
-
-    /** Заголовок зависит от состояния: пункт и показывает его, и переключает. */
-    private static CharSequence ghostModeTitle() {
-        return LocaleController.getString(NekoConfig.isGhostModeActive()
-                ? R.string.DisableGhostMode
-                : R.string.EnableGhostMode);
-    }
-
-    private static void toggleGhostMode(BaseFragment fragment, int currentAccount) {
-        final boolean wasActive = NekoConfig.isGhostModeActive();
-        NekoConfig.toggleGhostMode();
-        NotificationCenter.getInstance(currentAccount).postNotificationName(NotificationCenter.mainUserInfoChanged);
-        BulletinFactory.of(fragment)
-                .createSuccessBulletin(LocaleController.getString(
-                        wasActive ? R.string.GhostModeDisabled : R.string.GhostModeEnabled))
-                .show();
     }
 
     private static void presentChannelCreate(BaseFragment fragment) {
@@ -476,7 +457,7 @@ public final class MainMenuHelper {
             case BROWSER -> new MenuItemInfo(R.drawable.msg2_language, LocaleController.getString(R.string.BrowserSettingsTitle), null, null);
             case PLUGINS -> new MenuItemInfo(R.drawable.msg_plugins, LocaleController.getString(R.string.OpenExteraPlugins), null, null);
             case QR -> new MenuItemInfo(R.drawable.msg_qrcode, LocaleController.getString(R.string.AuthAnotherClient), null, null);
-            case GHOST_MODE -> new MenuItemInfo(R.drawable.ayu_ghost, ghostModeTitle(), null, null);
+            case GHOST_MODE -> new MenuItemInfo(R.drawable.ayu_ghost, LocaleController.getString(R.string.PrivacyLastSeen), null, null);
             case RECENT_CHATS -> new MenuItemInfo(R.drawable.menu_recent, LocaleController.getString(R.string.RecentChats), null, null);
             case WALLET -> isWalletAvailable(UserConfig.selectedAccount)
                     ? new MenuItemInfo(R.drawable.ic_gram, LocaleController.getString(R.string.WalletTitle), null, null)

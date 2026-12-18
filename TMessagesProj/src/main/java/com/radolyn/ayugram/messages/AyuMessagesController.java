@@ -25,6 +25,11 @@ import com.radolyn.ayugram.proprietary.AyuMessageUtils;
 
 import org.telegram.messenger.AndroidUtilities;
 import org.telegram.messenger.FileLog;
+import org.telegram.messenger.DialogObject;
+import org.telegram.messenger.MessageObject;
+import org.telegram.messenger.MessagesController;
+import org.telegram.messenger.UserConfig;
+import xyz.nextalone.nagram.NaConfig;
 import org.telegram.messenger.NotificationCenter;
 import org.telegram.messenger.Utilities;
 import org.telegram.tgnet.TLRPC;
@@ -124,7 +129,22 @@ public class AyuMessagesController {
         });
     }
 
+    private static boolean canArchive(TLRPC.Message message) {
+        return message != null && message.ttl == 0 && message.ttl_period == 0 && message.destroyTime == 0
+                && (message.media == null || message.media.ttl_seconds == 0)
+                && !message.noforwards && !MessageObject.isEphemeral(message)
+                && !MessageObject.isSecretMedia(message);
+    }
+
     private void onMessageEditedInner(AyuSavePreferences prefs, TLRPC.Message newMessage, boolean force) {
+        int account = prefs.getAccountId();
+        if (!NaConfig.INSTANCE.getEnableSaveEditsHistory().Bool() || prefs.getUserId() == 0
+                || prefs.getUserId() != UserConfig.getInstance(account).getClientUserId()
+                || DialogObject.isEncryptedDialog(prefs.getDialogId())
+                || MessagesController.getInstance(account).isPeerNoForwards(prefs.getDialogId())
+                || !canArchive(prefs.getMessage()) || !canArchive(newMessage)) {
+            return;
+        }
         if (!AyuSavePreferences.saveEditedMessageFor(prefs.getDialogId(), prefs.getFromUserId())) {
             return;
         }
@@ -188,50 +208,11 @@ public class AyuMessagesController {
         return sameMedia;
     }
 
-    public void onMessageDeleted(AyuSavePreferences prefs) {
-        onMessageDeleted(prefs, true);
-    }
-
-    public void onMessageDeleted(AyuSavePreferences prefs, boolean useQueue) {
-        if (prefs.getMessage() == null) {
-            return;
-        }
-        try {
-            if (useQueue) {
-                Utilities.globalQueue.postRunnable(() -> onMessageDeletedInner(prefs));
-            } else {
-                onMessageDeletedInner(prefs);
-            }
-        } catch (Exception e) {
-            FileLog.e("onMessageDeleted", e);
-        }
-    }
-
-    private void onMessageDeletedInner(AyuSavePreferences prefs) {
-        if (!AyuSavePreferences.saveDeletedMessageFor(prefs.getAccountId(), prefs.getDialogId(), prefs.getFromUserId())) {
-            return;
-        }
-
-        Boolean exists = withDaoRetry(
-                "onMessageDeletedInner#exists",
-                () -> deletedMessageDao.exists(prefs.getUserId(), prefs.getDialogId(), prefs.getTopicId(), prefs.getMessageId())
-        );
-
-        if (exists == null || exists) {
-            return;
-        }
-
-        DeletedMessage deletedMessage = buildDeletedMessage(prefs, null);
-        Long fakeMsgId = withDaoRetry(
-                "onMessageDeletedInner#insert",
-                () -> deletedMessageDao.insert(deletedMessage)
-        );
-        if (fakeMsgId != null && prefs.getMessage().reactions != null) {
-            processDeletedReactions(fakeMsgId, prefs.getMessage().reactions, null);
-        }
-    }
-
     public void saveSnapshotMessage(AyuSavePreferences prefs, DeletedMessageDao dao, List<File> snapshotFiles) {
+        if (!AyuDeletedDialogs.canKeepLocalCopy(prefs.getAccountId(), prefs.getDialogId())
+                || !canArchive(prefs.getMessage())) {
+            throw new IllegalStateException("Local archive unavailable");
+        }
         if (dao.exists(prefs.getUserId(), prefs.getDialogId(), prefs.getTopicId(), prefs.getMessageId())) {
             return;
         }

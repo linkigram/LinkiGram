@@ -165,14 +165,69 @@ public class OpenExteraSettingsActivity extends BaseNekoSettingsActivity {
         return view;
     }
 
+    @Override
+    protected boolean needActionBarBlur() {
+        return false;
+    }
+
+    @Override
+    protected void setupAdaptiveBackground() {
+        listView.addOnScrollListener(new RecyclerView.OnScrollListener() {
+            @Override
+            public void onScrolled(RecyclerView view, int dx, int dy) {
+                updateBar();
+            }
+        });
+        updateBanner();
+    }
+
+    @Override
+    public void onThemeColorsChanged() {
+        super.onThemeColorsChanged();
+        if (actionBar != null && listView != null) updateBanner();
+    }
+
+    private int bannerColor;
+    private int surfaceColor;
+
+    private void updateBanner() {
+        surfaceColor = getThemedColor(Theme.key_windowBackgroundWhite);
+        int accent = getThemedColor(Theme.key_windowBackgroundWhiteBlueText4);
+        int text = getThemedColor(Theme.key_windowBackgroundWhiteBlackText);
+        bannerColor = ColorUtils.blendARGB(surfaceColor, accent, .32f);
+        if (ColorUtils.calculateContrast(text, ColorUtils.setAlphaComponent(bannerColor, 255)) < 5) {
+            bannerColor = ColorUtils.blendARGB(surfaceColor, accent, .12f);
+        }
+        if (aboutHeader != null) aboutHeader.updateColors(bannerColor, accent, text);
+        actionBar.setItemsColor(text, false);
+        actionBar.setTitleColor(text);
+        updateBar();
+    }
+
+    @Override
+    public boolean isLightStatusBar() {
+        return bannerColor == 0 ? super.isLightStatusBar() : ColorUtils.calculateLuminance(bannerColor) > .4;
+    }
+
+    private void updateBar() {
+        View hub = listView.getChildAt(0);
+        int remaining = hub == null || aboutHeader == null ? Integer.MAX_VALUE
+                : hub.getTop() + aboutHeader.getBottom() - listView.getPaddingTop();
+        float fraction = Math.max(0f, Math.min(1f, 1f - remaining / (float) dp(48)));
+        int color = ColorUtils.blendARGB(bannerColor, surfaceColor, fraction);
+        if (color != actionBar.getBackgroundColor()) actionBar.setBackgroundColor(color);
+        if (actionBar.getTitleTextView() != null) actionBar.getTitleTextView().setAlpha(fraction);
+    }
+
     private View createHub(Context context) {
         LinearLayout hub = new LinearLayout(context);
         hub.setOrientation(LinearLayout.VERTICAL);
         hub.setBackgroundColor(getThemedColor(Theme.key_windowBackgroundGray));
         hub.setFocusableInTouchMode(true);
-        hub.setPadding(dp(12), dp(8), dp(12), dp(16));
+        hub.setPadding(0, 0, 0, dp(16));
 
         aboutHeader = new AboutHeaderCell(context);
+        updateBanner();
         aboutHeader.setOnLogoClickListener(v -> LinkiUpdateSheet.show(this));
         hub.addView(aboutHeader, LayoutHelper.createLinear(LayoutHelper.MATCH_PARENT, LayoutHelper.WRAP_CONTENT));
 
@@ -185,7 +240,7 @@ public class OpenExteraSettingsActivity extends BaseNekoSettingsActivity {
         searchField.setHintTextColor(getThemedColor(Theme.key_windowBackgroundWhiteHintText));
         searchField.setBackground(Theme.createRoundRectDrawable(dp(16), getThemedColor(Theme.key_windowBackgroundWhite)));
         searchField.setText(searchText);
-        hub.addView(searchField, LayoutHelper.createLinear(LayoutHelper.MATCH_PARENT, LayoutHelper.WRAP_CONTENT, 0, 8, 0, 8));
+        hub.addView(searchField, LayoutHelper.createLinear(LayoutHelper.MATCH_PARENT, LayoutHelper.WRAP_CONTENT, 12, 8, 12, 8));
         searchField.addTextChangedListener(new TextWatcher() {
             @Override
             public void beforeTextChanged(CharSequence s, int start, int count, int after) {}
@@ -203,7 +258,7 @@ public class OpenExteraSettingsActivity extends BaseNekoSettingsActivity {
 
         shortcutList = new LinearLayout(context);
         shortcutList.setOrientation(LinearLayout.VERTICAL);
-        hub.addView(shortcutList, LayoutHelper.createLinear(LayoutHelper.MATCH_PARENT, LayoutHelper.WRAP_CONTENT));
+        hub.addView(shortcutList, LayoutHelper.createLinear(LayoutHelper.MATCH_PARENT, LayoutHelper.WRAP_CONTENT, 12, 0, 12, 0));
         renderShortcuts();
         return hub;
     }
@@ -375,6 +430,7 @@ public class OpenExteraSettingsActivity extends BaseNekoSettingsActivity {
     @Override
     public void onResume() {
         super.onResume();
+        if (actionBar != null && listView != null) updateBanner();
         if (refreshSearchOnResume || renderedMode != ClientTheme.mode()) {
             refreshSearchOnResume = false;
             searchResults = null;

@@ -17,7 +17,6 @@ import org.telegram.messenger.UserConfig;
 import org.telegram.ui.ActionBar.BaseFragment;
 import org.telegram.ui.ActionBar.Theme;
 import org.telegram.ui.Components.AnimatedTextView;
-import org.telegram.ui.Components.BulletinFactory;
 import org.telegram.ui.Components.ItemOptions;
 import org.telegram.ui.Components.LayoutHelper;
 import org.telegram.ui.Components.ScaleStateListAnimator;
@@ -25,7 +24,6 @@ import org.telegram.ui.LaunchActivity;
 
 import app.exteraless.pillstack.PillStackSettingsActivity;
 import app.exteraless.pillstack.PillType;
-import tw.nekomimi.nekogram.NekoConfig;
 import tw.nekomimi.nekogram.settings.GhostModeActivity;
 
 /** Режим призрака: нажатие переключает, долгое — открывает его экран. */
@@ -102,7 +100,7 @@ public class GhostPill extends BasePill implements NotificationCenter.Notificati
     public void onUpdateData(boolean animated) {
         final CharSequence old = textView.getText();
         final String previous = old != null ? old.toString() : "";
-        final String text = LocaleController.getString(R.string.GhostMode);
+        final String text = LocaleController.getString(R.string.PrivacyLastSeen);
 
         if (animated || !TextUtils.equals(previous, text)) {
             if (animated) {
@@ -115,19 +113,8 @@ public class GhostPill extends BasePill implements NotificationCenter.Notificati
 
     @Override
     public void onPillClicked() {
-        final boolean wasActive = NekoConfig.isGhostModeActive();
-        NekoConfig.toggleGhostMode();
-        onUpdateData(true);
-        NotificationCenter.getInstance(UserConfig.selectedAccount)
-                .postNotificationName(NotificationCenter.mainUserInfoChanged);
-
-        final BaseFragment fragment = LaunchActivity.getSafeLastFragment();
-        if (fragment != null) {
-            BulletinFactory.of(fragment)
-                    .createSuccessBulletin(LocaleController.getString(
-                            wasActive ? R.string.GhostModeDisabled : R.string.GhostModeEnabled))
-                    .show();
-        }
+        BaseFragment fragment = LaunchActivity.getSafeLastFragment();
+        if (fragment != null) fragment.presentFragment(new GhostModeActivity());
     }
 
     @Override
@@ -137,7 +124,7 @@ public class GhostPill extends BasePill implements NotificationCenter.Notificati
             return false;
         }
         ItemOptions.makeOptions(fragment, this)
-                .add(R.drawable.ayu_ghost, LocaleController.getString(R.string.GhostMode),
+                .add(R.drawable.ayu_ghost, LocaleController.getString(R.string.PrivacyLastSeen),
                         () -> fragment.presentFragment(new GhostModeActivity()))
                 .add(R.drawable.msg_settings, LocaleController.getString(R.string.Settings),
                         () -> fragment.presentFragment(new PillStackSettingsActivity()))
@@ -167,10 +154,7 @@ public class GhostPill extends BasePill implements NotificationCenter.Notificati
 
     @Override
     public void updateColors() {
-        final boolean active = NekoConfig.isGhostModeActive();
-        final int color = active
-                ? getThemedColor(Theme.key_windowBackgroundWhiteGreenText)
-                : getThemedColor(Theme.key_windowBackgroundWhiteBlackText, 0.75f);
+        final int color = getThemedColor(Theme.key_windowBackgroundWhiteBlackText, 0.75f);
         layout.setBackground(Theme.createSimpleSelectorRoundRectDrawable(AndroidUtilities.dp(14),
                 Theme.isCurrentThemeDark() ? getThemedColor(Theme.key_windowBackgroundWhite) : Theme.multAlpha(color, 0.09f),
                 Theme.multAlpha(color, 0.1f)));

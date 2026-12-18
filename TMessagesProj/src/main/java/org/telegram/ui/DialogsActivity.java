@@ -3088,7 +3088,6 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
     }
 
     private Drawable premiumStar;
-    private Drawable ghostDrawable;
 
     private void updateTitleText() {
         if (actionBar == null || actionBarTitleNax == null || onlySelect || folderId != 0 || communityId != 0) {
@@ -3114,38 +3113,6 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
             dialogStoriesCell.updateStatus(user, animated);
         }
         if (statusDrawable == null || actionBar == null) {
-            return;
-        }
-        if (NekoConfig.isGhostModeActive() && NekoConfig.showGhostModeStatus.Bool()) {
-            if (ghostDrawable == null) {
-                ghostDrawable = getContext().getResources().getDrawable(R.drawable.ayu_ghost).mutate();
-                ghostDrawable = new AnimatedEmojiDrawable.WrapSizeDrawable(ghostDrawable, dp(20), dp(20)) {
-                    @Override
-                    public void draw(@NonNull Canvas canvas) {
-                        canvas.save();
-                        canvas.translate(dp(-1), dp(1));
-                        super.draw(canvas);
-                        canvas.restore();
-                    }
-                };
-            }
-            ghostDrawable.setColorFilter(new PorterDuffColorFilter(Theme.getColor(Theme.key_profile_verifiedBackground), PorterDuff.Mode.SRC_IN));
-            statusDrawable.set(ghostDrawable, animated);
-            statusDrawable.setParticles(false, animated);
-            statusDrawableGiftId = null;
-            actionBar.setRightDrawableOnClick(null);
-            boolean isOnDefaultTab = filterTabsView == null || filterTabsView.getCurrentTabId() == filterTabsView.getDefaultTabId();
-            if (!AppearanceConfig.folderNameAsTitle() || isOnDefaultTab) {
-                SimpleTextView titleTextView = actionBar.getTitleTextView();
-                if (titleTextView != null && titleTextView.getRightDrawable() != statusDrawable) {
-                    titleTextView.setRightDrawable(statusDrawable);
-                    statusDrawable.setParentView(titleTextView);
-                }
-            }
-            statusDrawable.setColor(Theme.getColor(Theme.key_profile_verifiedBackground));
-            if (animatedStatusView != null) {
-                animatedStatusView.setColor(Theme.getColor(Theme.key_profile_verifiedBackground));
-            }
             return;
         }
         Long emojiStatusId = UserObject.getEmojiStatusDocumentId(user);
@@ -14410,17 +14377,7 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
                 io.add(R.drawable.msg_fave, getString(R.string.BookmarksManager), () -> presentFragment(new BookmarkManagerActivity()));
             }
             if (NekoConfig.showGhostInDrawer.Bool()) {
-                final String ghostModeText = NekoConfig.isGhostModeActive()
-                        ? getString(R.string.DisableGhostMode)
-                        : getString(R.string.EnableGhostMode);
-                io.add(R.drawable.ayu_ghost, ghostModeText, () -> presentFragment(new GhostModeActivity()), () -> {
-                    final String toggleMsg = NekoConfig.isGhostModeActive()
-                            ? getString(R.string.GhostModeDisabled)
-                            : getString(R.string.GhostModeEnabled);
-                    NekoConfig.toggleGhostMode();
-                    BulletinFactory.of(this).createSuccessBulletin(toggleMsg).show();
-                    NotificationCenter.getInstance(currentAccount).postNotificationName(NotificationCenter.mainUserInfoChanged);
-                });
+                io.add(R.drawable.ayu_ghost, getString(R.string.PrivacyLastSeen), () -> presentFragment(new GhostModeActivity()));
             }
             if (hideBottomNavigationBar) {
                 addMenuSectionGap(io);

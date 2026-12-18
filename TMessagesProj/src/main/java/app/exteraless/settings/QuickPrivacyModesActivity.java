@@ -8,26 +8,24 @@ import android.view.View;
 import androidx.annotation.NonNull;
 import androidx.recyclerview.widget.RecyclerView;
 
-import com.radolyn.ayugram.utils.AyuPrivacyPreset;
-
 import org.telegram.messenger.R;
 import org.telegram.ui.Cells.TextInfoPrivacyCell;
-import org.telegram.ui.Cells.TextRadioCell;
-import org.telegram.ui.Components.BulletinFactory;
+import org.telegram.ui.Cells.TextCell;
+import org.telegram.ui.PrivacySettingsActivity;
 
 import tw.nekomimi.nekogram.settings.BaseNekoSettingsActivity;
+import tw.nekomimi.nekogram.settings.GhostModeActivity;
 
 public final class QuickPrivacyModesActivity extends BaseNekoSettingsActivity {
-    private static final AyuPrivacyPreset[] PRESETS = AyuPrivacyPreset.values();
-    private int firstPresetRow;
+    private int lastSeenRow;
+    private int privacyRow;
     private int infoRow;
 
     @Override
     protected void updateRows() {
         super.updateRows();
-        firstPresetRow = addRow("NM_PresetNormal");
-        addRow("NM_PresetGhost");
-        addRow("NM_PresetParanoia");
+        lastSeenRow = addRow("PrivacyLastSeen");
+        privacyRow = addRow("PrivacySettings");
         infoRow = addRow();
     }
 
@@ -56,7 +54,7 @@ public final class QuickPrivacyModesActivity extends BaseNekoSettingsActivity {
         return new BaseListAdapter(context) {
             @Override
             public int getItemViewType(int position) {
-                return position == infoRow ? TYPE_INFO_PRIVACY : TYPE_RADIO;
+                return position == infoRow ? TYPE_INFO_PRIVACY : TYPE_TEXT;
             }
 
             @Override
@@ -65,24 +63,17 @@ public final class QuickPrivacyModesActivity extends BaseNekoSettingsActivity {
                     ((TextInfoPrivacyCell) holder.itemView).setText(getString(R.string.NM_QuickPrivacyModesInfo));
                     return;
                 }
-                AyuPrivacyPreset preset = PRESETS[position - firstPresetRow];
-                int description = switch (preset) {
-                    case NORMAL -> R.string.NM_PresetNormalDescription;
-                    case INVISIBLE -> R.string.NM_PresetGhostDescription;
-                    case PARANOIA -> R.string.NM_PresetParanoiaDescription;
-                };
-                ((TextRadioCell) holder.itemView).setTextAndValueAndCheck(getString(preset.title), getString(description),
-                        preset == AyuPrivacyPreset.current(), true, position + 1 < infoRow);
+                boolean lastSeen = position == lastSeenRow;
+                ((TextCell) holder.itemView).setTextAndIcon(
+                        getString(lastSeen ? R.string.PrivacyLastSeen : R.string.PrivacySettings),
+                        lastSeen ? R.drawable.ayu_ghost : R.drawable.msg_settings, lastSeen);
             }
         };
     }
 
     @Override
     protected void onItemClick(View view, int position, float x, float y) {
-        int selected = position - firstPresetRow;
-        if (selected < 0 || selected >= PRESETS.length) return;
-        PRESETS[selected].apply();
-        listAdapter.notifyItemRangeChanged(firstPresetRow, PRESETS.length);
-        BulletinFactory.of(this).createSimpleBulletin(R.raw.done, getString(R.string.NM_QuickPrivacyModesApplied)).show();
+        if (position == lastSeenRow) presentFragment(new GhostModeActivity());
+        else if (position == privacyRow) presentFragment(new PrivacySettingsActivity());
     }
 }

@@ -107,7 +107,6 @@ import java.util.IdentityHashMap;
 import java.util.Iterator;
 import java.util.List;
 
-import tw.nekomimi.nekogram.NekoConfig;
 
 public class NewsActivity extends BaseFragment implements MainTabsActivity.TabFragmentDelegate, NotificationCenter.NotificationCenterDelegate, WindowAnimatedInsetsProvider.Listener {
 
@@ -888,7 +887,6 @@ public class NewsActivity extends BaseFragment implements MainTabsActivity.TabFr
     private void markVisibleRead(FeedState state) {
         if (destroyed || state.list == null || pager == null || searching || pager.getCurrentPosition() != ADDED
                 || accountOwner == 0 || getUserConfig().getClientUserId() != accountOwner
-                || !NekoConfig.sendReadMessagePackets.Bool()
                 || !FeedReports.isOnView(this) || !FeedReports.isHalfOnScreen(state.list)) return;
         int first = state.list.layoutManager.findFirstVisibleItemPosition();
         int last = state.list.layoutManager.findLastVisibleItemPosition();
@@ -910,7 +908,7 @@ public class NewsActivity extends BaseFragment implements MainTabsActivity.TabFr
         if (state.readRunnable != null) AndroidUtilities.cancelRunOnUIThread(state.readRunnable);
         AndroidUtilities.runOnUIThread(state.readRunnable = () -> {
             state.readRunnable = null;
-            if (getUserConfig().getClientUserId() != accountOwner || !NekoConfig.sendReadMessagePackets.Bool()) return;
+            if (getUserConfig().getClientUserId() != accountOwner) return;
             TL_feed.TL_feed_readFeed req = new TL_feed.TL_feed_readFeed();
             req.max_position = state.readPosition;
             getConnectionsManager().sendRequest(req, (response, error) -> {
@@ -1550,7 +1548,7 @@ public class NewsActivity extends BaseFragment implements MainTabsActivity.TabFr
         wasSelected = selected;
         boolean counting = false;
         for (int page = 0; page < reads.length; page++) {
-            boolean on = active && NekoConfig.sendReadMessagePackets.Bool() && FeedReports.isHalfOnScreen(feeds[page].list);
+            boolean on = active && FeedReports.isHalfOnScreen(feeds[page].list);
             counting |= on;
             if (on) updateReads(page);
             reads[page].tracker.setActive(on);
