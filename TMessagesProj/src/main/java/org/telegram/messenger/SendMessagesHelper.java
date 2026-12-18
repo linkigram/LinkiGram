@@ -4515,7 +4515,6 @@ public class SendMessagesHelper extends BaseController implements NotificationCe
         if (app.nimarkogram.messenger.automation.RepeatingMessages.capture(currentAccount, sendMessageParams)) {
             return;
         }
-        app.exteraless.chats.DeletedReplyQuote.rewrite(currentAccount, sendMessageParams);
         app.exteraless.chats.LinkedCustomEmoji.replaceForSend(currentAccount, sendMessageParams.peer, sendMessageParams.entities);
         final SendMessageChatArguments sendMessageChatArguments = sendMessageParams.sendMessageChatArguments != null ?
                 sendMessageParams.sendMessageChatArguments : SendMessageChatArguments.EMPTY;

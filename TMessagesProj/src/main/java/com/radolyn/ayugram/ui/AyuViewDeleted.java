@@ -46,7 +46,6 @@ import org.telegram.messenger.MessageObject;
 import org.telegram.messenger.MessagesController;
 import org.telegram.messenger.NotificationCenter;
 import org.telegram.messenger.R;
-import org.telegram.messenger.UserConfig;
 import org.telegram.messenger.Utilities;
 import org.telegram.tgnet.TLRPC;
 import org.telegram.ui.ActionBar.ActionBar;
@@ -449,7 +448,7 @@ public class AyuViewDeleted extends NekoDelegateFragment {
 
         listView.setLayoutManager(layoutManager);
         listView.setVerticalScrollBarEnabled(true);
-        listView.setAdapter(new ListAdapter(context, UserConfig.selectedAccount));
+        listView.setAdapter(new ListAdapter(context, getCurrentAccount()));
         setupMessageListItemAnimator(listView);
         listView.setSelectorType(9);
         listView.setSelectorDrawableColor(0);
@@ -605,9 +604,9 @@ public class AyuViewDeleted extends NekoDelegateFragment {
     public boolean onFragmentCreate() {
         super.onFragmentCreate();
 
-        NotificationCenter.getInstance(UserConfig.selectedAccount).addObserver(this, AyuConstants.MESSAGES_DELETED_NOTIFICATION);
-        NotificationCenter.getInstance(UserConfig.selectedAccount).addObserver(this, AyuConstants.DELETED_MEDIA_LOADED_NOTIFICATION);
-        NotificationCenter.getInstance(UserConfig.selectedAccount).addObserver(this, NotificationCenter.voiceTranscriptionUpdate);
+        NotificationCenter.getInstance(getCurrentAccount()).addObserver(this, AyuConstants.MESSAGES_DELETED_NOTIFICATION);
+        NotificationCenter.getInstance(getCurrentAccount()).addObserver(this, AyuConstants.DELETED_MEDIA_LOADED_NOTIFICATION);
+        NotificationCenter.getInstance(getCurrentAccount()).addObserver(this, NotificationCenter.voiceTranscriptionUpdate);
 
         return true;
     }
@@ -616,9 +615,9 @@ public class AyuViewDeleted extends NekoDelegateFragment {
     public void onFragmentDestroy() {
         super.onFragmentDestroy();
 
-        NotificationCenter.getInstance(UserConfig.selectedAccount).removeObserver(this, AyuConstants.MESSAGES_DELETED_NOTIFICATION);
-        NotificationCenter.getInstance(UserConfig.selectedAccount).removeObserver(this, AyuConstants.DELETED_MEDIA_LOADED_NOTIFICATION);
-        NotificationCenter.getInstance(UserConfig.selectedAccount).removeObserver(this, NotificationCenter.voiceTranscriptionUpdate);
+        NotificationCenter.getInstance(getCurrentAccount()).removeObserver(this, AyuConstants.MESSAGES_DELETED_NOTIFICATION);
+        NotificationCenter.getInstance(getCurrentAccount()).removeObserver(this, AyuConstants.DELETED_MEDIA_LOADED_NOTIFICATION);
+        NotificationCenter.getInstance(getCurrentAccount()).removeObserver(this, NotificationCenter.voiceTranscriptionUpdate);
         if (scrimPopupWindow != null) {
             scrimPopupWindow.dismiss();
             scrimPopupWindow = null;

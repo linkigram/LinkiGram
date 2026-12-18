@@ -88,6 +88,15 @@ class Privacy {
         b.callbacks.get(0).accept(new TLRPC.TL_boolTrue(), null);
         b.updatePresence(true);
         assert !b.offlineSent && b.callbacks.size() == 1;
+        Privacy paused = new Privacy();
+        for (int i = 0; i < 10; i++) {
+            paused.updatePresence(true);
+            if (paused.pendingStatus != null) paused.callbacks.get(i).accept(null, "timeout");
+            SystemClock.now += 100000;
+        }
+        assert paused.callbacks.size() == 4;
+        paused.updatePresence(false);
+        assert paused.callbacks.size() == 5 && !paused.pendingStatus.offline;
         assert !canArchive(null);
         for (int mask = 0; mask < 128; mask++) {
             var m = new TLRPC.Message();
@@ -104,5 +113,31 @@ class Privacy {
 """
 
 
+def test_archive_ownership():
+    import re
+    import sqlite3
+
+    dao = JAVA / "com/radolyn/ayugram/database/dao"
+    with sqlite3.connect(":memory:") as db:
+        db.execute("CREATE TABLE editedmessage(userId, fakeId, mediaPath)")
+        db.execute("INSERT INTO editedmessage VALUES (7, 42, 'private')")
+        for name in ("EditedMessageDao", "DeletedMessageDao"):
+            queries = re.findall(r'@Query\("([^"]+)"\)', (dao / (name + ".java")).read_text())
+            for sql in queries:
+                if sql.startswith("DELETE FROM"):
+                    assert "userId = :userId" in sql, sql
+            if name == "EditedMessageDao":
+                lookup, = [q for q in queries if q.startswith("SELECT mediaPath")]
+                delete, = [q for q in queries if q.startswith("DELETE FROM")]
+        other = {"userId": 8, "fakeId": 42}
+        owner = {"userId": 7, "fakeId": 42}
+        assert db.execute(lookup, other).fetchone() is None
+        assert db.execute(delete, other).rowcount == 0
+        assert db.execute(lookup, owner).fetchone() == ("private",)
+        assert db.execute(delete, owner).rowcount == 1
+        assert db.execute(delete, owner).rowcount == 0
+
+
 if __name__ == "__main__":
     test_privacy_guards()
+    test_archive_ownership()

@@ -89,7 +89,6 @@ public final class LinkiSettingsBackup {
             new Rule(NEKO, "OEVoskLanguage", "language", "OEVoskLanguage"),
             new Rule(NEKO, "EnableSaveEditsHistory", "b", "enableSaveEditsHistory"),
             new Rule(NEKO, "SaveInArchivedChats", "b", "saveInArchivedChats"),
-            new Rule(NEKO, "MessageSavingSaveMedia", "b", "saveMediaFiles"),
             new Rule(NEKO, "SaveDeletedInPrivateChats", "b", "saveDeletedInPrivateChats"),
             new Rule(NEKO, "SaveDeletedInGroups", "b", "saveDeletedInGroups"),
             new Rule(NEKO, "SaveDeletedInChannels", "b", "saveDeletedInChannels"),

@@ -585,12 +585,7 @@ object NaConfig {
         )
     val saveLocalLastSeen = retiredPrivacyFlag("SaveLocalLastSeen")
     val saveReadDate = retiredPrivacyFlag("OEAyuSaveReadDate")
-    val messageSavingSaveMedia =
-        addConfig(
-            "MessageSavingSaveMedia",
-            ConfigItem.configTypeBool,
-            true
-        )
+    val messageSavingSaveMedia = retiredPrivacyFlag("MessageSavingSaveMedia")
     val saveMediaInPrivateChats =
         addConfig(
             "SaveMediaInPrivateChats",

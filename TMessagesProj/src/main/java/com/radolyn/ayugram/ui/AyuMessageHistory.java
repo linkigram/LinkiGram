@@ -41,7 +41,6 @@ import org.telegram.messenger.MediaController;
 import org.telegram.messenger.MessageObject;
 import org.telegram.messenger.NotificationCenter;
 import org.telegram.messenger.R;
-import org.telegram.messenger.UserConfig;
 import org.telegram.messenger.Utilities;
 import org.telegram.tgnet.TLRPC;
 import org.telegram.ui.ActionBar.ActionBar;
@@ -100,6 +99,7 @@ public class AyuMessageHistory extends NekoDelegateFragment {
     private final ArrayList<EditedMessage> filteredMessages = new ArrayList<>();
 
     public AyuMessageHistory(MessageObject messageObject) {
+        setCurrentAccount(messageObject.currentAccount);
         this.messageObject = messageObject;
         loadHistoryAsync();
     }
@@ -146,7 +146,7 @@ public class AyuMessageHistory extends NekoDelegateFragment {
                 builtObjects.add(built);
             }
             AndroidUtilities.runOnUIThread(() -> {
-                if (isFinished || generation != loadGeneration) {
+                if (isFinished || generation != loadGeneration || userId == 0 || getUserConfig().getClientUserId() != userId) {
                     return;
                 }
                 messages = loaded;
@@ -168,7 +168,7 @@ public class AyuMessageHistory extends NekoDelegateFragment {
     public View createView(Context context) {
         long dialogId = messageObject.messageOwner.dialog_id;
         var peer = getMessagesController().getUserOrChat(dialogId);
-        int currentAccount = UserConfig.selectedAccount;
+        int currentAccount = getCurrentAccount();
 
         String name = switch (peer) {
             case null -> getString(R.string.EditsHistoryMenuText);
@@ -348,8 +348,8 @@ public class AyuMessageHistory extends NekoDelegateFragment {
     public boolean onFragmentCreate() {
         super.onFragmentCreate();
 
-        NotificationCenter.getInstance(UserConfig.selectedAccount).addObserver(this, AyuConstants.MESSAGE_EDITED_NOTIFICATION);
-        NotificationCenter.getInstance(UserConfig.selectedAccount).addObserver(this, NotificationCenter.voiceTranscriptionUpdate);
+        NotificationCenter.getInstance(getCurrentAccount()).addObserver(this, AyuConstants.MESSAGE_EDITED_NOTIFICATION);
+        NotificationCenter.getInstance(getCurrentAccount()).addObserver(this, NotificationCenter.voiceTranscriptionUpdate);
 
         return true;
     }
@@ -358,8 +358,8 @@ public class AyuMessageHistory extends NekoDelegateFragment {
     public void onFragmentDestroy() {
         super.onFragmentDestroy();
 
-        NotificationCenter.getInstance(UserConfig.selectedAccount).removeObserver(this, AyuConstants.MESSAGE_EDITED_NOTIFICATION);
-        NotificationCenter.getInstance(UserConfig.selectedAccount).removeObserver(this, NotificationCenter.voiceTranscriptionUpdate);
+        NotificationCenter.getInstance(getCurrentAccount()).removeObserver(this, AyuConstants.MESSAGE_EDITED_NOTIFICATION);
+        NotificationCenter.getInstance(getCurrentAccount()).removeObserver(this, NotificationCenter.voiceTranscriptionUpdate);
         if (scrimPopupWindow != null) {
             scrimPopupWindow.dismiss();
             scrimPopupWindow = null;
@@ -495,9 +495,10 @@ public class AyuMessageHistory extends NekoDelegateFragment {
             final int pos = position;
             cell.setOnClickListener(v1 -> {
                 if (option == OPTION_DELETE) {
-                    EditedMessage edited = filteredMessages.get(pos);
-                    Utilities.globalQueue.postRunnable(() -> AyuMessagesController.getInstance().deleteRevision(edited.fakeId));
-                    if (pos >= 0 && pos < filteredMessages.size()) {
+                    if (pos >= 0 && pos < filteredMessages.size() && pos < messageObjects.size() && messageObjects.get(pos) == msg) {
+                        EditedMessage edited = filteredMessages.get(pos);
+                        if (edited == null || edited.userId == 0 || edited.userId != getUserConfig().getClientUserId()) return;
+                        Utilities.globalQueue.postRunnable(() -> AyuMessagesController.getInstance().deleteRevision(edited.userId, edited.fakeId));
                         filteredMessages.remove(pos);
                         int allIndex = messages.indexOf(edited);
                         if (allIndex >= 0) {

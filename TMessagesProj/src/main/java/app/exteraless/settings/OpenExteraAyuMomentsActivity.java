@@ -45,7 +45,6 @@ public class OpenExteraAyuMomentsActivity extends BaseNekoSettingsActivity {
     private static final ConfigItem[] AYU_FEATURE_CONFIGS = {
             NaConfig.INSTANCE.getRegexFiltersEnabled(),
             NaConfig.INSTANCE.getEnableSaveEditsHistory(),
-            NaConfig.INSTANCE.getMessageSavingSaveMedia(),
             NaConfig.INSTANCE.getSaveDeletedMessageForBotUser(),
             NaConfig.INSTANCE.getSaveDeletedMessageForBot(),
             NaConfig.INSTANCE.getTranslucentDeletedMessages(),

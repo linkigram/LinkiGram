@@ -44,7 +44,7 @@ import tw.nekomimi.nekogram.utils.FileUtil;
 public class AyuMessagesController {
     public static final String attachmentsSubfolder = "Saved Attachments";
     public static final File attachmentsPath = new File(new File(Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_DOWNLOADS), AyuConstants.APP_NAME), attachmentsSubfolder);
-    private static AyuMessagesController instance;
+    private static volatile AyuMessagesController instance;
     private EditedMessageDao editedMessageDao;
     private DeletedMessageDao deletedMessageDao;
 
@@ -102,7 +102,7 @@ public class AyuMessagesController {
         }
     }
 
-    public static AyuMessagesController getInstance() {
+    public static synchronized AyuMessagesController getInstance() {
         if (instance == null) {
             instance = new AyuMessagesController();
         }
@@ -314,13 +314,6 @@ public class AyuMessagesController {
         return deletedMessageDao.getMessagesGroupedIn(userId, dialogId, groupedIds);
     }
 
-    public List<Integer> getExistingMessageIds(long userId, long dialogId, List<Integer> messageIds) {
-        if (messageIds == null || messageIds.isEmpty()) {
-            return new ArrayList<>();
-        }
-        return deletedMessageDao.getExistingMessageIds(userId, dialogId, messageIds);
-    }
-
     public List<DeletedMessageFull> getMessagesByIds(long userId, long dialogId, List<Integer> messageIds) {
         if (messageIds == null || messageIds.isEmpty()) {
             return new ArrayList<>();
@@ -336,104 +329,27 @@ public class AyuMessagesController {
 
         deletedMessageDao.delete(userId, dialogId, messageId);
 
-        if (!TextUtils.isEmpty(msg.message.mediaPath)) {
-            var p = new File(msg.message.mediaPath);
-            try {
-                if (p.exists() && !p.delete()) {
-                    p.deleteOnExit();
-                }
-            } catch (Exception e) {
-                FileLog.e(e);
-            }
-        }
+        removeArchiveFile(msg.message.mediaPath);
     }
 
-    public void deleteMessages(long userId, long dialogId, List<Integer> messageIds) {
-        if (messageIds == null || messageIds.isEmpty()) {
-            return;
-        }
-
-        deletedMessageDao.deleteMessages(userId, dialogId, messageIds);
-        editedMessageDao.deleteByDialogIdAndMessageIds(dialogId, messageIds);
-
-        for (int messageId : messageIds) {
-            var msg = getMessage(userId, dialogId, messageId);
-            if (msg == null) {
-                continue;
-            }
-
-            if (!TextUtils.isEmpty(msg.message.mediaPath)) {
-                var p = new File(msg.message.mediaPath);
-                try {
-                    if (p.exists() && !p.delete()) {
-                        p.deleteOnExit();
-                    }
-                } catch (Exception e) {
-                    FileLog.e(e);
-                }
-            }
-        }
+    public void deleteRevision(long userId, long fakeId) {
+        if (userId == 0) return;
+        String path = editedMessageDao.getMediaPathByFakeId(userId, fakeId);
+        if (editedMessageDao.deleteByFakeId(userId, fakeId) != 0) removeArchiveFile(path);
     }
 
-    public void deleteRevision(long fakeId) {
-        String mediaPath = editedMessageDao.getMediaPathByFakeId(fakeId);
-        int deleted = editedMessageDao.deleteByFakeId(fakeId);
-        if (deleted == 0) {
-            return;
-        }
-        if (!TextUtils.isEmpty(mediaPath)) {
-            File p = new File(mediaPath);
-            try {
-                if (p.exists() && !p.delete()) {
-                    p.deleteOnExit();
-                }
-            } catch (Exception e) {
-                FileLog.e(e);
+    // An imported database may contain absolute paths outside the archive.
+    private void removeArchiveFile(String path) {
+        if (TextUtils.isEmpty(path)) return;
+        try {
+            File file = new File(path);
+            if (attachmentsPath.getCanonicalFile().equals(file.getCanonicalFile().getParentFile())
+                    && file.isFile() && !file.delete()) {
+                FileLog.e("Could not remove archived attachment");
             }
+        } catch (java.io.IOException | SecurityException e) {
+            FileLog.e(e);
         }
-    }
-
-    public void deleteCurrent(long dialogId, long mergeDialogId, Runnable callback) {
-        List<DeletedMessageFull> messages = deletedMessageDao.getMessagesByDialog(dialogId);
-
-        if (mergeDialogId != 0) {
-            List<DeletedMessageFull> mergeMessages = deletedMessageDao.getMessagesByDialog(mergeDialogId);
-            messages.addAll(mergeMessages);
-        }
-
-        // Delete messages and their edit history from database
-        deletedMessageDao.delete(dialogId);
-        editedMessageDao.delete(dialogId);
-
-        if (mergeDialogId != 0) {
-            deletedMessageDao.delete(mergeDialogId);
-            editedMessageDao.delete(mergeDialogId);
-        }
-
-        // Clean up media files
-        for (DeletedMessageFull msg : messages) {
-            if (msg.message.mediaPath != null && !msg.message.mediaPath.isEmpty()) {
-                File mediaFile = new File(msg.message.mediaPath);
-                try {
-                    if (mediaFile.exists() && !mediaFile.delete()) {
-                        mediaFile.deleteOnExit();
-                    }
-                } catch (Exception e) {
-                    FileLog.e(e);
-                }
-            }
-        }
-
-        if (callback != null) {
-            callback.run();
-        }
-    }
-
-    public boolean isAyuDeletedMessageId(long userId, long dialogId, int messageId) {
-        if (userId == 0 || dialogId == 0 || messageId == 0) {
-            return false;
-        }
-        return AyuMessagesController.getInstance().getMessage(userId, dialogId, messageId) != null;
     }
 
     public int getDeletedCount(long userId, long dialogId) {

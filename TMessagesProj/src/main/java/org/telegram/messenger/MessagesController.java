@@ -432,6 +432,7 @@ public class MessagesController extends BaseController implements NotificationCe
     private TL_account.updateStatus pendingStatus;
     private long statusRetryAt;
     private int statusFailures;
+    private boolean failedOffline;
     private boolean offlineSent;
     private String uploadingAvatar;
     private final LongSparseArray<ArrayList<MessageObject>> welcomeMessages = new LongSparseArray<>();
@@ -11051,7 +11052,13 @@ public class MessagesController extends BaseController implements NotificationCe
             pendingStatus = null;
             getConnectionsManager().cancelRequest(statusRequest, true);
         } else {
-            if (now < statusRetryAt) return;
+            if (statusFailures > 0 && failedOffline != offline) {
+                statusFailures = 0;
+                statusRetryAt = 0;
+            }
+            // A background app must not retry indefinitely. A foreground transition
+            // resets the limit and resumes the normal status heartbeat.
+            if (now < statusRetryAt || offline && statusFailures >= 4) return;
             if (offline ? offlineSent : !offlineSent && lastStatusUpdateTime != 0
                     && now - lastStatusUpdateTime < 55_000) return;
         }
@@ -11073,7 +11080,8 @@ public class MessagesController extends BaseController implements NotificationCe
                 statusRetryAt = 0;
             } else {
                 // Retry from the normal timer only, with bounded exponential backoff.
-                statusRetryAt = SystemClock.elapsedRealtime() + (5_000L << Math.min(statusFailures, 4));
+                failedOffline = offline;
+                statusRetryAt = SystemClock.elapsedRealtime() + (5_000L << statusFailures);
                 statusFailures = Math.min(statusFailures + 1, 4);
                 lastStatusUpdateTime = 0;
                 offlineSent = false;
