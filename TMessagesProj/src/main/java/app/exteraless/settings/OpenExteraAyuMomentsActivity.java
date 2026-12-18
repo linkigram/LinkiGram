@@ -15,6 +15,7 @@ import com.radolyn.ayugram.messages.AyuMessagesController;
 import org.telegram.messenger.AndroidUtilities;
 import org.telegram.messenger.LocaleController;
 import org.telegram.messenger.R;
+import org.telegram.messenger.UserConfig;
 import org.telegram.messenger.Utilities;
 import org.telegram.ui.ActionBar.AlertDialog;
 import org.telegram.ui.ActionBar.Theme;
@@ -246,6 +247,7 @@ public class OpenExteraAyuMomentsActivity extends BaseNekoSettingsActivity {
                 config.setConfigBool(false);
             }
         }
+        getUserConfig().setGhostPreferences(UserConfig.PRESENCE_AUTO, false);
         removeGhostShortcuts();
         rebuildRowsAndNotify();
     }
@@ -387,7 +389,7 @@ public class OpenExteraAyuMomentsActivity extends BaseNekoSettingsActivity {
                     TextCell cell = (TextCell) holder.itemView;
                     if (position == ghostRow) {
                         cell.setColors(Theme.key_windowBackgroundWhiteGrayIcon, Theme.key_windowBackgroundWhiteBlackText);
-                        cell.setTextAndIcon(getString(R.string.PrivacyLastSeen), R.drawable.ayu_ghost, true);
+                        cell.setTextAndIcon(getString(R.string.GhostMode), R.drawable.ayu_ghost, true);
                     } else if (position == exportDbRow) {
                         cell.setColors(Theme.key_windowBackgroundWhiteGrayIcon, Theme.key_windowBackgroundWhiteBlackText);
                         cell.setTextAndIcon(getString(R.string.OEAyuDatabaseExport), R.drawable.msg_share, true);

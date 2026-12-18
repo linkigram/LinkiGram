@@ -2,7 +2,13 @@
 <resources>
     <string name="NM_PrivacyPreset">Пресет приватности</string>
     <string name="NM_QuickPrivacyModes">Быстрые режимы приватности</string>
-    <string name="NM_QuickPrivacyModesInfo">В Telegram можно выбрать, кто видит вашу активность и статус «в сети». Ярлыки «Призрака» открывают эти настройки. Прочтение, набор текста и просмотры историй видны по правилам Telegram. Удалённые сообщения больше не сохраняются. Старый архив можно очистить в AyuMoments.</string>
+    <string name="NM_QuickPrivacyModesInfo">В «Призраке» можно выбрать статус в сети и скрыть набор текста для этого аккаунта. Подтверждения прочтения и просмотры историй отправляются как обычно.</string>
+    <string name="LinkiGhostOffline">Всегда оффлайн</string>
+    <string name="LinkiGhostOfflineInfo">LinkiGram сообщает, что вы не в сети. Чтение, отправка сообщений и другие устройства могут временно показать вас в сети.</string>
+    <string name="LinkiGhostOnline">Принудительный онлайн</string>
+    <string name="LinkiGhostOnlineInfo">LinkiGram сообщает, что вы в сети, пока соединение активно. В фоне Android может приостановить соединение.</string>
+    <string name="LinkiGhostHideTyping">Скрывать «печатает…»</string>
+    <string name="LinkiGhostInfo">Настройки действуют только для этого аккаунта на этом устройстве. Выключите оба переключателя статуса для обычного режима. Изменение статуса и скрытие набора текста нарушают п. 1.4 условий Telegram API.</string>
     <string name="NM_QuickPrivacyModesApplied">Режим приватности применён</string>
     <string name="NM_PresetNormal">Обычный</string>
     <string name="NM_PresetGhost">Невидимка</string>

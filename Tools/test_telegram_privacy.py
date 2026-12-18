@@ -11,13 +11,26 @@ def test_privacy_guards():
     archive = (JAVA / "com/radolyn/ayugram/messages/AyuMessagesController.java").read_text()
     fields = controller[controller.index("    private long lastStatusUpdateTime;"):
                         controller.index("    private boolean offlineSent;") + len("    private boolean offlineSent;")]
-    presence = controller[controller.index("    private void updatePresence("):
+    presence = controller[controller.index("    private void updateSessionPresence("):
                           controller.index("    public void updateTimerProc()")]
+    user = (JAVA / "org/telegram/messenger/UserConfig.java").read_text()
+    settings = user[user.index("    public static final int PRESENCE_AUTO"):
+                    user.index("    public SharedPreferences getPreferences()")]
+    restore = user[user.index("            presenceMode = preferences.getInt"):
+                   user.index("            registeredForPush = preferences.getBoolean")]
+    clear_start = user.index("    public void clearConfig()")
+    reset = user[clear_start:user.index("        sharingMyLocationUntil = 0;", clear_start)]
+    typing = controller[controller.index("        boolean stickerAsTyping ="):
+                        controller.index("        final long selfId =", controller.index("        boolean stickerAsTyping ="))]
     guard = archive[archive.index("    private static boolean canArchive("):
                     archive.index("    private void onMessageEditedInner(")]
     with TemporaryDirectory() as temp:
         fixture = Path(temp) / "Privacy.java"
-        fixture.write_text(HARNESS + fields + presence + guard + "}")
+        fixture.write_text(HARNESS + fields + presence + guard
+                           + "boolean sendTyping(int action) {" + typing + "return true;}"
+                           + "static class UserConfig extends Preferences {" + settings
+                           + "void load(Preferences preferences) {" + restore + "}"
+                           + reset + "}}}")
         run(["java", "-ea", str(fixture)], check=True, timeout=30)
 
 
@@ -44,12 +57,37 @@ class Privacy {
         static long elapsedRealtime() { return now; }
     }
 
-    long owner = 1;
+    static class ApplicationLoader {
+        static boolean isScreenOn = true, mainInterfacePausedStageQueue;
+        static long mainInterfacePausedStageQueueTime = 500;
+    }
+    static class NekoConfig {
+        static NekoConfig disableChoosingSticker = new NekoConfig();
+        boolean enabled;
+        boolean Bool() { return enabled; }
+    }
+    static class Preferences {
+        Map<String, Object> values = new HashMap<>();
+        Preferences clear() { values.clear(); return this; }
+        boolean isClientActivated() { return true; }
+        Preferences getPreferences() { return this; }
+        Preferences edit() { return this; }
+        Preferences putInt(String k, int v) { values.put(k, v); return this; }
+        Preferences putBoolean(String k, boolean v) { values.put(k, v); return this; }
+        int getInt(String k, int d) { return (int) values.getOrDefault(k, d); }
+        boolean getBoolean(String k, boolean d) { return (boolean) values.getOrDefault(k, d); }
+        void apply() {}
+        long getClientUserId() { return owner; }
+        long owner = 1;
+    }
+    UserConfig config = new UserConfig();
+    boolean ignoreSetOnline;
+    long pauseTime;
+    long getPauseTime() { return pauseTime; }
     int cancelled;
     List<BiConsumer<Object, Object>> callbacks = new ArrayList<>();
     Privacy getConnectionsManager() { return this; }
-    Privacy getUserConfig() { return this; }
-    long getClientUserId() { return owner; }
+    UserConfig getUserConfig() { return config; }
     int sendRequest(TL_account.updateStatus req, BiConsumer<Object, Object> cb) {
         callbacks.add(cb);
         return callbacks.size();
@@ -57,8 +95,36 @@ class Privacy {
     void cancelRequest(int id, boolean notify) { cancelled = id; }
 
     public static void main(String[] args) {
+        Privacy ghost = new Privacy(), normal = new Privacy();
+        ghost.config.setGhostPreferences(UserConfig.PRESENCE_OFFLINE, true);
+        UserConfig restarted = new UserConfig();
+        restarted.load(ghost.config);
+        assert restarted.getPresenceMode() == UserConfig.PRESENCE_OFFLINE && restarted.isTypingHidden();
+        assert normal.sendTyping(0) && !ghost.sendTyping(0);
+        for (int action = 1; action <= 11; action++) assert ghost.sendTyping(action);
+        NekoConfig.disableChoosingSticker.enabled = true;
+        assert !ghost.sendTyping(10) && normal.sendTyping(10);
+        ghost.updateSessionPresence(3000);
+        normal.updateSessionPresence(3000);
+        assert ghost.pendingStatus.offline && !normal.pendingStatus.offline;
+        ghost.pauseTime = 3000;
+        ghost.config.setGhostPreferences(UserConfig.PRESENCE_ONLINE, true);
+        ghost.updateSessionPresence(6000);
+        assert ghost.cancelled == 1 && !ghost.pendingStatus.offline && !ghost.sendTyping(0);
+        ghost.callbacks.get(0).accept(new TLRPC.TL_boolTrue(), null);
+        assert !ghost.pendingStatus.offline;
+        ghost.callbacks.get(1).accept(new TLRPC.TL_boolTrue(), null);
+        ghost.updateSessionPresence(7000);
+        assert ghost.callbacks.size() == 2;
+        ghost.config.setGhostPreferences(UserConfig.PRESENCE_AUTO, false);
+        ghost.updateSessionPresence(8000);
+        assert ghost.pendingStatus.offline && ghost.sendTyping(0);
+        ghost.config.setGhostPreferences(UserConfig.PRESENCE_ONLINE, true);
+        ghost.config.clearConfig();
+        assert ghost.config.values.isEmpty() && ghost.config.getPresenceMode() == UserConfig.PRESENCE_AUTO;
+        assert ghost.sendTyping(0);
         Privacy a = new Privacy(), b = new Privacy();
-        b.owner = 2;
+        b.config.owner = 2;
         for (int i = 0; i < 10; i++) a.updatePresence(false);
         assert a.callbacks.size() == 1 && !a.pendingStatus.offline;
         b.updatePresence(true);
@@ -84,7 +150,7 @@ class Privacy {
         SystemClock.now++;
         a.updatePresence(false);
         assert a.callbacks.size() == 5;
-        b.owner = 0;
+        b.config.owner = 0;
         b.callbacks.get(0).accept(new TLRPC.TL_boolTrue(), null);
         b.updatePresence(true);
         assert !b.offlineSent && b.callbacks.size() == 1;

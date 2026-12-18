@@ -323,6 +323,8 @@ public class UserConfig extends BaseController {
             if (currentAccount == 0) {
                 selectedAccount = readSelectedAccount(preferences);
             }
+            presenceMode = preferences.getInt("linkiPresenceMode", PRESENCE_AUTO);
+            hideTyping = preferences.getBoolean("linkiHideTyping", false);
             registeredForPush = preferences.getBoolean("registeredForPush", false);
             lastSendMessageId = preferences.getInt("lastSendMessageId", -210000);
             contactsSavedCount = preferences.getInt("contactsSavedCount", 0);
@@ -434,6 +436,29 @@ public class UserConfig extends BaseController {
         }
     }
 
+    public static final int PRESENCE_AUTO = 0;
+    public static final int PRESENCE_OFFLINE = 1;
+    public static final int PRESENCE_ONLINE = 2;
+
+    private volatile int presenceMode;
+    private volatile boolean hideTyping;
+
+    public int getPresenceMode() {
+        return presenceMode;
+    }
+
+    public boolean isTypingHidden() {
+        return hideTyping;
+    }
+
+    public void setGhostPreferences(int mode, boolean hidden) {
+        if (mode < PRESENCE_AUTO || mode > PRESENCE_ONLINE || !isClientActivated()) return;
+        presenceMode = mode;
+        hideTyping = hidden;
+        getPreferences().edit().putInt("linkiPresenceMode", mode)
+                .putBoolean("linkiHideTyping", hidden).apply();
+    }
+
     public SharedPreferences getPreferences() {
         if (currentAccount == 0) {
             return ApplicationLoader.applicationContext.getSharedPreferences("userconfing", Context.MODE_PRIVATE);
@@ -485,6 +510,8 @@ public class UserConfig extends BaseController {
     }
 
     public void clearConfig() {
+        presenceMode = PRESENCE_AUTO;
+        hideTyping = false;
         getPreferences().edit().clear().apply();
 
         sharingMyLocationUntil = 0;

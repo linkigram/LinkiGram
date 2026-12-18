@@ -11044,6 +11044,25 @@ public class MessagesController extends BaseController implements NotificationCe
         });
     }
 
+    // Driven by the normal network timer. Never wake a suspended connection for presence.
+    private void updateSessionPresence(long currentTime) {
+        int mode = getUserConfig().getPresenceMode();
+        if (mode == UserConfig.PRESENCE_OFFLINE) {
+            updatePresence(true);
+        } else if (mode == UserConfig.PRESENCE_ONLINE) {
+            updatePresence(false);
+        } else {
+            long pauseTime = getConnectionsManager().getPauseTime();
+            if (!ignoreSetOnline && pauseTime == 0 && ApplicationLoader.isScreenOn && !ApplicationLoader.mainInterfacePausedStageQueue) {
+                if (ApplicationLoader.mainInterfacePausedStageQueueTime != 0 && Math.abs(currentTime - ApplicationLoader.mainInterfacePausedStageQueueTime) > 1000) {
+                    updatePresence(false);
+                }
+            } else if (Math.abs(currentTime - pauseTime) >= 2000) {
+                updatePresence(true);
+            }
+        }
+    }
+
     // Called on stageQueue. A cancelled request may still have a queued callback.
     private void updatePresence(boolean offline) {
         long now = SystemClock.elapsedRealtime();
@@ -11097,14 +11116,7 @@ public class MessagesController extends BaseController implements NotificationCe
 
         TLRPC.User presenceUser = getUserConfig().getCurrentUser();
         if (presenceUser != null && !presenceUser.bot && getUserConfig().isClientActivated()) {
-            long pauseTime = getConnectionsManager().getPauseTime();
-            if (!ignoreSetOnline && pauseTime == 0 && ApplicationLoader.isScreenOn && !ApplicationLoader.mainInterfacePausedStageQueue) {
-                if (ApplicationLoader.mainInterfacePausedStageQueueTime != 0 && Math.abs(currentTime - ApplicationLoader.mainInterfacePausedStageQueueTime) > 1000) {
-                    updatePresence(false);
-                }
-            } else if (Math.abs(currentTime - pauseTime) >= 2000) {
-                updatePresence(true);
-            }
+            updateSessionPresence(currentTime);
 
             if (updatesQueueChannels.size() != 0) {
                 for (int a = 0; a < updatesQueueChannels.size(); a++) {
@@ -11939,7 +11951,13 @@ public class MessagesController extends BaseController implements NotificationCe
         if (action < 0 || action >= sendingTypings.length || dialogId == 0) {
             return false;
         }
-        final long selfId = UserConfig.getInstance(UserConfig.selectedAccount).getClientUserId();
+        // Filter before allocating per-thread state, including secret chats. Choosing a
+        // sticker can also be mapped to a text typing action by the existing preference.
+        boolean stickerAsTyping = action == 10 && NekoConfig.disableChoosingSticker.Bool();
+        if ((action == 0 || stickerAsTyping) && getUserConfig().isTypingHidden()) {
+            return false;
+        }
+        final long selfId = getUserConfig().getClientUserId();
         if (dialogId == selfId) {
             return false;
         }
@@ -12009,7 +12027,7 @@ public class MessagesController extends BaseController implements NotificationCe
             } else if (action == 9) {
                 req.action = new TLRPC.TL_sendMessageUploadAudioAction();
             } else if (action == 10) {
-                if (NekoConfig.disableChoosingSticker.Bool())
+                if (stickerAsTyping)
                     req.action = new TLRPC.TL_sendMessageTypingAction();
                 else
                     req.action = new TLRPC.TL_sendMessageChooseStickerAction();
@@ -12028,7 +12046,7 @@ public class MessagesController extends BaseController implements NotificationCe
                 return false;
             }
             TLRPC.EncryptedChat chat = getEncryptedChat(DialogObject.getEncryptedChatId(dialogId));
-            if (chat.auth_key != null && chat.auth_key.length > 1 && chat instanceof TLRPC.TL_encryptedChat) {
+            if (chat instanceof TLRPC.TL_encryptedChat && chat.auth_key != null && chat.auth_key.length > 1) {
                 TLRPC.TL_messages_setEncryptedTyping req = new TLRPC.TL_messages_setEncryptedTyping();
                 req.peer = new TLRPC.TL_inputEncryptedChat();
                 req.peer.chat_id = chat.id;

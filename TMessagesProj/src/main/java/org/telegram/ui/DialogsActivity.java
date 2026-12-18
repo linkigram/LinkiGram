@@ -14377,7 +14377,7 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
                 io.add(R.drawable.msg_fave, getString(R.string.BookmarksManager), () -> presentFragment(new BookmarkManagerActivity()));
             }
             if (NekoConfig.showGhostInDrawer.Bool()) {
-                io.add(R.drawable.ayu_ghost, getString(R.string.PrivacyLastSeen), () -> presentFragment(new GhostModeActivity()));
+                io.add(R.drawable.ayu_ghost, getString(R.string.GhostMode), () -> presentFragment(new GhostModeActivity()));
             }
             if (hideBottomNavigationBar) {
                 addMenuSectionGap(io);

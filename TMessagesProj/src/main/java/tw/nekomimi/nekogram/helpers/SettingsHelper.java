@@ -44,6 +44,7 @@ import app.exteraless.settings.OpenExteraOtherActivity;
 import app.exteraless.settings.OpenExteraSettingsActivity;
 import tw.nekomimi.nekogram.settings.BaseNekoSettingsActivity;
 import tw.nekomimi.nekogram.settings.BaseNekoXSettingsActivity;
+import tw.nekomimi.nekogram.settings.GhostModeActivity;
 import tw.nekomimi.nekogram.settings.NekoAboutActivity;
 import tw.nekomimi.nekogram.settings.NekoEmojiSettingsActivity;
 import tw.nekomimi.nekogram.settings.NekoPasscodeSettingsActivity;
@@ -164,7 +165,7 @@ public class SettingsHelper {
 
     private static final Set<String> EXTERALESS_SCREENS = new HashSet<>(Arrays.asList(
             "settings", "general", "appearance", "chats", "plugins", "pillstack", "other",
-            "ayumoments", "navigation", "menus", "media", "hiding"));
+            "ayumoments", "ghost", "navigation", "menus", "media", "hiding"));
 
     public static boolean isDeepLink(String path) {
         if (path == null) {
@@ -203,6 +204,8 @@ public class SettingsHelper {
                 return HOST_LINKIGRAM + "/hiding";
             case "exteraless_other":
                 return HOST_LINKIGRAM + "/other";
+            case "exteraless_ghost":
+                return HOST_LINKIGRAM + "/ghost";
             case "exteraless_ayumoments":
                 return HOST_LINKIGRAM + "/ayumoments";
             case "pillstack":
@@ -288,6 +291,9 @@ public class SettingsHelper {
                     break;
                 case "ayumoments":
                     fragment = neko_fragment = new OpenExteraAyuMomentsActivity();
+                    break;
+                case "ghost":
+                    fragment = neko_fragment = new GhostModeActivity();
                     break;
                 case "quick_privacy":
                     fragment = neko_fragment = new QuickPrivacyModesActivity();
@@ -500,6 +506,7 @@ public class SettingsHelper {
         exteralessFragments.add(new OpenExteraOtherActivity());
         exteralessFragments.add(new OpenExteraAyuMomentsActivity());
         exteralessFragments.add(new QuickPrivacyModesActivity());
+        exteralessFragments.add(new GhostModeActivity());
         exteralessFragments.add(new PillStackSettingsActivity());
         exteralessFragments.add(new AiSettingsActivity());
 

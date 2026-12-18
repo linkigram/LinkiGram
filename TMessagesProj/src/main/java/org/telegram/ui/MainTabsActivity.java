@@ -1820,7 +1820,7 @@ public class MainTabsActivity extends ViewPagerActivity implements NotificationC
         if (index == INDEX_SETTINGS) {
             ItemOptions o = ItemOptions.makeOptions(this, button);
             if (NekoConfig.showGhostInDrawer.Bool()) {
-                o.add(R.drawable.ayu_ghost, getString(R.string.PrivacyLastSeen), () -> presentFragment(new GhostModeActivity()));
+                o.add(R.drawable.ayu_ghost, getString(R.string.GhostMode), () -> presentFragment(new GhostModeActivity()));
                 o.addGap();
             }
             o.add(R.drawable.web_browser, getString(R.string.InappBrowser), () -> presentFragment(new WebBrowserSettings(null)), () -> BrowserUtils.openBrowserHome(currentAccount, null, true));

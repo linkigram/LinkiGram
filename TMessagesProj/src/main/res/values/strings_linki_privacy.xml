@@ -2,7 +2,13 @@
 <resources>
     <string name="NM_PrivacyPreset">Privacy preset</string>
     <string name="NM_QuickPrivacyModes">Quick privacy modes</string>
-    <string name="NM_QuickPrivacyModesInfo">Telegram controls who sees your last seen and online status. Ghost shortcuts now open these settings. Read receipts, typing and story views work normally. Deleted messages are no longer archived. You can clear the existing archive in AyuMoments.</string>
+    <string name="NM_QuickPrivacyModesInfo">Ghost Mode controls online status and typing for this account. Read receipts and story views are sent as usual.</string>
+    <string name="LinkiGhostOffline">Always offline</string>
+    <string name="LinkiGhostOfflineInfo">LinkiGram reports you as offline. Reading, sending messages or using other devices may still show you online briefly.</string>
+    <string name="LinkiGhostOnline">Force online</string>
+    <string name="LinkiGhostOnlineInfo">LinkiGram reports you as online while connected. Android may suspend the connection in the background.</string>
+    <string name="LinkiGhostHideTyping">Hide typing</string>
+    <string name="LinkiGhostInfo">Settings apply only to this account on this device. Turn both status switches off for normal behavior. Overriding status and hiding typing violate section 1.4 of the Telegram API terms.</string>
     <string name="NM_QuickPrivacyModesApplied">Privacy mode applied</string>
     <string name="NM_PresetNormal">Normal</string>
     <string name="NM_PresetGhost">Invisible</string>

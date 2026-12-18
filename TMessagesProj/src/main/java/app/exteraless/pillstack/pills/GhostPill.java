@@ -100,7 +100,7 @@ public class GhostPill extends BasePill implements NotificationCenter.Notificati
     public void onUpdateData(boolean animated) {
         final CharSequence old = textView.getText();
         final String previous = old != null ? old.toString() : "";
-        final String text = LocaleController.getString(R.string.PrivacyLastSeen);
+        final String text = LocaleController.getString(R.string.GhostMode);
 
         if (animated || !TextUtils.equals(previous, text)) {
             if (animated) {
@@ -124,7 +124,7 @@ public class GhostPill extends BasePill implements NotificationCenter.Notificati
             return false;
         }
         ItemOptions.makeOptions(fragment, this)
-                .add(R.drawable.ayu_ghost, LocaleController.getString(R.string.PrivacyLastSeen),
+                .add(R.drawable.ayu_ghost, LocaleController.getString(R.string.GhostMode),
                         () -> fragment.presentFragment(new GhostModeActivity()))
                 .add(R.drawable.msg_settings, LocaleController.getString(R.string.Settings),
                         () -> fragment.presentFragment(new PillStackSettingsActivity()))

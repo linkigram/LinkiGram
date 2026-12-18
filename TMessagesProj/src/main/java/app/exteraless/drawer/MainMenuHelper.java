@@ -317,7 +317,7 @@ public final class MainMenuHelper {
                 return new MenuItemInfo(R.drawable.msg_qrcode, LocaleController.getString(R.string.AuthAnotherClient),
                         () -> openQrScanner(fragment), null);
             case GHOST_MODE:
-                return new MenuItemInfo(R.drawable.ayu_ghost, LocaleController.getString(R.string.PrivacyLastSeen),
+                return new MenuItemInfo(R.drawable.ayu_ghost, LocaleController.getString(R.string.GhostMode),
                         () -> fragment.presentFragment(new GhostModeActivity()),
                         () -> fragment.presentFragment(new GhostModeActivity()));
             case RECENT_CHATS:
@@ -457,7 +457,7 @@ public final class MainMenuHelper {
             case BROWSER -> new MenuItemInfo(R.drawable.msg2_language, LocaleController.getString(R.string.BrowserSettingsTitle), null, null);
             case PLUGINS -> new MenuItemInfo(R.drawable.msg_plugins, LocaleController.getString(R.string.OpenExteraPlugins), null, null);
             case QR -> new MenuItemInfo(R.drawable.msg_qrcode, LocaleController.getString(R.string.AuthAnotherClient), null, null);
-            case GHOST_MODE -> new MenuItemInfo(R.drawable.ayu_ghost, LocaleController.getString(R.string.PrivacyLastSeen), null, null);
+            case GHOST_MODE -> new MenuItemInfo(R.drawable.ayu_ghost, LocaleController.getString(R.string.GhostMode), null, null);
             case RECENT_CHATS -> new MenuItemInfo(R.drawable.menu_recent, LocaleController.getString(R.string.RecentChats), null, null);
             case WALLET -> isWalletAvailable(UserConfig.selectedAccount)
                     ? new MenuItemInfo(R.drawable.ic_gram, LocaleController.getString(R.string.WalletTitle), null, null)

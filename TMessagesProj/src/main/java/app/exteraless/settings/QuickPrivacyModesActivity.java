@@ -17,14 +17,14 @@ import tw.nekomimi.nekogram.settings.BaseNekoSettingsActivity;
 import tw.nekomimi.nekogram.settings.GhostModeActivity;
 
 public final class QuickPrivacyModesActivity extends BaseNekoSettingsActivity {
-    private int lastSeenRow;
+    private int ghostRow;
     private int privacyRow;
     private int infoRow;
 
     @Override
     protected void updateRows() {
         super.updateRows();
-        lastSeenRow = addRow("PrivacyLastSeen");
+        ghostRow = addRow("GhostMode");
         privacyRow = addRow("PrivacySettings");
         infoRow = addRow();
     }
@@ -63,17 +63,17 @@ public final class QuickPrivacyModesActivity extends BaseNekoSettingsActivity {
                     ((TextInfoPrivacyCell) holder.itemView).setText(getString(R.string.NM_QuickPrivacyModesInfo));
                     return;
                 }
-                boolean lastSeen = position == lastSeenRow;
+                boolean ghost = position == ghostRow;
                 ((TextCell) holder.itemView).setTextAndIcon(
-                        getString(lastSeen ? R.string.PrivacyLastSeen : R.string.PrivacySettings),
-                        lastSeen ? R.drawable.ayu_ghost : R.drawable.msg_settings, lastSeen);
+                        getString(ghost ? R.string.GhostMode : R.string.PrivacySettings),
+                        ghost ? R.drawable.ayu_ghost : R.drawable.msg_settings, ghost);
             }
         };
     }
 
     @Override
     protected void onItemClick(View view, int position, float x, float y) {
-        if (position == lastSeenRow) presentFragment(new GhostModeActivity());
+        if (position == ghostRow) presentFragment(new GhostModeActivity());
         else if (position == privacyRow) presentFragment(new PrivacySettingsActivity());
     }
 }

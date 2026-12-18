@@ -26,7 +26,7 @@ public class QuickToggleActivity extends Activity {
             if (ACTION_GHOST_MODE.equals(action)) {
                 startActivity(new android.content.Intent(this, org.telegram.ui.LaunchActivity.class)
                         .setAction(android.content.Intent.ACTION_VIEW)
-                        .setData(android.net.Uri.parse("tg://settings/privacy/last-seen")));
+                        .setData(android.net.Uri.parse("https://t.me/linkigram/ghost")));
             } else if (ACTION_SAFE_MODE.equals(action)) {
                 message = toggleSafeMode();
             }
