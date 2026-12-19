@@ -702,7 +702,7 @@ public class Switch extends View implements Theme.Colorable {
 
     private void drawCustomSwitch(Canvas canvas, int switchStyle) {
         // exteraGram "new switch" look reversed from exteraGram 12.9.0 onDraw (exteraSwitch.smali).
-        // We reuse the MD3 slot (SWITCH_STYLE_MD3 == 2, the current default) to render it 1:1:
+        // We reuse the MD3 slot (SWITCH_STYLE_MD3 == 2) to render it 1:1:
         // a fully-filled capsule track (no border, no icon) with a solid round thumb.
         if (switchStyle == SWITCH_STYLE_MD3) {
             drawExteraSwitch(canvas);

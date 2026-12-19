@@ -6,9 +6,6 @@ import android.os.Build;
 
 import androidx.core.graphics.ColorUtils;
 
-import com.google.android.material.color.utilities.Hct;
-import com.google.android.material.color.utilities.SchemeTonalSpot;
-
 import org.json.JSONException;
 import org.json.JSONObject;
 import org.telegram.messenger.ApplicationLoader;
@@ -17,7 +14,6 @@ import org.telegram.ui.ActionBar.Theme;
 /** Colours and user overrides for the LinkiGram You appearance. */
 public final class LinkiGramYouTheme {
     private static final int DEFAULT_SEED = 0xFF3F6FD8;
-    private static final float SURFACE_DARKEN = 0.30f;
 
     private static final String PREF_SEED = "linkigramYouSeedColor";
     private static final String PREF_MONET = "margy_monet";
@@ -214,88 +210,34 @@ public final class LinkiGramYouTheme {
                 dark ? 0xFF121214 : 0xFFF8F8FA);
     }
 
-    /** Yougram expressive tonal roles, computed directly from the accent seed. */
     public static int roleColor(int seed, boolean dark, int role) {
-        if (role == ClientTheme.BACKGROUND || role == ClientTheme.SURFACE || role == ClientTheme.SURFACE_HIGH) {
-            return surfaceRole(seed, dark, role);
-        }
-        final int override = getRoleOverride(role, dark);
-        if (override != 0) return override;
-        final int primary = primary(seed, dark);
+        return ClientTheme.personalRoles(seed, dark)[role];
+    }
+
+    public static int resolveMessageColor(int key, boolean dark, int seed) {
+        return resolveMessageColor(key, dark, messageRoles(ClientTheme.personalRoles(seed, dark), dark));
+    }
+
+    static void applyPersonalColors(int[] roles, boolean dark) {
         if (usesSystemPalette()) {
-            int systemColor = monetRole(role, dark, 0);
-            if (systemColor != 0) return systemColor;
-        }
-        switch (role) {
-            case ClientTheme.PRIMARY:
-                return primary;
-            case ClientTheme.ON_PRIMARY:
-                return ensureContrast(dark ? Color.BLACK : Color.WHITE, primary, 4.5f);
-            case ClientTheme.CONTAINER:
-                return dark ? mix(seed, Color.BLACK, 0.35f) : mix(seed, Color.WHITE, 0.75f);
-            case ClientTheme.ON_CONTAINER: {
-                int containerOverride = getRoleOverride(ClientTheme.CONTAINER, dark);
-                if (containerOverride != 0) return ensureContrast(dark ? Color.WHITE : Color.BLACK, containerOverride, 4.5f);
-                return dark ? mix(seed, Color.WHITE, 0.90f) : mix(seed, Color.BLACK, 0.65f);
+            for (int role = ClientTheme.SECONDARY; role <= ClientTheme.CONTAINER_SELECTED; role++) {
+                roles[role] = monetRole(role, dark, roles[role]);
             }
-            case ClientTheme.SECONDARY:
-                // onSurfaceVariant in Yougram: light grey on dark, muted grey on light.
-                return dark ? 0xFFD0D0D0 : 0xFF4A4A4A;
-            case ClientTheme.CONTAINER_SELECTED:
-                return dark ? mix(0xFF121212, seed, 0.28f) : mix(0xFFFCFCFC, seed, 0.25f);
-            case ClientTheme.ON_SURFACE:
-                return dark ? 0xFFF2F2F2 : 0xFF141414;
-            case ClientTheme.TRACK:
-                return dark ? mix(0xFF242424, primary, 0.09f) : mix(0xFFE6E6E6, primary, 0.09f);
-            case ClientTheme.OUTLINE:
-                return dark ? 0xFF8A8A8A : 0xFF7A7A7A;
-            case ClientTheme.SELECTOR:
-                return Theme.multAlpha(primary, dark ? 0.14f : 0.10f);
-            case ClientTheme.ERROR:
-                return dark ? 0xFFFFB4AB : 0xFFBA1A1A;
-            case ClientTheme.INVERSE:
-                return dark ? 0xFFE5E5E7 : 0xFF303033;
-            case ClientTheme.ON_INVERSE:
-                return dark ? 0xFF222224 : 0xFFF5F5F5;
-            case ClientTheme.SURFACE_SELECTED:
-                return mix(surfaceRole(seed, dark, ClientTheme.SURFACE), primary, 0.08f);
-            case ClientTheme.DIVIDER:
-                return mix(surfaceRole(seed, dark, ClientTheme.BACKGROUND), dark ? 0xFF8A8A8A : 0xFF7A7A7A, 0.24f);
-            default:
-                return primary;
+            roles[ClientTheme.SURFACE] = monetSurface(dark, ClientTheme.SURFACE);
+            roles[ClientTheme.SURFACE_HIGH] = monetSurface(dark, ClientTheme.SURFACE_HIGH);
+            roles[ClientTheme.BACKGROUND] = mix(roles[ClientTheme.SURFACE], Color.BLACK, dark ? .34f : .055f);
+            roles[ClientTheme.SURFACE_CONTAINER] = mix(roles[ClientTheme.SURFACE], roles[ClientTheme.SURFACE_HIGH], .5f);
+            roles[ClientTheme.ON_SURFACE] = dark ? 0xfff2f2f2 : 0xff141414;
+        } else if (getSeedColor() != 0 && !dark) {
+            roles[ClientTheme.PRIMARY] = getSeedColor();
         }
-    }
-
-    /** Dark primary is lightened from the seed; light primary is the seed itself. */
-    private static int primary(int seed, boolean dark) {
-        int override = getRoleOverride(ClientTheme.PRIMARY, dark);
-        if (override != 0) return override;
-        return dark ? mix(seed, Color.WHITE, 0.20f) : seed;
-    }
-
-    /** Yougram derives every background from the accent rather than using a neutral grey. */
-    private static int surfaceRole(int seed, boolean dark, int role) {
-        int override = getRoleOverride(role, dark);
-        if (override != 0) return override;
-        if (usesSystemPalette()) {
-            return separateBackground(monetSurface(dark, role), dark, role);
+        for (int role : OVERRIDABLE_ROLES) {
+            if (role >= roles.length) continue;
+            int override = getRoleOverride(role, dark);
+            if (override != 0) roles[role] = override;
         }
-        final int primary = primary(seed, dark);
-        int surface = mix(dark ? 0xFF121212 : 0xFFFCFCFC, primary, dark ? 0.12f : 0.07f);
-        if (dark) surface = mix(surface, Color.BLACK, SURFACE_DARKEN);
-        if (role == ClientTheme.BACKGROUND || role == ClientTheme.SURFACE) return separateBackground(surface, dark, role);
-        // surfaceContainerHigh: one tonal step above the base surface.
-        if (dark) {
-            int lift = mix(primary, Color.WHITE, 0.20f);
-            int container = mix(mix(0xFF121212, primary, 0.12f), lift, 0.13f);
-            return mix(container, Color.BLACK, SURFACE_DARKEN);
-        }
-        return mix(surface, primary, 0.10f);
-    }
-
-    private static int separateBackground(int surface, boolean dark, int role) {
-        if (role != ClientTheme.BACKGROUND) return surface;
-        return mix(surface, Color.BLACK, dark ? 0.34f : 0.055f);
+        roles[ClientTheme.ON_PRIMARY] = ensureContrast(roles[ClientTheme.ON_PRIMARY], roles[ClientTheme.PRIMARY], 4.5f);
+        roles[ClientTheme.ON_CONTAINER] = ensureContrast(roles[ClientTheme.ON_CONTAINER], roles[ClientTheme.CONTAINER], 4.5f);
     }
 
     public static int mix(int from, int to, float fraction) {
@@ -321,28 +263,14 @@ public final class LinkiGramYouTheme {
         return (float) (Math.max(a, b) / Math.min(a, b));
     }
 
-    /**
-     * Yougram bubble palette. The argument is the Telegram theme key (not a
-     * resolved colour), so incoming and outgoing bubbles, their text, links and
-     * metadata each get their own contrast-checked colour.
-     *
-     * @return the colour to use, or {@code 0} when the key is not a bubble colour.
-     */
-    public static int resolveMessageColor(int key, boolean dark, int seed) {
-        SchemeTonalSpot scheme = new SchemeTonalSpot(Hct.fromInt(seed), dark, 0);
-        return resolveMessageColor(key, dark, messageRoles(scheme, dark, primary(seed, dark)));
-    }
-
-    static int[] messageRoles(SchemeTonalSpot scheme, boolean dark, int accent) {
-        int[] roles = new int[ClientTheme.DIVIDER + 1];
+    static int[] messageRoles(int[] roles, boolean dark) {
         int incoming = getRoleOverride(CUSTOM_IN_BUBBLE, dark);
         int outgoing = getRoleOverride(CUSTOM_OUT_BUBBLE, dark);
-        roles[ClientTheme.SURFACE_HIGH] = incoming != 0 ? incoming : scheme.getSurfaceContainerHigh();
-        roles[ClientTheme.CONTAINER] = outgoing != 0 ? outgoing : scheme.getPrimaryContainer();
-        roles[ClientTheme.ON_SURFACE] = scheme.getOnSurface();
-        roles[ClientTheme.ON_CONTAINER] = scheme.getOnPrimaryContainer();
-        roles[ClientTheme.PRIMARY] = accent;
-        return roles;
+        if (incoming == 0 && outgoing == 0) return roles;
+        int[] messages = roles.clone();
+        if (incoming != 0) messages[ClientTheme.SURFACE_HIGH] = incoming;
+        if (outgoing != 0) messages[ClientTheme.CONTAINER] = outgoing;
+        return messages;
     }
 
     static int resolveMessageColor(int key, boolean dark, int[] roles) {

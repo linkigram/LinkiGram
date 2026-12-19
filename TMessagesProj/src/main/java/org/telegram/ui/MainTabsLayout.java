@@ -4,7 +4,6 @@ import app.exteraless.motion.LinkiMotion.Key;
 import app.exteraless.motion.LinkiMotion;
 import app.exteraless.appearance.TabStyle;
 import app.exteraless.appearance.TabStyle.Option;
-import app.nimarkogram.messenger.appearance.ClientTheme;
 import app.nimarkogram.messenger.appearance.HolidayDecorations;
 
 import static org.telegram.messenger.AndroidUtilities.dp;
@@ -108,7 +107,7 @@ public class MainTabsLayout extends AnimatedLinearLayout implements ItemOptions.
                 bottomNavigationFloatingLoaded = true;
             }
         }
-        return bottomNavigationFloating != null ? bottomNavigationFloating : ClientTheme.mode() == ClientTheme.Mode.YOU;
+        return Boolean.TRUE.equals(bottomNavigationFloating);
     }
 
     private static SharedPreferences getBottomNavigationPreferences() {

@@ -17,6 +17,7 @@ import org.telegram.ui.ActionBar.Theme;
 import java.util.List;
 import java.util.Map;
 
+import app.nimarkogram.messenger.appearance.ClientTheme;
 import tw.nekomimi.nekogram.helpers.MonetHelper;
 
 public final class PlayerColors {
@@ -58,7 +59,23 @@ public final class PlayerColors {
                 primary, onPrimary, primaryContainer, onPrimaryContainer, secondaryContainer, onSecondaryContainer};
     }
 
+    public static PlayerColors fromPalette(ClientTheme.Palette palette, boolean dark) {
+        return new PlayerColors(dark, new int[]{
+                palette.color(ClientTheme.BACKGROUND), palette.color(ClientTheme.SURFACE),
+                palette.color(ClientTheme.SURFACE_CONTAINER), palette.color(ClientTheme.SURFACE_HIGH),
+                palette.color(ClientTheme.ON_SURFACE), palette.color(ClientTheme.SECONDARY),
+                palette.color(ClientTheme.DIVIDER), palette.color(ClientTheme.PRIMARY),
+                palette.color(ClientTheme.ON_PRIMARY), palette.color(ClientTheme.CONTAINER),
+                palette.color(ClientTheme.ON_CONTAINER), palette.color(ClientTheme.SURFACE_SELECTED),
+                palette.color(ClientTheme.ON_SECONDARY_CONTAINER)
+        });
+    }
+
     public static PlayerColors fromSeed(int seed, boolean dark) {
+        if (ClientTheme.hasPreset()) {
+            ClientTheme.Palette palette = ClientTheme.materialPalette(dark);
+            if (palette != null) return fromPalette(palette, dark);
+        }
         DynamicScheme s = new SchemeTonalSpot(Hct.fromInt(seed), dark, 0.0);
         return new PlayerColors(dark, new int[]{
                 s.getSurface(), s.getSurfaceContainerLow(), s.getSurfaceContainer(), s.getSurfaceContainerHigh(),

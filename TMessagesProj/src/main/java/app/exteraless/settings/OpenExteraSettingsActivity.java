@@ -6,6 +6,7 @@ import static org.telegram.messenger.LocaleController.getString;
 import android.animation.ObjectAnimator;
 import android.animation.PropertyValuesHolder;
 import android.animation.StateListAnimator;
+import android.animation.ValueAnimator;
 import android.content.Context;
 import android.content.Intent;
 import android.content.res.ColorStateList;
@@ -66,6 +67,7 @@ public class OpenExteraSettingsActivity extends BaseNekoSettingsActivity {
 
     private static final int MENU_CLOUD = 1;
     private static final int MAX_PREVIEW_RESULTS = 12;
+    private ClientTheme.Palette renderedPalette;
     private int renderedSeed;
     private boolean expanded;
     private PlayerColors colors;
@@ -192,34 +194,35 @@ public class OpenExteraSettingsActivity extends BaseNekoSettingsActivity {
         }
     }
 
-    private int bannerColor;
+    private ValueAnimator bannerTransition;
+    private int bannerColor, bannerAccent, bannerText;
     private int surfaceColor;
 
     private void updateBanner() {
         int accent = getThemedColor(Theme.key_windowBackgroundWhiteBlueText4);
         boolean dark = Theme.isCurrentThemeDark();
-        int seed = ClientTheme.presetSeed();
-        if (ClientTheme.isSpace()) seed = ClientTheme.SPACE_SEED;
-        if (seed == 0) seed = accent;
-        if (colors == null || renderedSeed != seed || colors.dark != dark) {
-            renderedSeed = seed;
-            colors = PlayerColors.fromSeed(seed, dark);
+        ClientTheme.Palette palette = ClientTheme.materialPalette(dark);
+        if (colors == null || renderedPalette != palette || colors.dark != dark || renderedSeed != accent) {
+            renderedPalette = palette;
+            renderedSeed = accent;
+            colors = palette == null ? PlayerColors.fromSeed(accent, dark) : PlayerColors.fromPalette(palette, dark);
         }
         surfaceColor = colors.surface;
-        int text = colors.onPrimaryContainer;
-        bannerColor = colors.primaryContainer;
-        if (ClientTheme.isSpace()) {
-            bannerColor = dark ? 0xff211c50 : 0xffd9d4ff;
-            text = dark ? 0xfff4efff : 0xff24134a;
-        }
         if (hub != null) hub.setBackgroundColor(surfaceColor);
-        if (aboutHeader != null) aboutHeader.updateColors(bannerColor, colors.primary, text);
+        if (bannerTransition == null) setBannerColors(colors.primaryContainer, colors.primary, colors.onPrimaryContainer);
         if (searchField != null) {
             searchField.setTextColor(colors.onSurface);
             searchField.setHintTextColor(colors.onSurfaceVariant);
             searchField.setBackground(Theme.createRoundRectDrawable(dp(28), colors.surfaceHigh));
             searchField.getCompoundDrawablesRelative()[0].mutate().setTint(colors.onSurfaceVariant);
         }
+    }
+
+    private void setBannerColors(int background, int accent, int text) {
+        bannerColor = background;
+        bannerAccent = accent;
+        bannerText = text;
+        if (aboutHeader != null) aboutHeader.updateColors(background, accent, text);
         actionBar.setItemsColor(text, false);
         actionBar.setTitleColor(text);
         updateBar();
@@ -405,8 +408,23 @@ public class OpenExteraSettingsActivity extends BaseNekoSettingsActivity {
     }
 
     private void applyPalette() {
+        if (bannerTransition != null) bannerTransition.cancel();
+        int fromBackground = bannerColor, fromAccent = bannerAccent, fromText = bannerText;
+        boolean animate = LinkiMotion.active(LinkiMotion.Key.MICRO);
+        bannerTransition = animate ? ValueAnimator.ofFloat(0, 1) : null;
         Theme.refreshThemeColors(true, false);
         updateBanner();
+        if (animate) {
+            bannerTransition.setDuration(LinkiMotion.time(LinkiMotion.Key.MICRO, 380));
+            bannerTransition.addUpdateListener(animation -> {
+                float t = (float) animation.getAnimatedValue();
+                setBannerColors(ColorUtils.blendARGB(fromBackground, colors.primaryContainer, t),
+                        ColorUtils.blendARGB(fromAccent, colors.primary, t),
+                        ColorUtils.blendARGB(fromText, colors.onPrimaryContainer, t));
+                if (t == 1f) bannerTransition = null;
+            });
+            bannerTransition.start();
+        }
         renderShortcuts();
         reveal(shortcutList, 0);
         if (getParentLayout() != null) getParentLayout().rebuildAllFragmentViews(false, false);
@@ -544,6 +562,7 @@ public class OpenExteraSettingsActivity extends BaseNekoSettingsActivity {
 
     @Override
     public void onPause() {
+        if (bannerTransition != null) bannerTransition.end();
         if (aboutHeader != null) aboutHeader.cancelHold();
         super.onPause();
     }

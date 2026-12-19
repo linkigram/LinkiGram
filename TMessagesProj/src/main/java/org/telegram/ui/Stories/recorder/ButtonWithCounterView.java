@@ -2,6 +2,8 @@ package org.telegram.ui.Stories.recorder;
 
 import static org.telegram.messenger.AndroidUtilities.dp;
 
+import app.nimarkogram.messenger.appearance.ClientTheme;
+
 import android.animation.Animator;
 import android.animation.AnimatorListenerAdapter;
 import android.animation.ValueAnimator;
@@ -42,7 +44,7 @@ public class ButtonWithCounterView extends FrameLayout implements Loadable, Them
 
     private Theme.ResourcesProvider resourcesProvider;
 
-    private int radiusDp = 8;
+    private int radiusDp = ClientTheme.mode() == ClientTheme.Mode.YOU ? 24 : 8;
 
     private final Paint paint;
     public final AnimatedTextView.AnimatedTextDrawable text;
@@ -117,7 +119,7 @@ public class ButtonWithCounterView extends FrameLayout implements Loadable, Them
         addView(rippleView, LayoutHelper.createFrame(LayoutHelper.MATCH_PARENT, LayoutHelper.MATCH_PARENT));
 
         if (filled) {
-            ThemeBind.fillBackground(this, Theme.createRoundRectDrawable(dp(8), backgroundColor = Theme.getColor(Theme.key_featuredStickers_addButton, resourcesProvider)), ThemeBind.of(Theme.key_featuredStickers_addButton), resourcesProvider);
+            ThemeBind.fillBackground(this, Theme.createRoundRectDrawable(dp(radiusDp), backgroundColor = Theme.getColor(Theme.key_featuredStickers_addButton, resourcesProvider)), ThemeBind.of(Theme.key_featuredStickers_addButton), resourcesProvider);
         }
 
         paint = new Paint(Paint.ANTI_ALIAS_FLAG);

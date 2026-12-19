@@ -4,6 +4,7 @@ import android.content.SharedPreferences;
 import android.graphics.RectF;
 
 import org.telegram.messenger.ApplicationLoader;
+import app.nimarkogram.messenger.appearance.ClientTheme;
 
 import static org.telegram.messenger.AndroidUtilities.dp;
 
@@ -19,6 +20,7 @@ public final class TabStyle {
         private boolean loaded;
 
         public int get(int fallback) {
+            if ((this == ACTIVE || this == INACTIVE) && ClientTheme.hasPreset()) return fallback;
             if (!loaded && ApplicationLoader.applicationContext != null) {
                 value = prefs().getInt(name(), Integer.MIN_VALUE);
                 loaded = true;

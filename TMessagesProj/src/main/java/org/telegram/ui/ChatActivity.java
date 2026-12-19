@@ -24,6 +24,7 @@ import app.exteraless.components.ActionRow;
 import app.exteraless.components.MessageDetailsPopupWrapper;
 import app.exteraless.appearance.GlassMenuHelper;
 import app.nimarkogram.messenger.appearance.ChatWallpaperSnow;
+import app.nimarkogram.messenger.appearance.ClientTheme;
 import app.nimarkogram.messenger.appearance.HolidayDecorations;
 
 import static org.telegram.messenger.AndroidUtilities.dp;
@@ -48176,7 +48177,7 @@ public class ChatActivity extends BaseFragment implements
             if (ownCompactResources) {
                 final Integer compactColor = Theme.getCompactColor(key, this);
                 if (compactColor != null) {
-                    return compactColor;
+                    return ClientTheme.resolveColor(key, compactColor, isDark());
                 }
             }
             if (chatTheme == null) {
@@ -48184,14 +48185,14 @@ public class ChatActivity extends BaseFragment implements
             }
             int index = currentColors.indexOfKey(key);
             if (index >= 0) {
-                return currentColors.valueAt(index);
+                return ClientTheme.resolveColor(key, currentColors.valueAt(index), isDark());
             }
 
             int fallbackKey = Theme.getFallbackKey(key);
             if (fallbackKey >= 0) {
                 index = currentColors.indexOfKey(fallbackKey);
                 if (index >= 0) {
-                    return currentColors.valueAt(index);
+                    return ClientTheme.resolveColor(key, currentColors.valueAt(index), isDark());
                 }
             }
             return Theme.getColor(key);
@@ -48216,7 +48217,7 @@ public class ChatActivity extends BaseFragment implements
             if (currentColors != null) {
                 int index = currentColors.indexOfKey(key);
                 if (index >= 0) {
-                    return currentColors.valueAt(index);
+                    return ClientTheme.resolveColor(key, currentColors.valueAt(index), isDark());
                 }
             }
             return Theme.getColor(key);

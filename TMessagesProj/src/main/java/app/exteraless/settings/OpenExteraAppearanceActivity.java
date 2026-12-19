@@ -45,6 +45,7 @@ import app.exteraless.appearance.AvatarCornersSeekBar;
 import app.exteraless.appearance.ChatListPreviewCell;
 import app.exteraless.appearance.FabShapeCell;
 import app.exteraless.appearance.FoldersPreviewCell;
+import app.exteraless.appearance.MainTabsUiHelper;
 import app.exteraless.icons.IconPacksActivity;
 import app.exteraless.pillstack.PillStackSettingsActivity;
 import app.nimarkogram.messenger.appearance.ClientTheme;
@@ -754,11 +755,16 @@ public class OpenExteraAppearanceActivity extends BaseNekoSettingsActivity {
             rebuildAllAndSelf(view, isMd3Switch(NaConfig.INSTANCE.getSwitchStyle().Int()));
             return;
         } else if (position == md3ChatHeaderRow) {
-            AppearanceConfig.newChatHeaderStyle.setConfigBool(!AppearanceConfig.newChatHeaderStyle.Bool());
-            rebuildAllAndSelf(view, AppearanceConfig.newChatHeaderStyle.Bool());
+            boolean enable = !AppearanceConfig.newChatHeaderStyle.Bool();
+            AppearanceConfig.newChatHeaderStyle.setConfigBool(enable);
+            if (enable) {
+                AppearanceConfig.iosChatHeader.setConfigBool(false);
+                notifyRow(iosChatHeaderRow);
+            }
+            rebuildAllAndSelf(view, enable);
             return;
         } else if (position == md3NavBarRow) {
-            boolean enable = !AppearanceConfig.newNavigationBarStyle.Bool();
+            boolean enable = !MainTabsUiHelper.isMaterial3NavigationBar();
             AppearanceConfig.newNavigationBarStyle.setConfigBool(enable);
             if (enable) {
                 AppearanceConfig.iosNavigationBarStyle.setConfigBool(false);
@@ -798,8 +804,13 @@ public class OpenExteraAppearanceActivity extends BaseNekoSettingsActivity {
             rebuildAllAndSelf(view, enable);
             return;
         } else if (position == iosChatHeaderRow) {
-            AppearanceConfig.iosChatHeader.setConfigBool(!AppearanceConfig.iosChatHeader.Bool());
-            rebuildAllAndSelf(view, AppearanceConfig.iosChatHeader.Bool());
+            boolean enable = !AppearanceConfig.iosChatHeader.Bool();
+            AppearanceConfig.iosChatHeader.setConfigBool(enable);
+            if (enable) {
+                AppearanceConfig.newChatHeaderStyle.setConfigBool(false);
+                notifyRow(md3ChatHeaderRow);
+            }
+            rebuildAllAndSelf(view, enable);
             return;
         } else if (position == dividerStyleRow) {
             showSelector(position, getString(R.string.OEAppearanceDividerStyle), new CharSequence[]{
@@ -1203,11 +1214,11 @@ public class OpenExteraAppearanceActivity extends BaseNekoSettingsActivity {
                         break;
                     }
                     cell.setTextAndCheck(getString(R.string.OEAppearanceMaterialDesign3),
-                            md3SelectedCount() > 0, true);
+                            md3SelectedCount() == MD3_STYLE_COUNT, true);
                     // Правая зона (76 dp за разделителем) — сам переключатель, как у exteraGram:
                     // туда уходит клик по мастер-тумблеру. Тело строки сворачивает группу.
                     cell.setCollapseArrow(md3SelectedCount() + "/" + MD3_STYLE_COUNT, !md3Expanded,
-                            OpenExteraAppearanceActivity.this::toggleAllMd3StylesFromCell);
+                            OpenExteraAppearanceActivity.this::toggleAllMd3Styles);
                     break;
                 }
                 case TYPE_ROUND_CHECK: {
@@ -1227,7 +1238,7 @@ public class OpenExteraAppearanceActivity extends BaseNekoSettingsActivity {
                                 AppearanceConfig.newChatHeaderStyle.Bool(), true, true);
                     } else if (position == md3NavBarRow) {
                         cell.setText(getString(R.string.OEAppearanceNewNavigationBarStyle), "",
-                                AppearanceConfig.newNavigationBarStyle.Bool(), true, true);
+                                MainTabsUiHelper.isMaterial3NavigationBar(), true, true);
                     } else if (position == md3ListItemsRow) {
                         cell.setText(getString(R.string.OEAppearanceM3ListItems), "",
                                 AppearanceConfig.m3ListItems.Bool(), true, true);
@@ -1404,7 +1415,7 @@ public class OpenExteraAppearanceActivity extends BaseNekoSettingsActivity {
     }
 
     private static boolean isMd3Switch(int styleValue) {
-        return styleValue == STYLE_MD3 || styleValue == SWITCH_STYLE_M3;
+        return styleValue == SWITCH_STYLE_M3;
     }
 
     private int md3SelectedCount() {
@@ -1413,7 +1424,7 @@ public class OpenExteraAppearanceActivity extends BaseNekoSettingsActivity {
         if (isMd3(NaConfig.INSTANCE.getSliderStyle().Int())) n++;
         if (isMd3Switch(NaConfig.INSTANCE.getSwitchStyle().Int())) n++;
         if (AppearanceConfig.newChatHeaderStyle.Bool()) n++;
-        if (AppearanceConfig.newNavigationBarStyle.Bool()) n++;
+        if (MainTabsUiHelper.isMaterial3NavigationBar()) n++;
         if (AppearanceConfig.m3ListItems.Bool()) n++;
         if (AppearanceConfig.md3Player.Bool()) n++;
         if (AppearanceConfig.md3MiniPlayer.Bool()) n++;
@@ -1430,14 +1441,6 @@ public class OpenExteraAppearanceActivity extends BaseNekoSettingsActivity {
         if (listView != null) {
             listView.invalidateItemDecorations();
         }
-    }
-
-    /**
-     * Клик по мастер-переключателю группы: если включено хоть что-то — гасим всё,
-     * иначе включаем всё. Так же ведёт себя handleMD3StylesSwitchClick exteraGram.
-     */
-    private void toggleAllMd3StylesFromCell() {
-        toggleAllMd3Styles();
     }
 
     private static void leaveFloatingBottomNavigation() {
@@ -1461,13 +1464,14 @@ public class OpenExteraAppearanceActivity extends BaseNekoSettingsActivity {
         AppearanceConfig.iosChatHeader.setConfigBool(enable);
         if (enable) {
             AppearanceConfig.newNavigationBarStyle.setConfigBool(false);
+            AppearanceConfig.newChatHeaderStyle.setConfigBool(false);
         }
         rebuildAll();
         rebuildRowsAndNotify();
     }
 
     private void toggleAllMd3Styles() {
-        boolean enable = md3SelectedCount() == 0;
+        boolean enable = md3SelectedCount() < MD3_STYLE_COUNT;
         AppearanceConfig.newLoadingStyle.setConfigBool(enable);
         AppearanceConfig.newChatHeaderStyle.setConfigBool(enable);
         AppearanceConfig.newNavigationBarStyle.setConfigBool(enable);
@@ -1478,6 +1482,7 @@ public class OpenExteraAppearanceActivity extends BaseNekoSettingsActivity {
         onM3ListItemsChanged();
         if (enable) {
             AppearanceConfig.iosNavigationBarStyle.setConfigBool(false);
+            AppearanceConfig.iosChatHeader.setConfigBool(false);
             leaveFloatingBottomNavigation();
         }
         NaConfig.INSTANCE.getSliderStyle().setConfigInt(enable ? STYLE_MD3 : 0);
@@ -1485,7 +1490,6 @@ public class OpenExteraAppearanceActivity extends BaseNekoSettingsActivity {
         if (avatarCornersPreviewCell != null) {
             avatarCornersPreviewCell.invalidate();
         }
-        // Перезапуск не нужен: все восемь стилей читаются при отрисовке или при создании вьюх.
         rebuildAll();
         rebuildRowsAndNotify();
     }

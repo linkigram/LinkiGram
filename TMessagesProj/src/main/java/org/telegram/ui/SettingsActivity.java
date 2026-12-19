@@ -1555,7 +1555,11 @@ public class SettingsActivity extends BaseFragment implements NotificationCenter
             final boolean dark = resourcesProvider != null ? resourcesProvider.isDark() : Theme.isCurrentThemeDark();
             final boolean m3 = app.exteraless.appearance.M3ListItems.enabled();
             iconBackground.setCircle(m3);
-            if (m3) {
+            ClientTheme.Palette palette = ClientTheme.materialPalette(dark);
+            if (palette != null && ClientTheme.hasPreset()) {
+                iconBackground.setMonetColor(palette.color(ClientTheme.CONTAINER));
+                iconView.setColorFilter(palette.color(ClientTheme.ON_CONTAINER), PorterDuff.Mode.SRC_IN);
+            } else if (m3) {
                 iconBackground.setMonetColor(app.exteraless.appearance.M3ListItems.tonalBackground(iconColorTop, iconColorBottom));
                 iconView.setColorFilter(app.exteraless.appearance.M3ListItems.tonalForeground(iconColorTop, iconColorBottom), PorterDuff.Mode.SRC_IN);
             } else if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S && Theme.getActiveTheme().isMonet()) {

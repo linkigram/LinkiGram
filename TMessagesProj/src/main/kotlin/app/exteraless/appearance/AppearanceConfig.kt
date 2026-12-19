@@ -238,26 +238,23 @@ object AppearanceConfig {
     }
 
     // ---- Material Design 3 ----
-    // switchStyle и sliderStyle уже есть у NagramX (NaConfig, дефолт 2 = MD3) — не дублируем.
 
     /** M3-индикаторы загрузки. Дефолт true, как в exteraGram. */
     @JvmField
     val newLoadingStyle =
         addConfig("OEAppearanceNewLoadingStyle", ConfigItem.configTypeBool, true)
 
-    /** M3-шапка чата. Дефолт false, как в exteraGram. */
     @JvmField
     val newChatHeaderStyle =
-        addConfig("OEAppearanceNewChatHeaderStyle", ConfigItem.configTypeBool, false)
+        addConfig("OEAppearanceNewChatHeaderStyle", ConfigItem.configTypeBool, true)
 
-    /** M3-нижняя панель вкладок. Дефолт false, как в exteraGram. */
     @JvmField
     val newNavigationBarStyle =
-        addConfig("OEAppearanceNewNavigationBarStyle", ConfigItem.configTypeBool, false)
+        addConfig("OEAppearanceNewNavigationBarStyle", ConfigItem.configTypeBool, true)
 
     @JvmField
     val m3ListItems =
-        addConfig("OEAppearanceM3ListItems", ConfigItem.configTypeBool, false)
+        addConfig("OEAppearanceM3ListItems", ConfigItem.configTypeBool, true)
 
     @JvmStatic
     fun m3ListItems(): Boolean {
@@ -305,7 +302,7 @@ object AppearanceConfig {
 
     @JvmField
     val md3QrScanner =
-        addConfig("OEAppearanceMd3QrScanner", ConfigItem.configTypeBool, false)
+        addConfig("OEAppearanceMd3QrScanner", ConfigItem.configTypeBool, true)
 
     @JvmStatic
     fun md3QrScanner(): Boolean {
@@ -804,7 +801,7 @@ object AppearanceConfig {
         migrateLegacyTitleName()
         migrateCustomTitle()
         migrateCenterTitle()
-        migrateIosChatHeader()
+        migrateBarStyles()
         migrateModernStyles()
         migrateDecorations()
     }
@@ -820,14 +817,22 @@ object AppearanceConfig {
         }
     }
 
-    private fun migrateIosChatHeader() {
-        if (getPreferences().contains(iosChatHeader.key)) return
-        iosChatHeader.setConfigBool(NaConfig.centerActionBarTitle.Bool())
+    private fun migrateBarStyles() {
+        val preferences = getPreferences()
+        if (!preferences.contains(iosChatHeader.key)) {
+            iosChatHeader.setConfigBool(!newChatHeaderStyle.Bool() && NaConfig.centerActionBarTitle.Bool())
+        }
+        if (iosChatHeader.Bool() && !preferences.contains(newChatHeaderStyle.key)) {
+            newChatHeaderStyle.setConfigBool(false)
+        }
+        if (iosNavigationBarStyle.Bool() && !preferences.contains(newNavigationBarStyle.key)) {
+            newNavigationBarStyle.setConfigBool(false)
+        }
     }
 
     private fun migrateModernStyles() {
         if (NaConfig.switchStyle.Int() == 1) {
-            NaConfig.switchStyle.setConfigInt(2)
+            NaConfig.switchStyle.setConfigInt(org.telegram.ui.Components.Switch.SWITCH_STYLE_M3)
         }
         if (NaConfig.sliderStyle.Int() == 1) {
             NaConfig.sliderStyle.setConfigInt(2)

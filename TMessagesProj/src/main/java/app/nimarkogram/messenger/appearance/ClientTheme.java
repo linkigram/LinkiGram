@@ -22,7 +22,8 @@ public final class ClientTheme {
             ON_SURFACE = 4, SECONDARY = 5, PRIMARY = 6, ON_PRIMARY = 7,
             CONTAINER = 8, ON_CONTAINER = 9, OUTLINE = 10, TRACK = 11,
             SELECTOR = 12, ERROR = 13, INVERSE = 14, ON_INVERSE = 15,
-            SURFACE_SELECTED = 16, CONTAINER_SELECTED = 17, DIVIDER = 18;
+            SURFACE_SELECTED = 16, CONTAINER_SELECTED = 17, DIVIDER = 18,
+            SURFACE_CONTAINER = 19, ON_SECONDARY_CONTAINER = 20;
 
     public enum Mode { STANDARD, YOU, COLOR_OS }
 
@@ -232,59 +233,78 @@ public final class ClientTheme {
         }
     }
 
-    private static final class Palette {
+    /** The same immutable set of tones used by Telegram keys, settings and the player. */
+    public static Palette materialPalette(boolean dark) {
+        return mode() == Mode.YOU ? palette(Mode.YOU, dark) : null;
+    }
+
+    public static boolean hasPreset() {
+        mode();
+        return space || preset != 0;
+    }
+
+    private static int[] materialRoles(int seed, boolean dark) {
+        int[] roles = new int[ON_SECONDARY_CONTAINER + 1];
+        SchemeTonalSpot scheme = new SchemeTonalSpot(Hct.fromInt(seed), dark, 0);
+        roles[BACKGROUND] = scheme.getSurface();
+        roles[SURFACE] = scheme.getSurfaceContainerLow();
+        roles[SURFACE_HIGH] = scheme.getSurfaceContainerHigh();
+        roles[ON_SURFACE] = scheme.getOnSurface();
+        roles[SECONDARY] = scheme.getOnSurfaceVariant();
+        roles[PRIMARY] = scheme.getPrimary();
+        roles[ON_PRIMARY] = scheme.getOnPrimary();
+        roles[CONTAINER] = scheme.getPrimaryContainer();
+        roles[ON_CONTAINER] = scheme.getOnPrimaryContainer();
+        roles[OUTLINE] = scheme.getOutline();
+        roles[TRACK] = scheme.getSurfaceContainerHighest();
+        roles[ERROR] = scheme.getError();
+        roles[INVERSE] = scheme.getInverseSurface();
+        roles[ON_INVERSE] = scheme.getInverseOnSurface();
+        roles[SURFACE_SELECTED] = scheme.getSecondaryContainer();
+        roles[CONTAINER_SELECTED] = scheme.getSecondaryContainer();
+        roles[DIVIDER] = scheme.getOutlineVariant();
+        roles[SURFACE_CONTAINER] = scheme.getSurfaceContainer();
+        roles[ON_SECONDARY_CONTAINER] = scheme.getOnSecondaryContainer();
+        roles[SELECTOR] = Theme.multAlpha(roles[PRIMARY], .12f);
+        return roles;
+    }
+
+    static int[] personalRoles(int seed, boolean dark) {
+        int[] roles = materialRoles(seed, dark);
+        LinkiGramYouTheme.applyPersonalColors(roles, dark);
+        roles[SELECTOR] = Theme.multAlpha(roles[PRIMARY], .12f);
+        return roles;
+    }
+
+    public static final class Palette {
+        private final int[] roles;
+
+        public int color(int role) {
+            return roles[role];
+        }
+
         final Mode mode;
         final int dialogRow, pinnedRow;
-        final SparseIntArray colors = new SparseIntArray(ROLES.size() + 4);
+        private final SparseIntArray colors = new SparseIntArray(ROLES.size() + 4);
 
-        Palette(Mode mode, boolean dark) {
+        private Palette(Mode mode, boolean dark) {
             this.mode = mode;
-            int seed = space ? SPACE_SEED : preset;
-            boolean material = mode == Mode.YOU && seed != 0;
-            if (mode == Mode.YOU && !material) seed = LinkiGramYouTheme.paletteSeed();
-            SchemeTonalSpot scheme = mode == Mode.YOU ? new SchemeTonalSpot(Hct.fromInt(seed), dark, 0) : null;
-            int[] roles = new int[DIVIDER + 1];
-            if (material) {
-                roles[BACKGROUND] = scheme.getSurface();
-                roles[SURFACE] = scheme.getSurfaceContainerLow();
-                roles[SURFACE_HIGH] = scheme.getSurfaceContainerHigh();
-                roles[ON_SURFACE] = scheme.getOnSurface();
-                roles[SECONDARY] = scheme.getOnSurfaceVariant();
-                roles[PRIMARY] = scheme.getPrimary();
-                roles[ON_PRIMARY] = scheme.getOnPrimary();
-                roles[CONTAINER] = scheme.getPrimaryContainer();
-                roles[ON_CONTAINER] = scheme.getOnPrimaryContainer();
-                roles[OUTLINE] = scheme.getOutline();
-                roles[TRACK] = scheme.getSurfaceContainerHighest();
-                roles[SELECTOR] = Theme.multAlpha(roles[PRIMARY], .12f);
-                roles[ERROR] = scheme.getError();
-                roles[INVERSE] = scheme.getInverseSurface();
-                roles[ON_INVERSE] = scheme.getInverseOnSurface();
-                roles[SURFACE_SELECTED] = scheme.getSecondaryContainer();
-                roles[CONTAINER_SELECTED] = scheme.getSecondaryContainer();
-                roles[DIVIDER] = scheme.getOutlineVariant();
+            int[] messageRoles;
+            if (mode == Mode.YOU) {
+                boolean personal = !space && preset == 0;
+                roles = personal ? personalRoles(LinkiGramYouTheme.paletteSeed(), dark)
+                        : materialRoles(space ? SPACE_SEED : preset, dark);
                 if (space) {
-                    roles[BACKGROUND] = dark ? 0xff090b22 : 0xfff3efff;
-                    roles[SURFACE] = dark ? 0xff131631 : 0xfffaf8ff;
-                    roles[SURFACE_HIGH] = dark ? 0xff24254b : 0xffe6e5ff;
-                    roles[PRIMARY] = dark ? 0xff89e4ff : 0xff5532b3;
-                    roles[CONTAINER] = dark ? 0xff413580 : 0xffd9d4ff;
+                    roles[CONTAINER] = dark ? 0xff211c50 : 0xffd9d4ff;
                     roles[ON_CONTAINER] = dark ? 0xfff4efff : 0xff24134a;
                 }
-            } else {
-                for (int role = BACKGROUND; role <= DIVIDER; role++) {
-                    roles[role] = mode == Mode.YOU ? LinkiGramYouTheme.roleColor(seed, dark, role) : colorOs(role, dark);
-                }
-            }
-            int[] messageRoles = roles;
-            if (mode == Mode.YOU && !material) {
-                messageRoles = LinkiGramYouTheme.messageRoles(scheme, dark, roles[PRIMARY]);
-            }
-            if (mode == Mode.YOU) {
-                int base = space ? roles[SURFACE_HIGH] : scheme.getSurfaceContainer();
-                dialogRow = LinkiGramYouTheme.mix(base, roles[SURFACE], .25f);
+                messageRoles = personal ? LinkiGramYouTheme.messageRoles(roles, dark) : roles;
+                dialogRow = roles[SURFACE_CONTAINER];
                 pinnedRow = LinkiGramYouTheme.mix(dialogRow, roles[CONTAINER], .64f);
             } else {
+                roles = new int[ON_SECONDARY_CONTAINER + 1];
+                messageRoles = roles;
+                for (int role = BACKGROUND; role <= DIVIDER; role++) roles[role] = colorOs(role, dark);
                 dialogRow = pinnedRow = roles[SURFACE];
             }
             for (int index = 0; index < ROLES.size(); index++) {
@@ -294,13 +314,18 @@ public final class ClientTheme {
             }
             if (mode == Mode.YOU) {
                 colors.put(Theme.key_chat_messagePanelBackground, dialogRow);
+                colors.put(Theme.key_chats_tabletSelectedOverlay, roles[SURFACE_SELECTED]);
+                colors.put(Theme.key_chats_unreadCounterMuted, roles[SECONDARY]);
+                colors.put(Theme.key_chats_tabUnreadUnactiveBackground, roles[SECONDARY]);
+                colors.put(Theme.key_telegram_color_dialogsLogo, roles[PRIMARY]);
+                colors.put(Theme.key_actionBarTabLine, roles[PRIMARY]);
+                colors.put(Theme.key_actionBarTabActiveText, roles[PRIMARY]);
                 colors.put(Theme.key_chat_unreadMessagesStartBackground, roles[CONTAINER]);
                 colors.put(Theme.key_chat_unreadMessagesStartText, roles[ON_CONTAINER]);
                 colors.put(Theme.key_chat_unreadMessagesStartArrowIcon, roles[ON_CONTAINER]);
-                colors.put(Theme.key_actionBarTabActiveText, roles[ON_CONTAINER]);
-                colors.put(Theme.key_actionBarTabLine, roles[CONTAINER]);
                 colors.put(Theme.key_glass_tabSelectedText, roles[ON_CONTAINER]);
                 colors.put(Theme.key_glass_tabUnselected, roles[SECONDARY]);
+                applyMaterialKeys();
                 for (int key : new int[]{Theme.key_chat_inViews, Theme.key_chat_inViewsSelected,
                         Theme.key_chat_outViews, Theme.key_chat_outViewsSelected}) {
                     colors.put(key, LinkiGramYouTheme.resolveMessageColor(key, dark, messageRoles));
@@ -310,6 +335,122 @@ public final class ClientTheme {
                 colors.put(Theme.key_glass_tabSelectedText, dark ? 0xFFF1F3F6 : 0xFF1B1D21);
                 colors.put(Theme.key_glass_tabUnselected, dark ? 0xFFA6ADB8 : 0xFF656B75);
             }
+        }
+
+        private void put(int role, int... keys) {
+            for (int key : keys) colors.put(key, roles[role]);
+        }
+
+        private void applyMaterialKeys() {
+            // Telegram draws white glyphs over these avatars in both modes.
+            int saved = LinkiGramYouTheme.ensureContrast(roles[PRIMARY], Color.WHITE, 3f);
+            int savedEnd = LinkiGramYouTheme.mix(saved, Color.BLACK, .2f);
+            colors.put(Theme.key_avatar_backgroundSaved, saved);
+            colors.put(Theme.key_avatar_background2Saved, savedEnd);
+            colors.put(Theme.key_avatar_backgroundArchivedHidden, saved);
+            colors.put(Theme.key_avatar_backgroundArchived, LinkiGramYouTheme.ensureContrast(roles[OUTLINE], Color.WHITE, 3f));
+            put(SURFACE_HIGH, Theme.key_dialogBackground);
+            put(BACKGROUND, Theme.key_iv_backgroundGray, Theme.key_chat_compact_background,
+                    Theme.key_chat_compact_fadeEdge, Theme.key_chat_wallpaper);
+            colors.put(Theme.key_chat_compact_fadeMiddle, Theme.multAlpha(roles[BACKGROUND], .64f));
+            put(SURFACE_CONTAINER, Theme.key_chat_compact_actionBackground, Theme.key_chat_compact_reactionBackground);
+            put(ON_SURFACE, Theme.key_chat_compact_actionText, Theme.key_chat_compact_actionIcon,
+                    Theme.key_chat_compact_topicSeparatorText, Theme.key_chat_compact_reactionText,
+                    Theme.key_chat_compact_sideButtonIcon, Theme.key_chat_compact_botButtonText);
+            put(PRIMARY, Theme.key_chat_compact_progress, Theme.key_chat_compact_inWaveform,
+                    Theme.key_chat_compact_reactionBackgroundSelected, Theme.key_chat_compact_inTranscribeButton);
+            put(ON_PRIMARY, Theme.key_chat_compact_reactionTextSelected);
+            put(CONTAINER, Theme.key_chat_compact_outBackground);
+            put(ON_CONTAINER, Theme.key_chat_compact_outAccent, Theme.key_chat_compact_outCheck,
+                    Theme.key_chat_compact_outTimeText, Theme.key_chat_compact_outReplyLine, Theme.key_chat_compact_outReplyText);
+            put(SECONDARY, Theme.key_chat_compact_inTimeText, Theme.key_chat_compact_replyText);
+            put(SECONDARY, Theme.key_chat_compact_inAudioDuration, Theme.key_chat_compact_pullingDownText,
+                    Theme.key_chat_compact_topicEmptyText);
+            put(ON_CONTAINER, Theme.key_chat_compact_outAccentFill, Theme.key_chat_compact_outTranscribeButton,
+                    Theme.key_chat_compact_outSecondaryText, Theme.key_chat_outSpokenWord);
+            put(CONTAINER, Theme.key_chat_compact_outAccentIcon);
+            put(PRIMARY, Theme.key_chat_compact_spokenWord);
+            colors.put(Theme.key_chat_compact_outReplyBackground, Theme.multAlpha(roles[ON_CONTAINER], .08f));
+            colors.put(Theme.key_chat_compact_outAccentLight, Theme.multAlpha(roles[ON_CONTAINER], .10f));
+            colors.put(Theme.key_chat_compact_outAccentBorder, Theme.multAlpha(roles[ON_CONTAINER], .18f));
+            colors.put(Theme.key_chat_compact_inWaveformBackground, Theme.multAlpha(roles[PRIMARY], .30f));
+
+            // Loader icons and progress rings are drawn inside the same filled button.
+            put(ON_PRIMARY, Theme.key_chat_inMediaIcon, Theme.key_chat_inMediaIconSelected,
+                    Theme.key_chat_inAudioProgress, Theme.key_chat_inAudioSelectedProgress,
+                    Theme.key_chat_inFileProgress, Theme.key_chat_inFileProgressSelected);
+            put(CONTAINER, Theme.key_chat_outMediaIcon, Theme.key_chat_outMediaIconSelected,
+                    Theme.key_chat_outAudioProgress, Theme.key_chat_outAudioSelectedProgress,
+                    Theme.key_chat_outFileProgress, Theme.key_chat_outFileProgressSelected, Theme.key_chat_outContactIcon);
+            put(ON_CONTAINER, Theme.key_chat_outContactBackground);
+            put(SURFACE_SELECTED, Theme.key_chat_inFileBackgroundSelected, Theme.key_chat_outFileBackgroundSelected);
+            put(SURFACE_HIGH, Theme.key_chat_inArticleCodeBackground, Theme.key_chat_outArticleCodeBackground);
+            put(TRACK, Theme.key_chat_inArticleCodeScrollbarBackground, Theme.key_chat_outArticleCodeScrollbarBackground);
+            put(OUTLINE, Theme.key_chat_inArticleCodeScrollbar, Theme.key_chat_outArticleCodeScrollbar,
+                    Theme.key_chat_inArticleDetailsArrow, Theme.key_chat_outArticleDetailsArrow);
+            put(DIVIDER, Theme.key_chat_inArticleDetailsLine, Theme.key_chat_outArticleDetailsLine);
+            put(INVERSE, Theme.key_chat_gifSaveHintBackground);
+            put(ON_INVERSE, Theme.key_chat_gifSaveHintText);
+
+            put(SURFACE, Theme.key_inappPlayerBackground, Theme.key_iv_background, Theme.key_iv_navigationBackground,
+                    Theme.key_chat_stickersHintPanel, Theme.key_table_background);
+            put(SURFACE_CONTAINER, Theme.key_graySection, Theme.key_chat_attachPhotoBackground, Theme.key_dialogGiftsBackground,
+                    Theme.key_share_linkBackground, Theme.key_chat_messagePanelVoiceLockBackground);
+            put(SURFACE_HIGH, Theme.key_chat_inFileBackground, Theme.key_chat_outFileBackground,
+                    Theme.key_chat_inLocationBackground, Theme.key_chat_inBubbleLocationPlaceholder,
+                    Theme.key_chat_outBubbleLocationPlaceholder, Theme.key_chat_inCodeBackground, Theme.key_chat_outCodeBackground,
+                    Theme.key_chat_inTableBackground, Theme.key_chat_outTableBackground);
+            put(ON_SURFACE, Theme.key_inappPlayerTitle, Theme.key_chat_messagePanelVoiceDuration,
+                    Theme.key_chat_fieldOverlayText, Theme.key_chat_attachContactText);
+            put(SECONDARY, Theme.key_inappPlayerPerformer, Theme.key_inappPlayerClose, Theme.key_graySectionText,
+                    Theme.key_chat_attachUnactiveTab, Theme.key_chat_muteIcon, Theme.key_chat_lockIcon,
+                    Theme.key_chat_messagePanelCancelInlineBot, Theme.key_chat_inSentClock, Theme.key_chat_inSentClockSelected,
+                    Theme.key_chat_inMenu, Theme.key_chat_inMenuSelected, Theme.key_emptyListPlaceholder,
+                    Theme.key_fastScrollInactive, Theme.key_sheet_scrollUp, Theme.key_pollCreateIcons);
+            put(PRIMARY, Theme.key_progressCircle, Theme.key_fastScrollActive, Theme.key_inappPlayerPlayPause,
+                    Theme.key_chat_attachActiveTab, Theme.key_chat_attachCheckBoxBackground, Theme.key_chat_status,
+                    Theme.key_chat_inInstant, Theme.key_chat_inInstantSelected, Theme.key_chat_inPreviewLine,
+                    Theme.key_chat_inLoader, Theme.key_chat_inLoaderSelected, Theme.key_chat_inContactBackground,
+                    Theme.key_chat_inLocationIcon, Theme.key_chat_inQuote, Theme.key_chat_inlineResultIcon,
+                    Theme.key_chat_addContact, Theme.key_chat_messagePanelVoicePressed, Theme.key_chat_messagePanelVoiceLock,
+                    Theme.key_chat_emojiPanelNewTrending, Theme.key_iv_ab_progress, Theme.key_login_progressOuter,
+                    Theme.key_share_linkText, Theme.key_share_icon, Theme.key_files_folderIconBackground,
+                    Theme.key_topics_unreadCounter, Theme.key_botKeyboard_button_primary,
+                    Theme.key_chat_msgIvButtonPrimaryIn, Theme.key_chat_msgIvButtonPrimaryOut);
+            put(ON_PRIMARY, Theme.key_fastScrollText, Theme.key_chat_attachCheckBoxCheck, Theme.key_chat_inContactIcon,
+                    Theme.key_files_folderIcon, Theme.key_featuredStickers_buttonProgress,
+                    Theme.key_chat_msgIvButtonPrimaryInText, Theme.key_chat_msgIvButtonPrimaryOutText);
+            put(CONTAINER, Theme.key_chat_msgIvButtonDefaultIn, Theme.key_chat_msgIvButtonDefaultOut);
+            put(ON_CONTAINER, Theme.key_chat_outSentClock, Theme.key_chat_outSentClockSelected,
+                    Theme.key_chat_outMenu, Theme.key_chat_outMenuSelected, Theme.key_chat_outInstant,
+                    Theme.key_chat_outInstantSelected, Theme.key_chat_outPreviewLine, Theme.key_chat_outLoader,
+                    Theme.key_chat_outLoaderSelected, Theme.key_chat_outLocationIcon, Theme.key_chat_outQuote,
+                    Theme.key_chat_msgIvButtonDefaultInText, Theme.key_chat_msgIvButtonDefaultOutText);
+            put(PRIMARY, Theme.key_chat_msgIvButtonPrimaryInPressed, Theme.key_chat_msgIvButtonPrimaryOutPressed,
+                    Theme.key_checkbox, Theme.key_chat_editMediaButton, Theme.key_location_sendLocationBackground,
+                    Theme.key_location_liveLocationProgress, Theme.key_location_sendLocationText,
+                    Theme.key_passport_authorizeBackground, Theme.key_passport_authorizeBackgroundSelected,
+                    Theme.key_returnToCallBackground, Theme.key_contextProgressOuter1, Theme.key_featuredStickers_addedIcon,
+                    Theme.key_featuredStickers_removeButtonText);
+            put(ON_PRIMARY, Theme.key_location_sendLocationIcon, Theme.key_passport_authorizeText, Theme.key_returnToCallText);
+            put(CONTAINER, Theme.key_chat_msgIvButtonDefaultInlineIn, Theme.key_chat_msgIvButtonDefaultInlineOut,
+                    Theme.key_chat_attachAudioBackground, Theme.key_chat_attachContactBackground, Theme.key_chat_attachGalleryBackground,
+                    Theme.key_chat_attachLocationBackground, Theme.key_chat_attachPollBackground, Theme.key_contextProgressInner1);
+            put(ON_CONTAINER, Theme.key_chat_msgIvButtonDefaultInlineInText, Theme.key_chat_msgIvButtonDefaultInlineOutText,
+                    Theme.key_chat_attachIcon);
+            put(SURFACE_SELECTED, Theme.key_chat_msgIvButtonDefaultInPressed, Theme.key_chat_msgIvButtonDefaultOutPressed,
+                    Theme.key_chat_msgIvButtonDefaultInlineInPressed, Theme.key_chat_msgIvButtonDefaultInlineOutPressed);
+            put(SECONDARY, Theme.key_topics_unreadCounterMuted, Theme.key_sheet_other, Theme.key_checkboxDisabled);
+            put(OUTLINE, Theme.key_chat_attachEmptyImage);
+            put(ON_SURFACE, Theme.key_chat_attachPermissionImage);
+            put(SELECTOR, Theme.key_settings_listSelector, Theme.key_stickers_menuSelector,
+                    Theme.key_chat_inBubbleSelectedOverlay, Theme.key_chat_outBubbleSelectedOverlay,
+                    Theme.key_chat_textSelectBackground);
+            put(TRACK, Theme.key_login_progressInner, Theme.key_switchTrackBlueThumb);
+            put(DIVIDER, Theme.key_table_border, Theme.key_chat_inDivider, Theme.key_chat_outDivider,
+                    Theme.key_chat_inTableBorder, Theme.key_chat_outTableBorder);
+            put(ERROR, Theme.key_dialogTextRed, Theme.key_dialogRedIcon, Theme.key_windowBackgroundWhiteRedText3,
+                    Theme.key_windowBackgroundWhiteRedText4, Theme.key_chat_messagePanelVoiceDelete, Theme.key_chat_sentError);
         }
     }
 

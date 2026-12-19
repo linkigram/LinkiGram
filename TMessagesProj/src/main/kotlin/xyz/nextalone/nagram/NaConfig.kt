@@ -1304,7 +1304,7 @@ object NaConfig {
         addConfig(
             "SwitchStyle",
             ConfigItem.configTypeInt,
-            2 // 0: default; 1: Modern; 2: MD3 — openExtera: MD3 по умолчанию, как в exteraGram
+            org.telegram.ui.Components.Switch.SWITCH_STYLE_M3
         )
     val sliderStyle =
         addConfig(

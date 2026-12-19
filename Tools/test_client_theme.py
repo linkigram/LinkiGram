@@ -239,6 +239,31 @@ def main():
                 ClientTheme.toggleSpace();
                 check(resolve(Theme.key_windowBackgroundWhite, true) != winter, "space palette");
                 for (boolean dark : new boolean[]{true, false}) {
+                    ClientTheme.Palette palette = ClientTheme.materialPalette(dark);
+                    int violet = new com.google.android.material.color.utilities.SchemeTonalSpot(
+                            com.google.android.material.color.utilities.Hct.fromInt(ClientTheme.SPACE_SEED),
+                            dark, 0).getPrimary();
+                    check(palette.color(ClientTheme.PRIMARY) == violet, "cosmic banner accent");
+                    for (int key : new int[]{Theme.key_dialogButton, Theme.key_windowBackgroundWhiteBlueText4,
+                            Theme.key_glass_tabSelected, Theme.key_chat_messagePanelSend, Theme.key_progressCircle,
+                            Theme.key_telegram_color_dialogsLogo, Theme.key_share_linkText, Theme.key_chat_attachActiveTab,
+                            Theme.key_inappPlayerPlayPause, Theme.key_chat_compact_progress}) {
+                        check(resolve(key, dark) == violet, "cosmic accent for key " + key);
+                    }
+                    check(LinkiGramYouTheme.contrastRatio(resolve(Theme.key_chat_inAudioProgress, dark),
+                            resolve(Theme.key_chat_inLoader, dark)) >= 4.5, "incoming progress ring contrast");
+                    check(LinkiGramYouTheme.contrastRatio(resolve(Theme.key_chat_outMediaIcon, dark),
+                            resolve(Theme.key_chat_outLoader, dark)) >= 4.5, "outgoing media icon contrast");
+                    check(LinkiGramYouTheme.contrastRatio(resolve(Theme.key_chat_attachIcon, dark),
+                            resolve(Theme.key_chat_attachGalleryBackground, dark)) >= 4.5, "attachment icon contrast");
+                    check(resolve(Theme.key_chat_outBubble, dark) == palette.color(ClientTheme.CONTAINER),
+                            "cosmic bubble shares the banner container");
+                    check(resolve(Theme.key_chat_wallpaper, dark) == palette.color(ClientTheme.BACKGROUND),
+                            "cosmic wallpaper");
+                    check(LinkiGramYouTheme.contrastRatio(resolve(Theme.key_glass_tabSelectedText, dark),
+                            resolve(Theme.key_glass_targetMainTabs, dark)) >= 4.5, "selected tab contrast");
+                    check(LinkiGramYouTheme.contrastRatio(resolve(Theme.key_chats_unreadCounterText, dark),
+                            resolve(Theme.key_chats_unreadCounterMuted, dark)) >= 4.5, "muted badge contrast");
                     check(LinkiGramYouTheme.contrastRatio(resolve(Theme.key_chat_messageTextOut, dark),
                             resolve(Theme.key_chat_outBubble, dark)) >= 4.5, "space bubble contrast");
                 }

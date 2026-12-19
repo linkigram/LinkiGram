@@ -29,6 +29,7 @@ import org.telegram.ui.ActionBar.Theme;
 import org.telegram.ui.Components.LayoutHelper;
 
 import app.exteraless.icons.IconShapeHelper;
+import app.exteraless.motion.LinkiMotion;
 import app.nimarkogram.messenger.appearance.ClientTheme;
 import app.nimarkogram.messenger.appearance.HolidayDecorations;
 import app.nimarkogram.messenger.appearance.WinterAppearance;
@@ -63,10 +64,13 @@ public class AboutHeaderCell extends LinearLayout {
     private Runnable toggle;
     private float downX, downY;
     private long started;
+    private long releasedAt;
+    private int settleDuration;
     private boolean tracking, consumed;
     private final Runnable finishFall = this::finishFallIfActive;
     private final Runnable beginFall = () -> {
         consumed = true;
+        releasedAt = 0;
         started = SystemClock.uptimeMillis();
         performHapticFeedback(HapticFeedbackConstants.LONG_PRESS);
         invalidate();
@@ -178,25 +182,28 @@ public class AboutHeaderCell extends LinearLayout {
         paint.setColor(decoration);
         canvas.save();
         canvas.clipPath(backgroundPath);
-        float progress = started == 0 ? 0 : Math.min(1f, (SystemClock.uptimeMillis() - started) / (float) FALL_MS);
-        if (progress > .65f) {
-            int target = Theme.isCurrentThemeDark() ? 0xff211c50 : 0xffd9d4ff;
-            if (ClientTheme.isSpace()) target = Theme.isCurrentThemeDark() ? 0xff343449 : 0xffe6e5ff;
-            paint.setColor(ColorUtils.blendARGB(fill, target, (progress - .65f) / .35f));
-            canvas.drawPath(backgroundPath, paint);
-            paint.setColor(decoration);
+        long now = SystemClock.uptimeMillis();
+        float release = releasedAt == 0 ? 0f : Math.min(1f, (now - releasedAt) / (float) settleDuration);
+        if (release >= 1f) {
+            started = 0;
+            releasedAt = 0;
         }
+        float rest = started == 0 ? 1f : release * release * (3f - 2f * release);
+        float elapsed = started == 0 ? 0f : ((releasedAt == 0 ? now : releasedAt) - started) / (float) FALL_MS;
+        float progress = Math.min(1f, elapsed);
         canvas.save();
-        canvas.translate(0, getHeight() * progress * progress * 2);
+        canvas.translate(0, getHeight() * progress * progress * 2 * (1f - rest));
+        paint.setAlpha(Math.round(44 * (1f - progress * (1f - rest))));
         canvas.drawPath(ornaments, paint);
         canvas.restore();
         boolean space = ClientTheme.isSpace();
         boolean holiday = WinterAppearance.isHolidayStyleEnabled();
         boolean night = Theme.isCurrentThemeDark();
-        if (space) {
+        if (space && rest > 0) {
             canvas.save();
             canvas.translate(getWidth() * .83f, getHeight() * .32f);
-            canvas.rotate(-24);
+            canvas.rotate(-24 - (1f - rest) * 32);
+            canvas.scale(rest, rest);
             float radius = Math.min(dp(24), getWidth() * .065f);
             paint.setColor(night ? 0xff9187ef : 0xff8270d2);
             canvas.drawCircle(0, 0, radius, paint);
@@ -207,8 +214,22 @@ public class AboutHeaderCell extends LinearLayout {
             paint.setStyle(Paint.Style.FILL);
             canvas.restore();
         }
+        if (rest > 0) drawMotifs(canvas, 0, 0, rest, space, holiday);
+        if (started != 0) {
+            // Integrate the final velocity with a linear deceleration, keeping positions continuous on release.
+            float velocity = .22f + 11.4f * progress * progress;
+            float travel = progress * .22f + progress * progress * progress * 3.8f;
+            travel += Math.max(0f, elapsed - 1f) * velocity;
+            travel += velocity * settleDuration / FALL_MS * release * (1f - .5f * release);
+            drawMotifs(canvas, progress, travel, 1f - rest, false, false);
+            postInvalidateOnAnimation();
+        }
+        garland.draw(canvas, night);
+        canvas.restore();
+    }
+
+    private void drawMotifs(Canvas canvas, float progress, float travel, float opacity, boolean space, boolean holiday) {
         int count = 10 + (int) (66 * progress * progress);
-        float travel = progress * .22f + progress * progress * progress * 3.8f;
         for (int i = 0; i < count; i++) {
             float x = ((i * 43 + 7) % 97) / 97f;
             float y = (((i * 31 + 19) % 89) / 89f + travel * (.65f + i % 7 * .09f)) % 1;
@@ -217,11 +238,11 @@ public class AboutHeaderCell extends LinearLayout {
             canvas.translate(x * getWidth(), y * (getHeight() + 2 * size) - size);
             canvas.rotate(i * 37 + travel * 110);
             boolean subdued = x > .24f && x < .76f;
-            int ink = space && night ? 0xff9eeaff : title.getCurrentTextColor();
-            if (started == 0 && (space || holiday)) {
+            int ink = title.getCurrentTextColor();
+            if (space || holiday) {
                 canvas.scale(size, size);
                 paint.setColor(ink);
-                paint.setAlpha(subdued ? 32 : 115);
+                paint.setAlpha(Math.round(opacity * (subdued ? 32 : 115)));
                 if (space) {
                     canvas.drawPath(star, paint);
                 } else {
@@ -234,16 +255,13 @@ public class AboutHeaderCell extends LinearLayout {
             } else {
                 ShapeDrawable shape = shapes[i % shapes.length];
                 int accent = i % 2 == 0 ? decoration : ink;
-                shape.getPaint().setColor(ColorUtils.setAlphaComponent(accent, subdued ? 36 : 150));
+                shape.getPaint().setColor(ColorUtils.setAlphaComponent(accent, Math.round(opacity * (subdued ? 36 : 150))));
                 float scale = size / 40f;
                 canvas.scale(scale, scale);
                 shape.draw(canvas);
             }
             canvas.restore();
         }
-        garland.draw(canvas, night);
-        canvas.restore();
-        if (started != 0) postInvalidateOnAnimation();
     }
 
     void setOnPaletteToggle(Runnable action) {
@@ -260,7 +278,7 @@ public class AboutHeaderCell extends LinearLayout {
     public boolean dispatchTouchEvent(MotionEvent event) {
         switch (event.getActionMasked()) {
             case MotionEvent.ACTION_DOWN:
-                cancelHold();
+                if (tracking) cancelHold();
                 tracking = true;
                 consumed = false;
                 downX = event.getX();
@@ -268,12 +286,12 @@ public class AboutHeaderCell extends LinearLayout {
                 postDelayed(beginFall, HOLD_MS);
                 break;
             case MotionEvent.ACTION_MOVE:
-                if (Math.hypot(event.getX() - downX, event.getY() - downY) > slop) cancelHold();
+                if (Math.hypot(event.getX() - downX, event.getY() - downY) > slop) releaseHold();
                 break;
             case MotionEvent.ACTION_POINTER_DOWN:
             case MotionEvent.ACTION_CANCEL:
             case MotionEvent.ACTION_UP:
-                cancelHold();
+                releaseHold();
                 break;
         }
         if (consumed && event.getActionMasked() == MotionEvent.ACTION_UP) {
@@ -291,10 +309,24 @@ public class AboutHeaderCell extends LinearLayout {
             cancelHold();
             return;
         }
-        cancelHold();
         performHapticFeedback(HapticFeedbackConstants.LONG_PRESS);
         toggle.run();
         announceForAccessibility(LocaleController.getString(ClientTheme.isSpace() ? R.string.LinkiSpaceOn : R.string.LinkiSpaceOff));
+    }
+
+    private void releaseHold() {
+        if (!tracking) return;
+        removeCallbacks(beginFall);
+        removeCallbacks(finishFall);
+        tracking = false;
+        if (started == 0 || releasedAt != 0) return;
+        if (!LinkiMotion.active(LinkiMotion.Key.MICRO)) {
+            cancelHold();
+            return;
+        }
+        releasedAt = SystemClock.uptimeMillis();
+        settleDuration = LinkiMotion.time(LinkiMotion.Key.MICRO, 520);
+        invalidate();
     }
 
     void cancelHold() {
@@ -302,6 +334,7 @@ public class AboutHeaderCell extends LinearLayout {
         removeCallbacks(finishFall);
         tracking = false;
         started = 0;
+        releasedAt = 0;
         invalidate();
     }
 

@@ -34,6 +34,10 @@ import android.graphics.PorterDuffXfermode;
 import android.graphics.Rect;
 import android.graphics.Region;
 import android.graphics.drawable.Drawable;
+import android.graphics.drawable.GradientDrawable;
+import android.graphics.drawable.InsetDrawable;
+
+import app.nimarkogram.messenger.appearance.ClientTheme;
 import android.os.Build;
 import android.os.Bundle;
 import android.text.TextUtils;
@@ -1221,6 +1225,7 @@ public class BottomSheet extends Dialog implements BaseFragment.AttachedSheet {
         private ImageView imageView;
         private ImageView imageView2;
         int currentType;
+        private int rowHeightDp = 48;
 
         public BottomSheetCell(Context context, int type) {
             this(context, type, null);
@@ -1266,14 +1271,15 @@ public class BottomSheet extends Dialog implements BaseFragment.AttachedSheet {
                 ThemeBind.textColor(textView, Theme.key_featuredStickers_buttonText, resourcesProvider);
                 textView.setTextSize(TypedValue.COMPLEX_UNIT_DIP, 14);
                 textView.setTypeface(AndroidUtilities.bold());
-                textView.setBackground(Theme.AdaptiveRipple.filledRect(getThemedColor(Theme.key_featuredStickers_addButton), 6));
+                textView.setBackground(Theme.AdaptiveRipple.filledRect(getThemedColor(Theme.key_featuredStickers_addButton),
+                        ClientTheme.mode() == ClientTheme.Mode.YOU ? 24 : 6));
                 addView(textView, LayoutHelper.createFrame(LayoutHelper.MATCH_PARENT, LayoutHelper.MATCH_PARENT, 0, 16, 16, 16, 16));
             }
         }
 
         @Override
         protected void onMeasure(int widthMeasureSpec, int heightMeasureSpec) {
-            int height = currentType == 2 ? 80 : 48;
+            int height = currentType == 2 ? 80 : rowHeightDp;
             if (currentType == 0) {
                 widthMeasureSpec = MeasureSpec.makeMeasureSpec(MeasureSpec.getSize(widthMeasureSpec), MeasureSpec.EXACTLY);
             }
@@ -1401,9 +1407,18 @@ public class BottomSheet extends Dialog implements BaseFragment.AttachedSheet {
         touchSlop = vc.getScaledTouchSlop();
 
         Rect padding = new Rect();
-        shadowDrawable = new FilterTrackingDrawable(context.getResources().getDrawable(R.drawable.sheet_shadow_round).mutate());
+        Drawable sheet = context.getResources().getDrawable(R.drawable.sheet_shadow_round).mutate();
+        sheet.getPadding(padding);
+        if (ClientTheme.mode() == ClientTheme.Mode.YOU) {
+            // Preserve the offsets used by custom sheets. Only the two exposed corners are rounded.
+            float radius = dp(ClientTheme.dialogRadius(28));
+            GradientDrawable surface = new GradientDrawable();
+            surface.setColor(android.graphics.Color.WHITE);
+            surface.setCornerRadii(new float[]{radius, radius, radius, radius, 0, 0, 0, 0});
+            sheet = new InsetDrawable(surface, padding.left, padding.top, padding.right, padding.bottom);
+        }
+        shadowDrawable = new FilterTrackingDrawable(sheet);
         shadowDrawable.setColorFilter(themedBackgroundFilter = new PorterDuffColorFilter(internalBackgroundColor = getThemedColor(Theme.key_dialogBackground), PorterDuff.Mode.MULTIPLY));
-        shadowDrawable.getPadding(padding);
         backgroundPaddingLeft = padding.left;
         backgroundPaddingTop = padding.top;
 
@@ -1711,8 +1726,12 @@ public class BottomSheet extends Dialog implements BaseFragment.AttachedSheet {
                     }
                     BottomSheetCell cell = new BottomSheetCell(getContext(), cellType, resourcesProvider);
                     cell.setTextAndIcon(items[a], itemIcons != null ? itemIcons[a] : 0, null, bigTitle);
-                    containerView.addView(cell, LayoutHelper.createFrame(LayoutHelper.MATCH_PARENT, 48, Gravity.LEFT | Gravity.TOP, 0, topOffset, 0, 0));
-                    topOffset += 48;
+                    if (ClientTheme.mode() == ClientTheme.Mode.YOU) {
+                        cell.rowHeightDp = cellType == 2 ? 80 : 56;
+                    }
+                    containerView.addView(cell, LayoutHelper.createFrame(LayoutHelper.MATCH_PARENT, cell.rowHeightDp,
+                            Gravity.LEFT | Gravity.TOP, 0, topOffset, 0, 0));
+                    topOffset += cell.rowHeightDp;
                     cell.setTag(a);
                     cell.setOnClickListener(v -> dismissWithButtonClick((Integer) v.getTag()));
                     itemViews.add(cell);

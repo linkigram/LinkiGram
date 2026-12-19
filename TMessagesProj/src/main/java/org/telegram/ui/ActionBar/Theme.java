@@ -9890,6 +9890,18 @@ public class Theme {
             settings.isWallpaperMotion = currentTheme.isMotion;
             settings.isPatternWallpaper = currentTheme.patternBgColor != 0;
         }
+        if (!overrideTheme && currentTheme == Theme.currentTheme && !hasPreviousTheme && ClientTheme.hasPreset()) {
+            ClientTheme.Palette palette = ClientTheme.materialPalette(currentTheme.isDark());
+            if (palette != null) {
+                settings.wallpaper = new MotionBackgroundDrawable(palette.color(ClientTheme.BACKGROUND),
+                        palette.color(ClientTheme.SURFACE_HIGH), palette.color(ClientTheme.CONTAINER),
+                        palette.color(ClientTheme.SURFACE), false);
+                settings.isPatternWallpaper = false;
+                settings.isWallpaperMotion = false;
+                settings.isCustomTheme = true;
+                return settings;
+            }
+        }
         if (!overrideTheme) {
             int backgroundColor = defaultTheme ? 0 : currentColors.get(key_chat_wallpaper);
             int gradientToColor3 = currentColors.get(key_chat_wallpaper_gradient_to3);

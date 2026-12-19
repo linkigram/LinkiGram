@@ -20462,10 +20462,7 @@ public class ChatActivityEnterView extends FrameLayout implements
     }
 
     public int getThemedColor(int key) {
-        if (resourcesProvider != null) {
-            return resourcesProvider.getColor(key);
-        }
-        return Theme.getColor(key);
+        return Theme.getColor(key, resourcesProvider);
     }
 
     private Paint getThemedPaint(String paintKey) {
