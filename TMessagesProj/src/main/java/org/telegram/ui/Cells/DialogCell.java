@@ -61,6 +61,7 @@ import androidx.core.graphics.ColorUtils;
 import androidx.core.math.MathUtils;
 
 import app.nimarkogram.messenger.local.LocalChatPins;
+import app.nimarkogram.messenger.appearance.ClientTheme;
 
 import org.telegram.messenger.AndroidUtilities;
 import org.telegram.messenger.ApplicationLoader;
@@ -665,6 +666,7 @@ public class DialogCell extends BaseCell implements StoriesListPlaceProvider.Ava
     private float reorderIconProgress;
     private boolean drawReorder;
     private boolean drawPinBackground;
+    private final Paint rowPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
     private boolean drawPin;
     private boolean drawPinForced;
     private int pinTop;
@@ -4251,7 +4253,22 @@ public class DialogCell extends BaseCell implements StoriesListPlaceProvider.Ava
         }
 
         float cornersRadius = dp(8) * cornerProgress;
-        if (isSelected) {
+        boolean materialRow = isDialogCell && parentFragment != null && !isTopic
+                && ClientTheme.mode() == ClientTheme.Mode.YOU;
+        if (materialRow) {
+            boolean dark = resourcesProvider == null ? Theme.isCurrentThemeDark() : resourcesProvider.isDark();
+            int fill = ClientTheme.dialogRowColor(getIsPinned() || drawPinBackground, dark);
+            if (isSelected) {
+                fill = Theme.getColor(Theme.key_chats_tabletSelectedOverlay, resourcesProvider);
+            } else if (isPressed()) {
+                fill = ColorUtils.compositeColors(Theme.getColor(Theme.key_listSelector, resourcesProvider), fill);
+            }
+            rowPaint.setColor(Theme.multAlpha(fill, .88f * (1f - rightFragmentOpenedProgress)));
+            float inset = dp(5);
+            rect.set(inset, dp(2), getMeasuredWidth() - inset, getMeasuredHeight() - dp(2));
+            rect.offset(0, -translateY + collapseOffset);
+            canvas.drawRoundRect(rect, dp(18), dp(18), rowPaint);
+        } else if (isSelected) {
             rect.set(0, 0, getMeasuredWidth(), AndroidUtilities.lerp(getMeasuredHeight(), getCollapsedHeight(), rightFragmentOpenedProgress));
             rect.offset(0, -translateY + collapseOffset);
             canvas.drawRoundRect(rect, cornersRadius, cornersRadius, Theme.dialogs_tabletSeletedPaint);
@@ -4292,7 +4309,7 @@ public class DialogCell extends BaseCell implements StoriesListPlaceProvider.Ava
                 gtx += -(getMeasuredWidth() - dp(74)) * 0.7f * rightFragmentOpenedProgress;
             }
 
-            if (translationX != 0 || cornerProgress != 0.0f) {
+            if (!materialRow && (translationX != 0 || cornerProgress != 0.0f)) {
                 canvas.save();
 
                 Theme.dialogs_pinnedPaint.setColor(Theme.getColor(Theme.key_windowBackgroundWhite, resourcesProvider));
@@ -5052,7 +5069,16 @@ public class DialogCell extends BaseCell implements StoriesListPlaceProvider.Ava
             canvas.restore();
         }
 
-        if (useSeparator) {
+        if (useSeparator && materialRow) {
+            int start = fullSeparator ? dp(16) : dp(messagePaddingStart);
+            int end = dp(16);
+            float y = getMeasuredHeight() - 1 - rightFragmentOffset * rightFragmentOpenedProgress;
+            int color = Theme.getColor(fullSeparator ? Theme.key_windowBackgroundWhiteBlueText4 : Theme.key_divider, resourcesProvider);
+            rowPaint.setColor(Theme.multAlpha(color, (fullSeparator ? .65f : .48f) * (1f - rightFragmentOpenedProgress)));
+            rowPaint.setStrokeWidth(dp(1));
+            canvas.drawLine(LocaleController.isRTL ? end : start, y,
+                    getMeasuredWidth() - (LocaleController.isRTL ? start : end), y, rowPaint);
+        } else if (useSeparator) {
             int left;
             if (fullSeparator || currentDialogFolderId != 0 && archiveHidden && !fullSeparator2 || fullSeparator2 && !archiveHidden) {
                 left = 0;

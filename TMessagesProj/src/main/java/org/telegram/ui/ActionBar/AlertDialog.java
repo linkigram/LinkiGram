@@ -11,6 +11,7 @@ package org.telegram.ui.ActionBar;
 import static org.telegram.messenger.AndroidUtilities.dp;
 
 import app.nimarkogram.messenger.appearance.ClientTheme;
+import app.nimarkogram.messenger.appearance.HolidayDecorations;
 
 import android.animation.Animator;
 import android.animation.AnimatorListenerAdapter;
@@ -403,6 +404,8 @@ public class AlertDialog extends Dialog implements Drawable.Callback, Notificati
     }
 
     public class AlertDialogView extends LinearLayout implements Theme.Colorable {
+        private final HolidayDecorations.Garland holidayGarland = new HolidayDecorations.Garland(this);
+
         public AlertDialogView(Context context) {
             super(context);
         }
@@ -688,6 +691,11 @@ public class AlertDialog extends Dialog implements Drawable.Callback, Notificati
                 } else {
                     shadowDrawable.draw(canvas);
                 }
+            }
+            if (progressViewStyle == ALERT_TYPE_MESSAGE && topView == null) {
+                int inset = getPaddingLeft() + dp(12);
+                holidayGarland.draw(canvas, Theme.isCurrentThemeDark(), inset, getPaddingTop(),
+                        getWidth() - 2 * inset, getHeight(), 255);
             }
             super.dispatchDraw(canvas);
         }

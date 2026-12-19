@@ -89,6 +89,7 @@ import java.util.HashSet;
 
 import app.exteraless.appearance.AppearanceConfig;
 import app.nimarkogram.messenger.appearance.HolidayDecorations;
+import app.nimarkogram.messenger.appearance.WinterAppearance;
 import tw.nekomimi.nekogram.NekoConfig;
 import xyz.nextalone.nagram.NaConfig;
 
@@ -2650,13 +2651,12 @@ public class ActionBar extends FrameLayout implements FactorAnimator.Target, The
 
     public boolean doNotDrawGlassMenu;
     private boolean drawGlassTitle = true;
-    private HolidayDecorations.Garland chatHolidayGarland;
+    private final HolidayDecorations.Garland chatHolidayGarland = new HolidayDecorations.Garland(this);
+    private boolean useChatGarland;
 
     public void enableChatHolidayGarland() {
-        if (chatHolidayGarland == null) {
-            chatHolidayGarland = new HolidayDecorations.Garland(this);
-            invalidate();
-        }
+        useChatGarland = true;
+        invalidate();
     }
 
     public void setDrawGlassTitle(boolean draw) {
@@ -2820,10 +2820,11 @@ public class ActionBar extends FrameLayout implements FactorAnimator.Target, The
             return;
         }
 
-        if (chatHolidayGarland != null && drawGlassTitle && !doNotDrawCenterGlass
-                && searchFactor == 0 && actionModeFactor == 0) {
+        if (WinterAppearance.isHolidayStyleEnabled() && searchFactor == 0 && actionModeFactor == 0) {
             final boolean dark = resourcesProvider == null ? Theme.isCurrentThemeDark() : resourcesProvider.isDark();
-            if (getCenterGlassRect(rectTmp)) {
+            if (!useChatGarland || !drawGlassTitle || doNotDrawCenterGlass) {
+                chatHolidayGarland.draw(canvas, dark, 0, Math.max(0, t + p), getWidth(), s, customHeaderAlpha);
+            } else if (getCenterGlassRect(rectTmp)) {
                 chatHolidayGarland.draw(canvas, dark, rectTmp.left, rectTmp.top, rectTmp.width(), rectTmp.height(),
                         glassDrawable.getAlpha());
             } else if (!drawGlassMiddlePill) {

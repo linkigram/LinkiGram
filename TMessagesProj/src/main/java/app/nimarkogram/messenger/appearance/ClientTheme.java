@@ -32,6 +32,8 @@ public final class ClientTheme {
     private static final SparseIntArray ROLES = new SparseIntArray();
     private static final String PRESET = "linkiMaterialSeed";
     private static final String SPACE = "linkiSpace";
+    private static final String SPACE_UNLOCKED = "linkiSpaceUnlocked";
+    public static final int SPACE_SEED = 0xff7553ec;
     private static volatile int preset;
     private static volatile boolean space;
     private static volatile Mode selectedMode;
@@ -81,6 +83,10 @@ public final class ClientTheme {
         return space;
     }
 
+    public static boolean isSpaceUnlocked() {
+        return isSpace() || readBoolean(SPACE_UNLOCKED, false);
+    }
+
     public static int presetSeed() {
         mode();
         return preset;
@@ -89,15 +95,18 @@ public final class ClientTheme {
     // Keep the underlying mode, Monet and both sets of manual overrides intact.
     public static synchronized void selectPreset(int seed) {
         mode();
+        var editor = preferences().edit().putInt(PRESET, seed).remove(SPACE);
+        // Users who activated space before the gallery existed already unlocked it.
+        if (space) editor.putBoolean(SPACE_UNLOCKED, true);
         preset = seed;
         space = false;
-        preferences().edit().putInt(PRESET, seed).remove(SPACE).apply();
+        editor.apply();
         invalidatePalette();
     }
 
     public static synchronized void toggleSpace() {
         space = !isSpace();
-        preferences().edit().putBoolean(SPACE, space).apply();
+        preferences().edit().putBoolean(SPACE, space).putBoolean(SPACE_UNLOCKED, true).apply();
         invalidatePalette();
     }
 
@@ -146,6 +155,11 @@ public final class ClientTheme {
             return 0;
         }
         return palette(mode, dark).colors.get(key, original);
+    }
+
+    public static int dialogRowColor(boolean pinned, boolean dark) {
+        Palette palette = palette(Mode.YOU, dark);
+        return pinned ? palette.pinnedRow : palette.dialogRow;
     }
 
     public static int bubbleRadius(int original) {
@@ -220,15 +234,17 @@ public final class ClientTheme {
 
     private static final class Palette {
         final Mode mode;
+        final int dialogRow, pinnedRow;
         final SparseIntArray colors = new SparseIntArray(ROLES.size() + 4);
 
         Palette(Mode mode, boolean dark) {
             this.mode = mode;
-            int seed = space ? 0xff7553ec : preset;
+            int seed = space ? SPACE_SEED : preset;
             boolean material = mode == Mode.YOU && seed != 0;
+            if (mode == Mode.YOU && !material) seed = LinkiGramYouTheme.paletteSeed();
+            SchemeTonalSpot scheme = mode == Mode.YOU ? new SchemeTonalSpot(Hct.fromInt(seed), dark, 0) : null;
             int[] roles = new int[DIVIDER + 1];
             if (material) {
-                SchemeTonalSpot scheme = new SchemeTonalSpot(Hct.fromInt(seed), dark, 0);
                 roles[BACKGROUND] = scheme.getSurface();
                 roles[SURFACE] = scheme.getSurfaceContainerLow();
                 roles[SURFACE_HIGH] = scheme.getSurfaceContainerHigh();
@@ -256,25 +272,38 @@ public final class ClientTheme {
                     roles[ON_CONTAINER] = dark ? 0xfff4efff : 0xff24134a;
                 }
             } else {
-                seed = mode == Mode.YOU ? LinkiGramYouTheme.paletteSeed() : 0;
                 for (int role = BACKGROUND; role <= DIVIDER; role++) {
                     roles[role] = mode == Mode.YOU ? LinkiGramYouTheme.roleColor(seed, dark, role) : colorOs(role, dark);
                 }
             }
-            int[] messageRoles = material ? roles : null;
+            int[] messageRoles = roles;
+            if (mode == Mode.YOU && !material) {
+                messageRoles = LinkiGramYouTheme.messageRoles(scheme, dark, roles[PRIMARY]);
+            }
+            if (mode == Mode.YOU) {
+                int base = space ? roles[SURFACE_HIGH] : scheme.getSurfaceContainer();
+                dialogRow = LinkiGramYouTheme.mix(base, roles[SURFACE], .25f);
+                pinnedRow = LinkiGramYouTheme.mix(dialogRow, roles[CONTAINER], .64f);
+            } else {
+                dialogRow = pinnedRow = roles[SURFACE];
+            }
             for (int index = 0; index < ROLES.size(); index++) {
                 int key = ROLES.keyAt(index);
-                int color = mode == Mode.YOU ? LinkiGramYouTheme.resolveMessageColor(key, dark, seed, messageRoles) : 0;
+                int color = mode == Mode.YOU ? LinkiGramYouTheme.resolveMessageColor(key, dark, messageRoles) : 0;
                 colors.append(key, color != 0 ? color : roles[ROLES.valueAt(index)]);
             }
             if (mode == Mode.YOU) {
+                colors.put(Theme.key_chat_messagePanelBackground, dialogRow);
+                colors.put(Theme.key_chat_unreadMessagesStartBackground, roles[CONTAINER]);
+                colors.put(Theme.key_chat_unreadMessagesStartText, roles[ON_CONTAINER]);
+                colors.put(Theme.key_chat_unreadMessagesStartArrowIcon, roles[ON_CONTAINER]);
                 colors.put(Theme.key_actionBarTabActiveText, roles[ON_CONTAINER]);
                 colors.put(Theme.key_actionBarTabLine, roles[CONTAINER]);
                 colors.put(Theme.key_glass_tabSelectedText, roles[ON_CONTAINER]);
                 colors.put(Theme.key_glass_tabUnselected, roles[SECONDARY]);
                 for (int key : new int[]{Theme.key_chat_inViews, Theme.key_chat_inViewsSelected,
                         Theme.key_chat_outViews, Theme.key_chat_outViewsSelected}) {
-                    colors.put(key, LinkiGramYouTheme.resolveMessageColor(key, dark, seed, messageRoles));
+                    colors.put(key, LinkiGramYouTheme.resolveMessageColor(key, dark, messageRoles));
                 }
             } else {
                 colors.put(Theme.key_glass_targetMainTabs, dark ? 0xFF17191D : 0xFFFFFFFF);

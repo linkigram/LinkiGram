@@ -6,6 +6,9 @@ import android.os.Build;
 
 import androidx.core.graphics.ColorUtils;
 
+import com.google.android.material.color.utilities.Hct;
+import com.google.android.material.color.utilities.SchemeTonalSpot;
+
 import org.json.JSONException;
 import org.json.JSONObject;
 import org.telegram.messenger.ApplicationLoader;
@@ -326,10 +329,23 @@ public final class LinkiGramYouTheme {
      * @return the colour to use, or {@code 0} when the key is not a bubble colour.
      */
     public static int resolveMessageColor(int key, boolean dark, int seed) {
-        return resolveMessageColor(key, dark, seed, null);
+        SchemeTonalSpot scheme = new SchemeTonalSpot(Hct.fromInt(seed), dark, 0);
+        return resolveMessageColor(key, dark, messageRoles(scheme, dark, primary(seed, dark)));
     }
 
-    static int resolveMessageColor(int key, boolean dark, int seed, int[] roles) {
+    static int[] messageRoles(SchemeTonalSpot scheme, boolean dark, int accent) {
+        int[] roles = new int[ClientTheme.DIVIDER + 1];
+        int incoming = getRoleOverride(CUSTOM_IN_BUBBLE, dark);
+        int outgoing = getRoleOverride(CUSTOM_OUT_BUBBLE, dark);
+        roles[ClientTheme.SURFACE_HIGH] = incoming != 0 ? incoming : scheme.getSurfaceContainerHigh();
+        roles[ClientTheme.CONTAINER] = outgoing != 0 ? outgoing : scheme.getPrimaryContainer();
+        roles[ClientTheme.ON_SURFACE] = scheme.getOnSurface();
+        roles[ClientTheme.ON_CONTAINER] = scheme.getOnPrimaryContainer();
+        roles[ClientTheme.PRIMARY] = accent;
+        return roles;
+    }
+
+    static int resolveMessageColor(int key, boolean dark, int[] roles) {
         final boolean outgoing = key == Theme.key_chat_outBubble || key == Theme.key_chat_outBubbleSelected
                 || key == Theme.key_chat_messageTextOut || key == Theme.key_chat_messageLinkOut
                 || key == Theme.key_chat_outTimeText || key == Theme.key_chat_outTimeSelectedText
@@ -346,12 +362,8 @@ public final class LinkiGramYouTheme {
                 || key == Theme.key_chat_inReplyMessageText || key == Theme.key_chat_inForwardedNameText
                 || key == Theme.key_chat_inAdminText || key == Theme.key_chat_inAdminSelectedText;
         if (!outgoing && !incoming) return 0;
-        final int accent = roles == null ? primary(seed, dark) : roles[ClientTheme.PRIMARY];
-        final int bubbleOverride = roles == null ? getRoleOverride(outgoing ? CUSTOM_OUT_BUBBLE : CUSTOM_IN_BUBBLE, dark)
-                : roles[outgoing ? ClientTheme.CONTAINER : ClientTheme.SURFACE_HIGH];
-        int bubble = bubbleOverride != 0 ? bubbleOverride : (outgoing
-                ? (dark ? mix(0xFF26282E, accent, 0.38f) : mix(0xFFE2ECF8, accent, 0.28f))
-                : (dark ? 0xFF2A2C31 : 0xFFE9EAEE));
+        final int accent = roles[ClientTheme.PRIMARY];
+        int bubble = roles[outgoing ? ClientTheme.CONTAINER : ClientTheme.SURFACE_HIGH];
         if (dark) bubble = ensureContrast(bubble, Color.WHITE, 4.5f);
         if (key == Theme.key_chat_inBubbleSelected || key == Theme.key_chat_outBubbleSelected
                 || key == Theme.key_chat_inTimeSelectedText || key == Theme.key_chat_outTimeSelectedText
@@ -360,8 +372,8 @@ public final class LinkiGramYouTheme {
             bubble = mix(bubble, dark ? Color.WHITE : Color.BLACK, 0.10f);
             if (dark) bubble = ensureContrast(bubble, Color.WHITE, 4.5f);
         }
-        final int text = dark ? Color.WHITE
-                : (contrastRatio(bubble, Color.WHITE) >= contrastRatio(bubble, Color.BLACK) ? Color.WHITE : Color.BLACK);
+        final int text = ensureContrast(roles[outgoing ? ClientTheme.ON_CONTAINER : ClientTheme.ON_SURFACE],
+                bubble, 4.5f);
         final int secondary = ensureContrast(mix(text, bubble, 0.35f), bubble, 3.0f);
         final int link = ensureContrast(accent, bubble, 4.5f);
         if (key == Theme.key_chat_inBubble || key == Theme.key_chat_inBubbleSelected

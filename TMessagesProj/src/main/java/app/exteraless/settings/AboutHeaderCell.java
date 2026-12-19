@@ -7,6 +7,7 @@ import android.graphics.Canvas;
 import android.graphics.Paint;
 import android.graphics.Path;
 import android.graphics.Typeface;
+import android.graphics.drawable.ShapeDrawable;
 import android.os.SystemClock;
 import android.util.TypedValue;
 import android.view.Gravity;
@@ -18,6 +19,8 @@ import android.widget.LinearLayout;
 import android.widget.TextView;
 
 import androidx.core.graphics.ColorUtils;
+
+import com.google.android.material.shape.MaterialShapes;
 
 import org.telegram.messenger.BuildVars;
 import org.telegram.messenger.LocaleController;
@@ -46,7 +49,15 @@ public class AboutHeaderCell extends LinearLayout {
     private static final int FALL_MS = 2800;
     private final HolidayDecorations.Garland garland = new HolidayDecorations.Garland(this);
     private final int slop = ViewConfiguration.get(getContext()).getScaledTouchSlop();
-    private final Path flower = new Path();
+    private final ShapeDrawable[] shapes = {
+            MaterialShapes.createShapeDrawable(MaterialShapes.COOKIE_7),
+            MaterialShapes.createShapeDrawable(MaterialShapes.PILL),
+            MaterialShapes.createShapeDrawable(MaterialShapes.CLOVER_4),
+            MaterialShapes.createShapeDrawable(MaterialShapes.FAN),
+            MaterialShapes.createShapeDrawable(MaterialShapes.SLANTED_SQUARE),
+            MaterialShapes.createShapeDrawable(MaterialShapes.FLOWER),
+            MaterialShapes.createShapeDrawable(MaterialShapes.TRIANGLE)
+    };
     private final Path star = new Path();
     private final Path snow = new Path();
     private Runnable toggle;
@@ -91,7 +102,7 @@ public class AboutHeaderCell extends LinearLayout {
         logo.setScaleType(ImageView.ScaleType.CENTER_CROP);
         logo.setBackgroundColor(LOGO_BACKGROUND);
         logo.setImageResource(R.drawable.linkigram_about_icon);
-        addFlower(flower, 0, 0, 1, 7);
+        for (ShapeDrawable shape : shapes) shape.setBounds(-50, -50, 50, 50);
         star.moveTo(0, -1);
         star.quadTo(.12f, -.12f, 1, 0);
         star.quadTo(.12f, .12f, 0, 1);
@@ -205,18 +216,29 @@ public class AboutHeaderCell extends LinearLayout {
             canvas.save();
             canvas.translate(x * getWidth(), y * (getHeight() + 2 * size) - size);
             canvas.rotate(i * 37 + travel * 110);
-            canvas.scale(size, size);
-            boolean flake = !space && i % 3 == 0;
-            paint.setColor(space && night ? 0xff9eeaff : title.getCurrentTextColor());
-            if (holiday && !space && i % 3 == 1) paint.setColor(i % 2 == 0 ? 0xffd94763 : 0xff16977b);
-            paint.setAlpha(x > .24f && x < .76f ? 32 : 115);
-            if (flake) {
-                paint.setStyle(Paint.Style.STROKE);
-                paint.setStrokeWidth(.14f);
-                paint.setStrokeCap(Paint.Cap.ROUND);
+            boolean subdued = x > .24f && x < .76f;
+            int ink = space && night ? 0xff9eeaff : title.getCurrentTextColor();
+            if (started == 0 && (space || holiday)) {
+                canvas.scale(size, size);
+                paint.setColor(ink);
+                paint.setAlpha(subdued ? 32 : 115);
+                if (space) {
+                    canvas.drawPath(star, paint);
+                } else {
+                    paint.setStyle(Paint.Style.STROKE);
+                    paint.setStrokeWidth(.14f);
+                    paint.setStrokeCap(Paint.Cap.ROUND);
+                    canvas.drawPath(snow, paint);
+                    paint.setStyle(Paint.Style.FILL);
+                }
+            } else {
+                ShapeDrawable shape = shapes[i % shapes.length];
+                int accent = i % 2 == 0 ? decoration : ink;
+                shape.getPaint().setColor(ColorUtils.setAlphaComponent(accent, subdued ? 36 : 150));
+                float scale = size / 40f;
+                canvas.scale(scale, scale);
+                shape.draw(canvas);
             }
-            canvas.drawPath(flake ? snow : i % 3 == 1 && !space ? flower : star, paint);
-            paint.setStyle(Paint.Style.FILL);
             canvas.restore();
         }
         garland.draw(canvas, night);

@@ -3,5 +3,5 @@
     <string name="NM_SnowEverywhere">Snow on chat wallpaper</string>
     <string name="NM_SnowEverywhere_Desc">Falling snow behind messages on the chat wallpaper</string>
     <string name="NM_HolidayStyle">New Year style</string>
-    <string name="NM_HolidayStyle_Desc">Festive lights on the tabs, in chat headers and in message menus, plus a winter backdrop for the chat list</string>
+    <string name="NM_HolidayStyle_Desc">Festive lights on tabs, headers, menus and dialogs. Snowflakes in settings, the chat list and date dividers.</string>
 </resources>

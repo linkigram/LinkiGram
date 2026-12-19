@@ -390,7 +390,8 @@ public class MessageDrawable extends Drawable {
             color = getColor(isOut ? Theme.key_chat_outBubble : Theme.key_chat_inBubble);
         }
 
-        boolean drawWithShadow = shadow && gradientShader == null && !isSelected && !isCrossfadeBackground && !isCompact();
+        boolean drawWithShadow = shadow && gradientShader == null && !isSelected && !isCrossfadeBackground
+                && !isCompact() && ClientTheme.mode() != ClientTheme.Mode.YOU;
         int shadowColor = getColor(isOut ? Theme.key_chat_outBubbleShadow : Theme.key_chat_inBubbleShadow);
         boolean noTail = oeRemoveMessageTail();
         if (lastDrawWithShadow != drawWithShadow || currentBackgroundDrawableRadius[idx2][idx] != newRad || (drawWithShadow && shadowDrawableColor[idx] != shadowColor) || backgroundDrawableColor[idx2][idx] != color || backgroundDrawableNoTail[idx2][idx] != noTail) {
@@ -478,7 +479,7 @@ public class MessageDrawable extends Drawable {
     }
 
     public Drawable getShadowDrawable() {
-        if (isCrossfadeBackground || isCompact()) {
+        if (isCrossfadeBackground || isCompact() || ClientTheme.mode() == ClientTheme.Mode.YOU) {
             return null;
         }
         if (gradientShader == null && !isSelected && crossfadeFromDrawable == null) {

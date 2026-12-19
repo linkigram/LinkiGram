@@ -44,6 +44,7 @@
     <string name="LinkiPersonal">Оформление</string>
     <string name="LinkiTools">Подключения и инструменты</string>
     <string name="LinkiToolsHide">Свернуть инструменты</string>
+    <string name="LinkiSpacePalette">Космос</string>
     <string name="LinkiSpaceOn">Космическая палитра включена</string>
     <string name="LinkiSpaceOff">Прежняя тема восстановлена</string>
 </resources>

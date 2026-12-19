@@ -173,6 +173,12 @@ def main():
                     check(resolve(Theme.key_windowBackgroundWhite, dark) != resolve(Theme.key_windowBackgroundGray, dark),
                           "section gaps visible on tinted palette");
                     int fill = resolve(Theme.key_chat_outBubble, dark);
+                    check(ClientTheme.dialogRowColor(true, dark) != ClientTheme.dialogRowColor(false, dark),
+                            "pinned dialogs stand out");
+                    check(LinkiGramYouTheme.contrastRatio(resolve(Theme.key_chat_unreadMessagesStartText, dark),
+                            resolve(Theme.key_chat_unreadMessagesStartBackground, dark)) >= 4.5, "unread divider contrast");
+                    check(LinkiGramYouTheme.contrastRatio(resolve(Theme.key_chat_messageTextIn, dark),
+                            resolve(Theme.key_chat_inBubble, dark)) >= 4.5, "incoming bubble text");
                     int text = resolve(Theme.key_chat_messageTextOut, dark);
                     int link = resolve(Theme.key_chat_messageLinkOut, dark);
                     check(LinkiGramYouTheme.contrastRatio(text, fill) >= 4.5, "bubble text");
@@ -180,6 +186,9 @@ def main():
                     check(resolve(Theme.key_chat_outBubbleSelected, dark) != fill, "selection visible");
                     check(resolve(Theme.key_chat_outBubbleGradient1, dark) == 0, "legacy gradients disabled");
                 }
+                LinkiGramYouTheme.setRoleOverride(LinkiGramYouTheme.CUSTOM_IN_BUBBLE, false, 0xffefeedd);
+                check(resolve(Theme.key_chat_inBubble, false) == 0xffefeedd, "manual bubble overrides tonal defaults");
+                LinkiGramYouTheme.clearRoleOverride(LinkiGramYouTheme.CUSTOM_IN_BUBBLE, false);
                 LinkiGramYouTheme.setRoleOverride(ClientTheme.SURFACE, true, 0xff112233);
                 check(resolve(Theme.key_windowBackgroundWhite, true) == 0xff112233, "cached dark override invalidated");
                 check(resolve(Theme.key_windowBackgroundWhite, false) != 0xff112233, "light palette unaffected");
@@ -224,6 +233,7 @@ def main():
                 Build.VERSION.SDK_INT = 24;
                 check(LinkiGramYouTheme.paletteSeed() == 0xff3f6fd8, "pre-Monet fallback");
 
+                check(!ClientTheme.isSpaceUnlocked(), "space hidden before first hold");
                 ClientTheme.selectPreset(0xff008877);
                 int winter = resolve(Theme.key_windowBackgroundWhite, true);
                 ClientTheme.toggleSpace();
@@ -234,6 +244,10 @@ def main():
                 }
                 ClientTheme.toggleSpace();
                 check(resolve(Theme.key_windowBackgroundWhite, true) == winter, "restore preset");
+                check(ClientTheme.isSpaceUnlocked() && !ClientTheme.isSpace(), "space stays in the gallery");
+                ClientTheme.toggleSpace();
+                ClientTheme.selectPreset(0xff008877);
+                check(ClientTheme.isSpaceUnlocked() && !ClientTheme.isSpace(), "choosing another palette keeps unlock");
                 ClientTheme.selectPreset(0);
                 ClientTheme.toggleColorOs();
                 check(ClientTheme.mode() == ClientTheme.Mode.COLOR_OS && resolve(Theme.key_dialogBackground, true) == 0xff1c1c1e,

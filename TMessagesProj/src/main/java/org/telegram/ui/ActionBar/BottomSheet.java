@@ -20,6 +20,7 @@ import android.animation.ValueAnimator;
 import android.app.Activity;
 import android.app.Dialog;
 import android.content.Context;
+import app.nimarkogram.messenger.appearance.HolidayDecorations;
 import android.content.DialogInterface;
 import android.content.res.Configuration;
 import android.graphics.Canvas;
@@ -1600,6 +1601,18 @@ public class BottomSheet extends Dialog implements BaseFragment.AttachedSheet {
 
         if (containerView == null) {
             containerView = new FrameLayout(getContext()) {
+                private final HolidayDecorations.Garland holidayGarland = new HolidayDecorations.Garland(this);
+
+                @Override
+                protected void dispatchDraw(Canvas canvas) {
+                    if (!isFullscreen && applyTopPadding) {
+                        int inset = backgroundPaddingLeft + dp(12);
+                        holidayGarland.draw(canvas, Theme.isCurrentThemeDark(), inset, backgroundPaddingTop,
+                                getWidth() - 2 * inset, getHeight(), 255);
+                    }
+                    super.dispatchDraw(canvas);
+                }
+
                 @Override
                 public boolean hasOverlappingRendering() {
                     return false;

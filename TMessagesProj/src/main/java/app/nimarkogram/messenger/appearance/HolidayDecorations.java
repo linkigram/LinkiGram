@@ -131,6 +131,12 @@ public final class HolidayDecorations {
         }
     }
 
+    public static void drawSnowflake(Canvas canvas, float x, float y, float arm, Paint paint) {
+        canvas.drawLine(x, y - arm, x, y + arm, paint);
+        canvas.drawLine(x - arm * 0.87f, y - arm / 2f, x + arm * 0.87f, y + arm / 2f, paint);
+        canvas.drawLine(x - arm * 0.87f, y + arm / 2f, x + arm * 0.87f, y - arm / 2f, paint);
+    }
+
     public static final class ChatListSnow {
         private Picture picture;
         private float lastDensity;
@@ -169,9 +175,7 @@ public final class HolidayDecorations {
                 paint.setAlpha(23 + Math.round(size * 46));
                 if (i % 7 == 0) {
                     final float arm = 2f + size;
-                    canvas.drawLine(x, y - arm, x, y + arm, paint);
-                    canvas.drawLine(x - arm * 0.87f, y - arm / 2f, x + arm * 0.87f, y + arm / 2f, paint);
-                    canvas.drawLine(x - arm * 0.87f, y + arm / 2f, x + arm * 0.87f, y - arm / 2f, paint);
+                    drawSnowflake(canvas, x, y, arm, paint);
                 } else {
                     canvas.drawCircle(x, y, 0.55f + size * 0.8f, paint);
                 }

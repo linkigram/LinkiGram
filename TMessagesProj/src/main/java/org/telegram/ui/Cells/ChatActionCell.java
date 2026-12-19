@@ -18,6 +18,9 @@ import static org.telegram.ui.Stars.StarsController.findAttribute;
 
 import android.annotation.SuppressLint;
 import android.content.Context;
+import app.nimarkogram.messenger.appearance.ClientTheme;
+import app.nimarkogram.messenger.appearance.HolidayDecorations;
+import app.nimarkogram.messenger.appearance.WinterAppearance;
 import android.graphics.Bitmap;
 import android.graphics.Canvas;
 import android.graphics.Color;
@@ -3864,6 +3867,27 @@ public class ChatActionCell extends BaseCell implements DownloadController.FileD
         return y;
     }
 
+    private final Paint dateRule = new Paint(Paint.ANTI_ALIAS_FLAG);
+
+    private void drawDateDivider(Canvas canvas, float alpha) {
+        float end = textX - dp(22);
+        if (end < dp(32)) return;
+        float center = textY + textHeight / 2f;
+        dateRule.setStrokeWidth(dp(1));
+        dateRule.setStrokeCap(Paint.Cap.ROUND);
+        if (WinterAppearance.isHolidayStyleEnabled()) {
+            dateRule.setColor(Theme.multAlpha(getThemedColor(Theme.key_windowBackgroundWhiteBlueText4), alpha));
+            HolidayDecorations.drawSnowflake(canvas, end, center, dp(5), dateRule);
+            HolidayDecorations.drawSnowflake(canvas, getWidth() - end, center, dp(5), dateRule);
+            end -= dp(9);
+        }
+        if (ClientTheme.mode() == ClientTheme.Mode.YOU) {
+            dateRule.setColor(Theme.multAlpha(getThemedColor(Theme.key_divider), .6f * alpha));
+            canvas.drawLine(dp(16), center, end, center, dateRule);
+            canvas.drawLine(getWidth() - end, center, getWidth() - dp(16), center, dateRule);
+        }
+    }
+
     public void drawBackground(Canvas canvas, boolean fromParent) {
         if (canDrawInParent) {
             if (hasGradientService() && !fromParent) {
@@ -3933,6 +3957,9 @@ public class ChatActionCell extends BaseCell implements DownloadController.FileD
             darkenBackgroundPaint.setAlpha((int) (oldAlpha2 * floatingAlpha));
         }
         if (currentMessageObject == null || !currentMessageObject.isRepostPreview) {
+            if (currentMessageObject != null && currentMessageObject.isDateObject && !isFloating()) {
+                drawDateDivider(canvas, fromParent ? getAlpha() : 1f);
+            }
             canvas.drawPath(backgroundPath, backgroundPaint);
             if (hasGradientService() && darkenBackgroundPaint.getAlpha() > 0) {
                 canvas.drawPath(backgroundPath, darkenBackgroundPaint);

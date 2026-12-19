@@ -3,9 +3,13 @@ package app.exteraless.settings;
 import static org.telegram.messenger.AndroidUtilities.dp;
 import static org.telegram.messenger.LocaleController.getString;
 
+import android.animation.ObjectAnimator;
+import android.animation.PropertyValuesHolder;
+import android.animation.StateListAnimator;
 import android.content.Context;
 import android.content.Intent;
 import android.content.res.ColorStateList;
+import android.graphics.Canvas;
 import android.graphics.Rect;
 import android.graphics.drawable.Drawable;
 import android.graphics.drawable.GradientDrawable;
@@ -13,9 +17,12 @@ import android.graphics.drawable.RippleDrawable;
 import android.text.Editable;
 import android.text.InputType;
 import android.text.TextWatcher;
+import android.transition.Fade;
+import android.transition.TransitionManager;
 import android.view.Gravity;
 import android.view.View;
 import android.view.ViewGroup;
+import android.view.animation.DecelerateInterpolator;
 import android.widget.EditText;
 import android.widget.HorizontalScrollView;
 import android.widget.LinearLayout;
@@ -41,10 +48,12 @@ import org.telegram.ui.ProxySettingsActivity;
 import java.util.ArrayList;
 import java.util.HashMap;
 
+import app.exteraless.motion.LinkiMotion;
 import app.exteraless.player.PlayerColors;
 import app.exteraless.plugins.ui.PluginsActivity;
 import app.nimarkogram.messenger.appearance.ClientTheme;
 import app.nimarkogram.messenger.appearance.LinkiGramYouTheme;
+import app.nimarkogram.messenger.appearance.HolidayDecorations;
 import app.nimarkogram.messenger.appearance.WinterAppearance;
 import app.nimarkogram.messenger.nfc.LinkiShareActivity;
 import app.nimarkogram.messenger.updater.LinkiUpdateSheet;
@@ -70,7 +79,10 @@ public class OpenExteraSettingsActivity extends BaseNekoSettingsActivity {
     private EditText searchField;
     private String searchText = "";
     private boolean refreshSearchOnResume;
-    private final Runnable renderSearch = this::renderShortcuts;
+    private final Runnable renderSearch = () -> {
+        renderShortcuts();
+        reveal(shortcutList, 0);
+    };
 
     private static final class Shortcut {
         final int row;
@@ -187,7 +199,7 @@ public class OpenExteraSettingsActivity extends BaseNekoSettingsActivity {
         int accent = getThemedColor(Theme.key_windowBackgroundWhiteBlueText4);
         boolean dark = Theme.isCurrentThemeDark();
         int seed = ClientTheme.presetSeed();
-        if (ClientTheme.isSpace()) seed = 0xff7553ec;
+        if (ClientTheme.isSpace()) seed = ClientTheme.SPACE_SEED;
         if (seed == 0) seed = accent;
         if (colors == null || renderedSeed != seed || colors.dark != dark) {
             renderedSeed = seed;
@@ -229,7 +241,19 @@ public class OpenExteraSettingsActivity extends BaseNekoSettingsActivity {
     }
 
     private View createHub(Context context) {
-        hub = new LinearLayout(context);
+        hub = new LinearLayout(context) {
+            private final HolidayDecorations.ChatListSnow snow = new HolidayDecorations.ChatListSnow();
+
+            @Override
+            protected void onDraw(Canvas canvas) {
+                super.onDraw(canvas);
+                if (WinterAppearance.isHolidayStyleEnabled()) {
+                    snow.draw(canvas, getWidth(), getHeight(), Theme.isCurrentThemeDark());
+                }
+            }
+        };
+        hub.setWillNotDraw(false);
+        HolidayDecorations.observe(hub, hub::invalidate);
         hub.setOrientation(LinearLayout.VERTICAL);
         hub.setBackgroundColor(getThemedColor(Theme.key_windowBackgroundGray));
         hub.setFocusableInTouchMode(true);
@@ -273,7 +297,39 @@ public class OpenExteraSettingsActivity extends BaseNekoSettingsActivity {
         shortcutList.setOrientation(LinearLayout.VERTICAL);
         hub.addView(shortcutList, LayoutHelper.createLinear(LayoutHelper.MATCH_PARENT, LayoutHelper.WRAP_CONTENT, 16, 0, 16, 0));
         renderShortcuts();
+        reveal(aboutHeader, 0);
+        reveal(searchField, 35);
+        reveal(shortcutList, 70);
         return hub;
+    }
+
+    private static void reveal(View view, int delay) {
+        if (view == null || !LinkiMotion.active(LinkiMotion.Key.LIST)) return;
+        view.animate().cancel();
+        view.setAlpha(.35f);
+        view.setTranslationY(dp(LinkiMotion.light() ? 4 : 14));
+        view.animate().alpha(1f).translationY(0)
+                .setStartDelay(LinkiMotion.time(LinkiMotion.Key.LIST, delay))
+                .setDuration(LinkiMotion.time(LinkiMotion.Key.LIST, 290))
+                .setInterpolator(LinkiMotion.bounded(LinkiMotion.Key.LIST, new DecelerateInterpolator()))
+                .start();
+    }
+
+    private static void animatePress(View view) {
+        if (!LinkiMotion.active(LinkiMotion.Key.MICRO) || LinkiMotion.light()) return;
+        StateListAnimator states = new StateListAnimator();
+        states.addState(new int[]{android.R.attr.state_pressed}, scaleTo(view, .965f, 95));
+        states.addState(new int[0], scaleTo(view, 1f, 250));
+        view.setStateListAnimator(states);
+    }
+
+    private static ObjectAnimator scaleTo(View view, float scale, int duration) {
+        ObjectAnimator animator = ObjectAnimator.ofPropertyValuesHolder(view,
+                PropertyValuesHolder.ofFloat(View.SCALE_X, scale),
+                PropertyValuesHolder.ofFloat(View.SCALE_Y, scale));
+        animator.setDuration(LinkiMotion.time(LinkiMotion.Key.MICRO, duration));
+        animator.setInterpolator(LinkiMotion.curve(LinkiMotion.Key.MICRO, new DecelerateInterpolator()));
+        return animator;
     }
 
     private void renderShortcuts() {
@@ -293,6 +349,9 @@ public class OpenExteraSettingsActivity extends BaseNekoSettingsActivity {
         LinearLayout choices = new LinearLayout(context);
         strip.addView(choices);
         addPreset(choices, R.string.LinkiOriginal, 0);
+        if (ClientTheme.isSpaceUnlocked()) {
+            addPreset(choices, R.string.LinkiSpacePalette, ClientTheme.SPACE_SEED);
+        }
         addPreset(choices, R.string.LinkiFrost, 0xff1477bc);
         addPreset(choices, R.string.LinkiPine, 0xff007658);
         addPreset(choices, R.string.LinkiBerry, 0xffba174d);
@@ -309,9 +368,9 @@ public class OpenExteraSettingsActivity extends BaseNekoSettingsActivity {
         });
         shortcutList.addView(holiday, LayoutHelper.createLinear(-1, -2, 0, 10, 0, 0));
         addLabel(context, R.string.LinkiPersonal);
-        addGroup(context, "appearance", "LinkiMotion", "textAnimation");
+        addGroup(shortcutList, "appearance", "LinkiMotion", "textAnimation");
         addLabel(context, R.string.OpenExtera);
-        addGroup(context, "general", "chats", "plugins", "other");
+        addGroup(shortcutList, "general", "chats", "plugins", "other");
 
         TextView tools = new TextView(context);
         tools.setText(getString(expanded ? R.string.LinkiToolsHide : R.string.LinkiTools));
@@ -320,27 +379,43 @@ public class OpenExteraSettingsActivity extends BaseNekoSettingsActivity {
         tools.setGravity(Gravity.CENTER);
         tools.setMinHeight(dp(48));
         tools.setBackground(ripple(24, 24, colors.secondaryContainer));
-        tools.setOnClickListener(v -> {
-            expanded = !expanded;
-            renderShortcuts();
-        });
+        animatePress(tools);
         shortcutList.addView(tools, LayoutHelper.createLinear(-1, -2, 0, 16, 0, 8));
-        if (expanded) {
-            addGroup(context, "ProxySettings", "NM_WSB_Title", "linkiShare");
-            addGroup(context, "hubBackup", "LinkiHubUpdates", "LinkiHubRestart");
-        }
+        LinearLayout extra = new LinearLayout(context);
+        extra.setOrientation(LinearLayout.VERTICAL);
+        extra.setVisibility(expanded ? View.VISIBLE : View.GONE);
+        shortcutList.addView(extra, LayoutHelper.createLinear(-1, -2));
+        addGroup(extra, "ProxySettings", "NM_WSB_Title", "linkiShare");
+        addGroup(extra, "hubBackup", "LinkiHubUpdates", "LinkiHubRestart");
+        tools.setOnClickListener(v -> {
+            if (LinkiMotion.active(LinkiMotion.Key.LIST)) {
+                Fade fade = new Fade();
+                fade.setDuration(LinkiMotion.time(LinkiMotion.Key.LIST, 230));
+                fade.addTarget(extra);
+                TransitionManager.beginDelayedTransition(shortcutList, fade);
+            }
+            expanded = !expanded;
+            tools.setText(getString(expanded ? R.string.LinkiToolsHide : R.string.LinkiTools));
+            extra.setVisibility(expanded ? View.VISIBLE : View.GONE);
+            if (expanded) {
+                extra.post(() -> extra.requestRectangleOnScreen(new Rect(0, 0, extra.getWidth(),
+                        Math.min(extra.getHeight(), dp(190))), false));
+            }
+        });
     }
 
     private void applyPalette() {
         Theme.refreshThemeColors(true, false);
         updateBanner();
         renderShortcuts();
+        reveal(shortcutList, 0);
         if (getParentLayout() != null) getParentLayout().rebuildAllFragmentViews(false, false);
     }
 
     private void addPreset(LinearLayout choices, int title, int seed) {
         Context context = choices.getContext();
-        boolean selected = !ClientTheme.isSpace() && seed == ClientTheme.presetSeed();
+        boolean cosmic = seed == ClientTheme.SPACE_SEED;
+        boolean selected = ClientTheme.isSpace() ? cosmic : seed == ClientTheme.presetSeed();
         TextView chip = new TextView(context);
         chip.setText(getString(title));
         chip.setTextSize(14);
@@ -364,8 +439,11 @@ public class OpenExteraSettingsActivity extends BaseNekoSettingsActivity {
                 }
             });
         }
+        animatePress(chip);
         chip.setOnClickListener(v -> {
-            ClientTheme.selectPreset(seed);
+            if (selected) return;
+            if (cosmic) ClientTheme.toggleSpace();
+            else ClientTheme.selectPreset(seed);
             applyPalette();
         });
         choices.addView(chip, LayoutHelper.createLinear(-2, -2, 0, 0, 8, 0));
@@ -389,7 +467,8 @@ public class OpenExteraSettingsActivity extends BaseNekoSettingsActivity {
         return new RippleDrawable(ColorStateList.valueOf(ColorUtils.setAlphaComponent(colors.primary, 32)), shape, null);
     }
 
-    private void addGroup(Context context, String... keys) {
+    private void addGroup(LinearLayout parent, String... keys) {
+        Context context = parent.getContext();
         for (int i = 0; i < keys.length; i++) {
             Shortcut item = shortcuts.get(keys[i]);
             TextView cell = new TextView(context);
@@ -406,9 +485,10 @@ public class OpenExteraSettingsActivity extends BaseNekoSettingsActivity {
             icons[2].mutate().setTint(colors.onSurfaceVariant);
             if (LocaleController.isRTL) icons[2].setAutoMirrored(true);
             cell.setBackground(ripple(i == 0 ? 24 : 5, i == keys.length - 1 ? 24 : 5, colors.surfaceContainer));
+            animatePress(cell);
             cell.setOnClickListener(v -> item.open.run());
             shortcutViews.put(item.row, cell);
-            shortcutList.addView(cell, LayoutHelper.createLinear(-1, -2, 0, 0, 0, i == keys.length - 1 ? 8 : 2));
+            parent.addView(cell, LayoutHelper.createLinear(-1, -2, 0, 0, 0, i == keys.length - 1 ? 8 : 2));
         }
     }
 
@@ -486,7 +566,8 @@ public class OpenExteraSettingsActivity extends BaseNekoSettingsActivity {
             AndroidUtilities.cancelRunOnUIThread(renderSearch);
             renderShortcuts();
         }
-        if (!expanded && !shortcutViews.containsKey(row) && !"about".equals(key)) {
+        View shortcut = shortcutViews.get(row);
+        if (!expanded && shortcut != null && shortcut.getParent() != shortcutList) {
             expanded = true;
             renderShortcuts();
         }

@@ -169,6 +169,7 @@ public class ActionBarPopupWindow extends PopupWindow {
             this.resourcesProvider = resourcesProvider;
 
             if (resId != 0) {
+                enableChatHolidayGarland();
                 backgroundDrawable = getResources().getDrawable(resId).mutate();
                 if (resId == R.drawable.popup_fixed_alert2) {
                     backgroundDrawable = ClientTheme.shapeBackground(backgroundDrawable, true);
