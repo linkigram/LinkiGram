@@ -326,6 +326,10 @@ public final class LinkiGramYouTheme {
      * @return the colour to use, or {@code 0} when the key is not a bubble colour.
      */
     public static int resolveMessageColor(int key, boolean dark, int seed) {
+        return resolveMessageColor(key, dark, seed, null);
+    }
+
+    static int resolveMessageColor(int key, boolean dark, int seed, int[] roles) {
         final boolean outgoing = key == Theme.key_chat_outBubble || key == Theme.key_chat_outBubbleSelected
                 || key == Theme.key_chat_messageTextOut || key == Theme.key_chat_messageLinkOut
                 || key == Theme.key_chat_outTimeText || key == Theme.key_chat_outTimeSelectedText
@@ -342,8 +346,9 @@ public final class LinkiGramYouTheme {
                 || key == Theme.key_chat_inReplyMessageText || key == Theme.key_chat_inForwardedNameText
                 || key == Theme.key_chat_inAdminText || key == Theme.key_chat_inAdminSelectedText;
         if (!outgoing && !incoming) return 0;
-        final int accent = primary(seed, dark);
-        final int bubbleOverride = getRoleOverride(outgoing ? CUSTOM_OUT_BUBBLE : CUSTOM_IN_BUBBLE, dark);
+        final int accent = roles == null ? primary(seed, dark) : roles[ClientTheme.PRIMARY];
+        final int bubbleOverride = roles == null ? getRoleOverride(outgoing ? CUSTOM_OUT_BUBBLE : CUSTOM_IN_BUBBLE, dark)
+                : roles[outgoing ? ClientTheme.CONTAINER : ClientTheme.SURFACE_HIGH];
         int bubble = bubbleOverride != 0 ? bubbleOverride : (outgoing
                 ? (dark ? mix(0xFF26282E, accent, 0.38f) : mix(0xFFE2ECF8, accent, 0.28f))
                 : (dark ? 0xFF2A2C31 : 0xFFE9EAEE));

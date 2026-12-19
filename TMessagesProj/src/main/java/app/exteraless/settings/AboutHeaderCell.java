@@ -7,30 +7,34 @@ import android.graphics.Canvas;
 import android.graphics.Paint;
 import android.graphics.Path;
 import android.graphics.Typeface;
+import android.os.SystemClock;
 import android.util.TypedValue;
 import android.view.Gravity;
 import android.view.HapticFeedbackConstants;
+import android.view.MotionEvent;
+import android.view.ViewConfiguration;
 import android.widget.ImageView;
 import android.widget.LinearLayout;
 import android.widget.TextView;
 
 import androidx.core.graphics.ColorUtils;
 
-import app.exteraless.icons.IconPacksConfig;
-import app.exteraless.icons.IconShapeHelper;
-
 import org.telegram.messenger.BuildVars;
 import org.telegram.messenger.LocaleController;
 import org.telegram.messenger.R;
+import org.telegram.ui.ActionBar.Theme;
 import org.telegram.ui.Components.LayoutHelper;
+
+import app.exteraless.icons.IconShapeHelper;
+import app.nimarkogram.messenger.appearance.ClientTheme;
+import app.nimarkogram.messenger.appearance.HolidayDecorations;
+import app.nimarkogram.messenger.appearance.WinterAppearance;
 
 /** App icon and version shown above the settings shortcuts. */
 public class AboutHeaderCell extends LinearLayout {
 
-    /** Цвет подложки иконки приложения, как R.color.ic_background в exteraGram. */
     public static final int LOGO_BACKGROUND = 0xFF3F3F3F;
 
-    /** Путь формы логотипа. Считается один раз, сбрасывается при смене режима. */
     private static final int LOGO_SIZE = 48;
     private final Paint paint = new Paint(Paint.ANTI_ALIAS_FLAG);
     private final Path backgroundPath = new Path();
@@ -38,6 +42,25 @@ public class AboutHeaderCell extends LinearLayout {
     private final TextView title;
     private final TextView version;
     private int fill, decoration;
+    private static final int HOLD_MS = 2000;
+    private static final int FALL_MS = 2800;
+    private final HolidayDecorations.Garland garland = new HolidayDecorations.Garland(this);
+    private final int slop = ViewConfiguration.get(getContext()).getScaledTouchSlop();
+    private final Path flower = new Path();
+    private final Path star = new Path();
+    private final Path snow = new Path();
+    private Runnable toggle;
+    private float downX, downY;
+    private long started;
+    private boolean tracking, consumed;
+    private final Runnable finishFall = this::finishFallIfActive;
+    private final Runnable beginFall = () -> {
+        consumed = true;
+        started = SystemClock.uptimeMillis();
+        performHapticFeedback(HapticFeedbackConstants.LONG_PRESS);
+        invalidate();
+        postDelayed(finishFall, FALL_MS);
+    };
 
     private Path shapePath;
     private final ImageView logo;
@@ -68,15 +91,21 @@ public class AboutHeaderCell extends LinearLayout {
         logo.setScaleType(ImageView.ScaleType.CENTER_CROP);
         logo.setBackgroundColor(LOGO_BACKGROUND);
         logo.setImageResource(R.drawable.linkigram_about_icon);
-        logo.setOnLongClickListener(v -> {
-            IconPacksConfig.toggleSystemIconShape();
-            IconShapeHelper.invalidate();
-            shapePath = null;
-            v.performHapticFeedback(HapticFeedbackConstants.LONG_PRESS,
-                    HapticFeedbackConstants.FLAG_IGNORE_GLOBAL_SETTING);
-            v.invalidate();
-            return true;
-        });
+        addFlower(flower, 0, 0, 1, 7);
+        star.moveTo(0, -1);
+        star.quadTo(.12f, -.12f, 1, 0);
+        star.quadTo(.12f, .12f, 0, 1);
+        star.quadTo(-.12f, .12f, -1, 0);
+        star.quadTo(-.12f, -.12f, 0, -1);
+        for (int i = 0; i < 6; i++) {
+            double angle = i * Math.PI / 3;
+            float x = (float) Math.cos(angle), y = (float) Math.sin(angle);
+            snow.moveTo(0, 0);
+            snow.lineTo(x, y);
+            snow.moveTo(.85f * x - .24f * y, .85f * y + .24f * x);
+            snow.lineTo(.6f * x, .6f * y);
+            snow.lineTo(.85f * x + .24f * y, .85f * y - .24f * x);
+        }
         addView(logo, LayoutHelper.createLinear(LOGO_SIZE, LOGO_SIZE));
 
         logo.setContentDescription(LocaleController.getString(R.string.OpenExtera));
@@ -112,22 +141,22 @@ public class AboutHeaderCell extends LinearLayout {
         backgroundPath.addRoundRect(0, 0, w, h, new float[]{0, 0, 0, 0, r, r, r, r}, Path.Direction.CW);
         ornaments.rewind();
         float size = Math.min(w * .24f, h * .55f);
-        addFlower(w * .04f, h * .7f, size, 8);
-        addFlower(w * .94f, h * .35f, size * .82f, 7);
-        addFlower(w * .28f, h * .05f, size * .42f, 6);
+        addFlower(ornaments, w * .04f, h * .7f, size, 8);
+        addFlower(ornaments, w * .94f, h * .35f, size * .82f, 7);
+        addFlower(ornaments, w * .28f, h * .05f, size * .42f, 6);
         ornaments.op(backgroundPath, Path.Op.INTERSECT);
     }
 
-    private void addFlower(float cx, float cy, float radius, int lobes) {
+    private static void addFlower(Path path, float cx, float cy, float radius, int lobes) {
         double step = Math.PI / lobes;
-        ornaments.moveTo(cx + radius, cy);
+        path.moveTo(cx + radius, cy);
         for (int i = 1; i <= 2 * lobes; i++) {
             double mid = (i - .5) * step;
             float control = radius * (i % 2 == 0 ? .85f : 1.16f);
-            ornaments.quadTo(cx + control * (float) Math.cos(mid), cy + control * (float) Math.sin(mid),
+            path.quadTo(cx + control * (float) Math.cos(mid), cy + control * (float) Math.sin(mid),
                     cx + radius * (float) Math.cos(i * step), cy + radius * (float) Math.sin(i * step));
         }
-        ornaments.close();
+        path.close();
     }
 
     @Override
@@ -136,7 +165,128 @@ public class AboutHeaderCell extends LinearLayout {
         paint.setColor(fill);
         canvas.drawPath(backgroundPath, paint);
         paint.setColor(decoration);
+        canvas.save();
+        canvas.clipPath(backgroundPath);
+        float progress = started == 0 ? 0 : Math.min(1f, (SystemClock.uptimeMillis() - started) / (float) FALL_MS);
+        if (progress > .65f) {
+            int target = Theme.isCurrentThemeDark() ? 0xff211c50 : 0xffd9d4ff;
+            if (ClientTheme.isSpace()) target = Theme.isCurrentThemeDark() ? 0xff343449 : 0xffe6e5ff;
+            paint.setColor(ColorUtils.blendARGB(fill, target, (progress - .65f) / .35f));
+            canvas.drawPath(backgroundPath, paint);
+            paint.setColor(decoration);
+        }
+        canvas.save();
+        canvas.translate(0, getHeight() * progress * progress * 2);
         canvas.drawPath(ornaments, paint);
+        canvas.restore();
+        boolean space = ClientTheme.isSpace();
+        boolean holiday = WinterAppearance.isHolidayStyleEnabled();
+        boolean night = Theme.isCurrentThemeDark();
+        if (space) {
+            canvas.save();
+            canvas.translate(getWidth() * .83f, getHeight() * .32f);
+            canvas.rotate(-24);
+            float radius = Math.min(dp(24), getWidth() * .065f);
+            paint.setColor(night ? 0xff9187ef : 0xff8270d2);
+            canvas.drawCircle(0, 0, radius, paint);
+            paint.setColor(night ? 0xff8be2ff : 0xff514496);
+            paint.setStyle(Paint.Style.STROKE);
+            paint.setStrokeWidth(dp(2));
+            canvas.drawOval(-1.6f * radius, -.31f * radius, 1.6f * radius, .31f * radius, paint);
+            paint.setStyle(Paint.Style.FILL);
+            canvas.restore();
+        }
+        int count = 10 + (int) (66 * progress * progress);
+        float travel = progress * .22f + progress * progress * progress * 3.8f;
+        for (int i = 0; i < count; i++) {
+            float x = ((i * 43 + 7) % 97) / 97f;
+            float y = (((i * 31 + 19) % 89) / 89f + travel * (.65f + i % 7 * .09f)) % 1;
+            float size = dp(4 + i % 5 * 2) * (1 + progress * .55f);
+            canvas.save();
+            canvas.translate(x * getWidth(), y * (getHeight() + 2 * size) - size);
+            canvas.rotate(i * 37 + travel * 110);
+            canvas.scale(size, size);
+            boolean flake = !space && i % 3 == 0;
+            paint.setColor(space && night ? 0xff9eeaff : title.getCurrentTextColor());
+            if (holiday && !space && i % 3 == 1) paint.setColor(i % 2 == 0 ? 0xffd94763 : 0xff16977b);
+            paint.setAlpha(x > .24f && x < .76f ? 32 : 115);
+            if (flake) {
+                paint.setStyle(Paint.Style.STROKE);
+                paint.setStrokeWidth(.14f);
+                paint.setStrokeCap(Paint.Cap.ROUND);
+            }
+            canvas.drawPath(flake ? snow : i % 3 == 1 && !space ? flower : star, paint);
+            paint.setStyle(Paint.Style.FILL);
+            canvas.restore();
+        }
+        garland.draw(canvas, night);
+        canvas.restore();
+        if (started != 0) postInvalidateOnAnimation();
+    }
+
+    void setOnPaletteToggle(Runnable action) {
+        toggle = action;
+    }
+
+    @Override
+    public boolean onTouchEvent(MotionEvent event) {
+        // Keep the hold active on empty parts of the banner. Only the logo handles taps.
+        return true;
+    }
+
+    @Override
+    public boolean dispatchTouchEvent(MotionEvent event) {
+        switch (event.getActionMasked()) {
+            case MotionEvent.ACTION_DOWN:
+                cancelHold();
+                tracking = true;
+                consumed = false;
+                downX = event.getX();
+                downY = event.getY();
+                postDelayed(beginFall, HOLD_MS);
+                break;
+            case MotionEvent.ACTION_MOVE:
+                if (Math.hypot(event.getX() - downX, event.getY() - downY) > slop) cancelHold();
+                break;
+            case MotionEvent.ACTION_POINTER_DOWN:
+            case MotionEvent.ACTION_CANCEL:
+            case MotionEvent.ACTION_UP:
+                cancelHold();
+                break;
+        }
+        if (consumed && event.getActionMasked() == MotionEvent.ACTION_UP) {
+            MotionEvent cancel = MotionEvent.obtain(event);
+            cancel.setAction(MotionEvent.ACTION_CANCEL);
+            super.dispatchTouchEvent(cancel);
+            cancel.recycle();
+            return true;
+        }
+        return super.dispatchTouchEvent(event);
+    }
+
+    private void finishFallIfActive() {
+        if (!tracking || !isShown() || toggle == null) {
+            cancelHold();
+            return;
+        }
+        cancelHold();
+        performHapticFeedback(HapticFeedbackConstants.LONG_PRESS);
+        toggle.run();
+        announceForAccessibility(LocaleController.getString(ClientTheme.isSpace() ? R.string.LinkiSpaceOn : R.string.LinkiSpaceOff));
+    }
+
+    void cancelHold() {
+        removeCallbacks(beginFall);
+        removeCallbacks(finishFall);
+        tracking = false;
+        started = 0;
+        invalidate();
+    }
+
+    @Override
+    protected void onDetachedFromWindow() {
+        cancelHold();
+        super.onDetachedFromWindow();
     }
 
     public void setOnLogoClickListener(OnClickListener listener) {

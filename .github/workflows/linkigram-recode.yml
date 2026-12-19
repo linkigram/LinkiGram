@@ -59,7 +59,10 @@ jobs:
           python3 Tools/test_bitmap_glass.py
           python3 Tools/test_glass_capture_detail.py
           python3 Tools/test_linkishare.py
-          python3 Tools/test_client_theme.py --json-jar "$RUNNER_TEMP/org-json.jar"
+          curl -fsSL --retry 3 -o "$RUNNER_TEMP/material.aar" https://dl.google.com/dl/android/maven2/com/google/android/material/material/1.14.0/material-1.14.0.aar
+          echo "19e8fab43df6870f8e4322059624384be0279da56dc910529ff591dc674008cd  $RUNNER_TEMP/material.aar" | sha256sum -c -
+          unzip -p "$RUNNER_TEMP/material.aar" classes.jar > "$RUNNER_TEMP/material.jar"
+          python3 Tools/test_client_theme.py --json-jar "$RUNNER_TEMP/org-json.jar" --material-jar "$RUNNER_TEMP/material.jar"
       - name: Restore the release key
         env:
           RELEASE_KEYSTORE: ${{ secrets.RELEASE_KEYSTORE_B64 }}

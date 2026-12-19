@@ -1,6 +1,7 @@
 """Run the LinkiGram appearance code on a JVM with Android API fakes."""
 
 import argparse
+import os
 import re
 import subprocess
 import tempfile
@@ -10,7 +11,9 @@ from pathlib import Path
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--json-jar", required=True, type=Path)
+    parser.add_argument("--material-jar", required=True, type=Path)
     args = parser.parse_args()
+    classpath = os.pathsep.join(map(str, (args.json_jar, args.material_jar)))
     root = Path(__file__).resolve().parents[1] / "TMessagesProj/src/main/java"
     production = [root / "app/nimarkogram/messenger/appearance" / name
                   for name in ("ClientTheme.java", "LinkiGramYouTheme.java")]
@@ -221,9 +224,23 @@ def main():
                 Build.VERSION.SDK_INT = 24;
                 check(LinkiGramYouTheme.paletteSeed() == 0xff3f6fd8, "pre-Monet fallback");
 
+                ClientTheme.selectPreset(0xff008877);
+                int winter = resolve(Theme.key_windowBackgroundWhite, true);
+                ClientTheme.toggleSpace();
+                check(resolve(Theme.key_windowBackgroundWhite, true) != winter, "space palette");
+                for (boolean dark : new boolean[]{true, false}) {
+                    check(LinkiGramYouTheme.contrastRatio(resolve(Theme.key_chat_messageTextOut, dark),
+                            resolve(Theme.key_chat_outBubble, dark)) >= 4.5, "space bubble contrast");
+                }
+                ClientTheme.toggleSpace();
+                check(resolve(Theme.key_windowBackgroundWhite, true) == winter, "restore preset");
+                ClientTheme.selectPreset(0);
                 ClientTheme.toggleColorOs();
                 check(ClientTheme.mode() == ClientTheme.Mode.COLOR_OS && resolve(Theme.key_dialogBackground, true) == 0xff1c1c1e,
                       "ColorOS applies its own palette");
+                ClientTheme.toggleSpace();
+                ClientTheme.toggleSpace();
+                check(ClientTheme.mode() == ClientTheme.Mode.COLOR_OS, "restore ColorOS");
                 check(ClientTheme.bubbleRadius(12) == 20
                       && !context.preferences.getBoolean("linkigramYouEnabled", true), "ColorOS stores exclusive mode");
                 ClientTheme.toggleColorOs();
@@ -247,8 +264,8 @@ def main():
             path.parent.mkdir(parents=True, exist_ok=True)
             path.write_text(body)
             inputs.append(str(path))
-        subprocess.run(["javac", "-cp", str(args.json_jar), "-d", directory, *map(str, production), *inputs], check=True)
-        subprocess.run(["java", "-cp", f"{directory}:{args.json_jar}", "ClientThemeCheck"], check=True)
+        subprocess.run(["javac", "-cp", classpath, "-d", directory, *map(str, production), *inputs], check=True)
+        subprocess.run(["java", "-cp", os.pathsep.join((directory, classpath)), "ClientThemeCheck"], check=True)
     print("LinkiGram You and ColorOS palette, migration, contrast, shapes and presets passed")
 
 

@@ -26,6 +26,7 @@ import java.util.ArrayList;
 import java.util.Locale;
 import java.util.function.IntConsumer;
 
+import app.nimarkogram.messenger.appearance.ClientTheme;
 import app.nimarkogram.messenger.appearance.LinkiGramYouTheme;
 
 final class YouCustomizationActivity extends UniversalFragment {
@@ -199,6 +200,10 @@ final class YouCustomizationActivity extends UniversalFragment {
     }
 
     private void refresh() {
+        if (ClientTheme.isSpace() || ClientTheme.presetSeed() != 0) {
+            ClientTheme.selectPreset(0);
+            if (ClientTheme.mode() != ClientTheme.Mode.YOU) ClientTheme.toggleYou();
+        }
         Theme.refreshThemeColors(true, false);
         if (listView != null) listView.adapter.update(true);
         if (getParentLayout() != null) getParentLayout().rebuildAllFragmentViews(false, false);

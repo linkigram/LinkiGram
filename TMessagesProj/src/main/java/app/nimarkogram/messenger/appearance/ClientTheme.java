@@ -1,5 +1,8 @@
 package app.nimarkogram.messenger.appearance;
 
+import com.google.android.material.color.utilities.Hct;
+import com.google.android.material.color.utilities.SchemeTonalSpot;
+
 import android.content.Context;
 import android.content.SharedPreferences;
 import android.graphics.Color;
@@ -27,6 +30,10 @@ public final class ClientTheme {
     private static final String COLOR_OS_ENABLED = "colorOs17ThemeEnabled";
     private static final String PREVIOUS_YOU = "colorOs17PreviousYouTheme";
     private static final SparseIntArray ROLES = new SparseIntArray();
+    private static final String PRESET = "linkiMaterialSeed";
+    private static final String SPACE = "linkiSpace";
+    private static volatile int preset;
+    private static volatile boolean space;
     private static volatile Mode selectedMode;
     private static volatile Palette lightPalette;
     private static volatile Palette darkPalette;
@@ -56,22 +63,54 @@ public final class ClientTheme {
 
     public static Mode mode() {
         Mode mode = selectedMode;
-        if (mode != null) return mode;
+        if (mode != null) return space || preset != 0 ? Mode.YOU : mode;
         if (ApplicationLoader.applicationContext == null) return Mode.STANDARD;
         synchronized (ClientTheme.class) {
             if (selectedMode == null) {
+                preset = readInt(PRESET, 0);
+                space = readBoolean(SPACE, false);
                 selectedMode = readBoolean(COLOR_OS_ENABLED, false) ? Mode.COLOR_OS
                         : readBoolean(YOU_ENABLED, true) ? Mode.YOU : Mode.STANDARD;
             }
-            return selectedMode;
+            return space || preset != 0 ? Mode.YOU : selectedMode;
         }
     }
 
+    public static boolean isSpace() {
+        mode();
+        return space;
+    }
+
+    public static int presetSeed() {
+        mode();
+        return preset;
+    }
+
+    // Keep the underlying mode, Monet and both sets of manual overrides intact.
+    public static synchronized void selectPreset(int seed) {
+        mode();
+        preset = seed;
+        space = false;
+        preferences().edit().putInt(PRESET, seed).remove(SPACE).apply();
+        invalidatePalette();
+    }
+
+    public static synchronized void toggleSpace() {
+        space = !isSpace();
+        preferences().edit().putBoolean(SPACE, space).apply();
+        invalidatePalette();
+    }
+
     public static synchronized void toggleYou() {
-        setMode(mode() == Mode.YOU ? Mode.STANDARD : Mode.YOU);
+        Mode target = mode() == Mode.YOU ? Mode.STANDARD : Mode.YOU;
+        selectPreset(0);
+        setMode(target);
     }
 
     public static synchronized void toggleColorOs() {
+        boolean overlay = isSpace() || preset != 0;
+        selectPreset(0);
+        if (overlay && mode() == Mode.COLOR_OS) return;
         Mode mode = mode();
         if (mode == Mode.COLOR_OS) {
             setMode(readBoolean(PREVIOUS_YOU, false) ? Mode.YOU : Mode.STANDARD);
@@ -185,14 +224,47 @@ public final class ClientTheme {
 
         Palette(Mode mode, boolean dark) {
             this.mode = mode;
-            int seed = mode == Mode.YOU ? LinkiGramYouTheme.paletteSeed() : 0;
+            int seed = space ? 0xff7553ec : preset;
+            boolean material = mode == Mode.YOU && seed != 0;
             int[] roles = new int[DIVIDER + 1];
-            for (int role = BACKGROUND; role <= DIVIDER; role++) {
-                roles[role] = mode == Mode.YOU ? LinkiGramYouTheme.roleColor(seed, dark, role) : colorOs(role, dark);
+            if (material) {
+                SchemeTonalSpot scheme = new SchemeTonalSpot(Hct.fromInt(seed), dark, 0);
+                roles[BACKGROUND] = scheme.getSurface();
+                roles[SURFACE] = scheme.getSurfaceContainerLow();
+                roles[SURFACE_HIGH] = scheme.getSurfaceContainerHigh();
+                roles[ON_SURFACE] = scheme.getOnSurface();
+                roles[SECONDARY] = scheme.getOnSurfaceVariant();
+                roles[PRIMARY] = scheme.getPrimary();
+                roles[ON_PRIMARY] = scheme.getOnPrimary();
+                roles[CONTAINER] = scheme.getPrimaryContainer();
+                roles[ON_CONTAINER] = scheme.getOnPrimaryContainer();
+                roles[OUTLINE] = scheme.getOutline();
+                roles[TRACK] = scheme.getSurfaceContainerHighest();
+                roles[SELECTOR] = Theme.multAlpha(roles[PRIMARY], .12f);
+                roles[ERROR] = scheme.getError();
+                roles[INVERSE] = scheme.getInverseSurface();
+                roles[ON_INVERSE] = scheme.getInverseOnSurface();
+                roles[SURFACE_SELECTED] = scheme.getSecondaryContainer();
+                roles[CONTAINER_SELECTED] = scheme.getSecondaryContainer();
+                roles[DIVIDER] = scheme.getOutlineVariant();
+                if (space) {
+                    roles[BACKGROUND] = dark ? 0xff090b22 : 0xfff3efff;
+                    roles[SURFACE] = dark ? 0xff131631 : 0xfffaf8ff;
+                    roles[SURFACE_HIGH] = dark ? 0xff24254b : 0xffe6e5ff;
+                    roles[PRIMARY] = dark ? 0xff89e4ff : 0xff5532b3;
+                    roles[CONTAINER] = dark ? 0xff413580 : 0xffd9d4ff;
+                    roles[ON_CONTAINER] = dark ? 0xfff4efff : 0xff24134a;
+                }
+            } else {
+                seed = mode == Mode.YOU ? LinkiGramYouTheme.paletteSeed() : 0;
+                for (int role = BACKGROUND; role <= DIVIDER; role++) {
+                    roles[role] = mode == Mode.YOU ? LinkiGramYouTheme.roleColor(seed, dark, role) : colorOs(role, dark);
+                }
             }
+            int[] messageRoles = material ? roles : null;
             for (int index = 0; index < ROLES.size(); index++) {
                 int key = ROLES.keyAt(index);
-                int color = mode == Mode.YOU ? LinkiGramYouTheme.resolveMessageColor(key, dark, seed) : 0;
+                int color = mode == Mode.YOU ? LinkiGramYouTheme.resolveMessageColor(key, dark, seed, messageRoles) : 0;
                 colors.append(key, color != 0 ? color : roles[ROLES.valueAt(index)]);
             }
             if (mode == Mode.YOU) {
@@ -202,7 +274,7 @@ public final class ClientTheme {
                 colors.put(Theme.key_glass_tabUnselected, roles[SECONDARY]);
                 for (int key : new int[]{Theme.key_chat_inViews, Theme.key_chat_inViewsSelected,
                         Theme.key_chat_outViews, Theme.key_chat_outViewsSelected}) {
-                    colors.put(key, LinkiGramYouTheme.resolveMessageColor(key, dark, seed));
+                    colors.put(key, LinkiGramYouTheme.resolveMessageColor(key, dark, seed, messageRoles));
                 }
             } else {
                 colors.put(Theme.key_glass_targetMainTabs, dark ? 0xFF17191D : 0xFFFFFFFF);

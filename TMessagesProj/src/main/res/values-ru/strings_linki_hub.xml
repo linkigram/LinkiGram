@@ -34,4 +34,16 @@
     <string name="NM_TA_Delete_Desc">Маленький разлёт точек на месте удалённой буквы</string>
     <string name="NM_TA_Spoiler">Эффект спойлера</string>
     <string name="NM_TA_Spoiler_Desc">Символы скрыты под шумом перед появлением</string>
+    <string name="LinkiMaterialPalettes">Палитры Material 3</string>
+    <string name="LinkiOriginal">Моя тема</string>
+    <string name="LinkiFrost">Иней</string>
+    <string name="LinkiPine">Ель</string>
+    <string name="LinkiBerry">Клюква</string>
+    <string name="LinkiGold">Золото</string>
+    <string name="LinkiLilac">Сирень</string>
+    <string name="LinkiPersonal">Оформление</string>
+    <string name="LinkiTools">Подключения и инструменты</string>
+    <string name="LinkiToolsHide">Свернуть инструменты</string>
+    <string name="LinkiSpaceOn">Космическая палитра включена</string>
+    <string name="LinkiSpaceOff">Прежняя тема восстановлена</string>
 </resources>

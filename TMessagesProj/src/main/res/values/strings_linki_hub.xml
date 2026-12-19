@@ -34,4 +34,16 @@
     <string name="NM_TA_Delete_Desc">Tiny burst of dots when a character is removed</string>
     <string name="NM_TA_Spoiler">Spoiler reveal</string>
     <string name="NM_TA_Spoiler_Desc">Characters hide under noise particles before fading in</string>
+    <string name="LinkiMaterialPalettes">Material 3 palettes</string>
+    <string name="LinkiOriginal">My theme</string>
+    <string name="LinkiFrost">Frost</string>
+    <string name="LinkiPine">Pine</string>
+    <string name="LinkiBerry">Cranberry</string>
+    <string name="LinkiGold">Gold</string>
+    <string name="LinkiLilac">Lilac</string>
+    <string name="LinkiPersonal">Personalization</string>
+    <string name="LinkiTools">Connections and tools</string>
+    <string name="LinkiToolsHide">Hide tools</string>
+    <string name="LinkiSpaceOn">Cosmic palette enabled</string>
+    <string name="LinkiSpaceOff">Previous theme restored</string>
 </resources>
