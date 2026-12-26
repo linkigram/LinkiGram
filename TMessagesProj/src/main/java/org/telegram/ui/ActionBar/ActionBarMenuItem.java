@@ -8,6 +8,10 @@
 
 package org.telegram.ui.ActionBar;
 
+import app.nimarkogram.messenger.appearance.MaterialSymbols;
+
+import app.nimarkogram.messenger.appearance.MaterialYou;
+
 import app.exteraless.motion.LinkiMotion.Key;
 import app.exteraless.motion.LinkiMotion;
 import static org.telegram.messenger.AndroidUtilities.dp;
@@ -1582,7 +1586,8 @@ public class ActionBarMenuItem extends FrameLayout {
         if (iconView == null) {
             return;
         }
-        iconView.setImageResource(iconViewResId = resId);
+        iconViewResId = resId;
+        iconView.setImageResource(MaterialSymbols.resolve(resId));
     }
 
     public void setIcon(int resId, boolean animated) {
@@ -1590,9 +1595,10 @@ public class ActionBarMenuItem extends FrameLayout {
             return;
         }
         if (animated) {
-            AndroidUtilities.updateImageViewImageAnimated(iconView, iconViewResId = resId);
+            iconViewResId = resId;
+            AndroidUtilities.updateImageViewImageAnimated(iconView, MaterialSymbols.resolve(resId));
         } else {
-            iconView.setImageResource(iconViewResId = resId);
+            setIcon(resId);
         }
     }
 
@@ -1806,7 +1812,8 @@ public class ActionBarMenuItem extends FrameLayout {
             searchContainer.setVisibility(GONE);
 
             searchFieldCaption = new TextView(getContext());
-            searchFieldCaption.setTextSize(TypedValue.COMPLEX_UNIT_DIP, 18);
+            if (MaterialYou.enabled()) MaterialYou.Type.BODY_LARGE.apply(searchFieldCaption);
+            else searchFieldCaption.setTextSize(TypedValue.COMPLEX_UNIT_DIP, 18);
             ThemeBind.textColor(searchFieldCaption, Theme.key_actionBarDefaultSearch, resourcesProvider);
             searchFieldCaption.setSingleLine(true);
             searchFieldCaption.setEllipsize(TextUtils.TruncateAt.END);
@@ -1859,7 +1866,8 @@ public class ActionBarMenuItem extends FrameLayout {
             searchField.setScrollContainer(false);
             searchField.setCursorWidth(1.5f);
             ThemeBind.cursorColor(searchField, Theme.key_actionBarDefaultSearch, resourcesProvider);
-            searchField.setTextSize(TypedValue.COMPLEX_UNIT_DIP, 18);
+            if (MaterialYou.enabled()) MaterialYou.Type.BODY_LARGE.apply(searchField);
+            else searchField.setTextSize(TypedValue.COMPLEX_UNIT_DIP, 18);
             ThemeBind.hintTextColor(searchField, Theme.key_actionBarDefaultSearchPlaceholder, resourcesProvider);
             ThemeBind.textColor(searchField, Theme.key_actionBarDefaultSearch, resourcesProvider);
             searchField.setSingleLine(true);

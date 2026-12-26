@@ -1,5 +1,7 @@
 package app.exteraless.drawer;
 
+import app.nimarkogram.messenger.appearance.MaterialYou;
+
 import android.animation.Animator;
 import android.animation.AnimatorListenerAdapter;
 import android.animation.ValueAnimator;
@@ -455,8 +457,8 @@ public class DrawerContainer extends FrameLayout implements NotificationCenter.N
         final int red;
         final int green;
         final int blue;
-        if (!AppearanceConfig.immersiveDrawerAnimation() || AndroidUtilities.isTablet()) {
-            alpha = (int) (clamped * 102.0f);
+        if (MaterialYou.enabled() || !AppearanceConfig.immersiveDrawerAnimation() || AndroidUtilities.isTablet()) {
+            alpha = Math.round(clamped * (MaterialYou.enabled() ? 255f * .32f : 102f));
             red = 0;
             green = 0;
             blue = 0;
@@ -475,11 +477,11 @@ public class DrawerContainer extends FrameLayout implements NotificationCenter.N
     /** В неиммерсивном режиме правый край скруглён. */
     @Override
     protected boolean drawChild(Canvas canvas, View child, long drawingTime) {
-        if (child != drawerPanel || AppearanceConfig.immersiveDrawerAnimation()) {
+        if (child != drawerPanel || !MaterialYou.enabled() && AppearanceConfig.immersiveDrawerAnimation()) {
             return super.drawChild(canvas, child, drawingTime);
         }
-        final float topRight = cachedTopRightRadius < 0.0f ? AndroidUtilities.dp(24.0f) : cachedTopRightRadius;
-        final float bottomRight = cachedBottomRightRadius < 0.0f ? AndroidUtilities.dp(24.0f) : cachedBottomRightRadius;
+        final float topRight = MaterialYou.enabled() ? AndroidUtilities.dp(MaterialYou.CORNER_L) : cachedTopRightRadius < 0.0f ? AndroidUtilities.dp(24.0f) : cachedTopRightRadius;
+        final float bottomRight = MaterialYou.enabled() ? AndroidUtilities.dp(MaterialYou.CORNER_L) : cachedBottomRightRadius < 0.0f ? AndroidUtilities.dp(24.0f) : cachedBottomRightRadius;
         radii[0] = 0.0f;
         radii[1] = 0.0f;
         radii[2] = topRight;
@@ -502,7 +504,7 @@ public class DrawerContainer extends FrameLayout implements NotificationCenter.N
     /** Системные радиусы углов, API 31+. */
     @Override
     public WindowInsets onApplyWindowInsets(WindowInsets insets) {
-        if (!AppearanceConfig.immersiveDrawerAnimation()) {
+        if (MaterialYou.enabled() || !AppearanceConfig.immersiveDrawerAnimation()) {
             final float base = AndroidUtilities.dp(24.0f);
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
                 final RoundedCorner topRight = insets.getRoundedCorner(RoundedCorner.POSITION_TOP_RIGHT);
@@ -559,10 +561,18 @@ public class DrawerContainer extends FrameLayout implements NotificationCenter.N
         cancelAnimations();
         isAnimating = true;
         final float targetOffset = drawerWidth * target;
-        if (useSpringAnimations()) {
+        if (MaterialYou.enabled() && !MaterialYou.motionEnabled()) {
+            isAnimating = false;
+            setDrawerOffset(targetOffset);
+            if (target == 0f) onCloseComplete();
+            return;
+        }
+        if (MaterialYou.enabled() || useSpringAnimations()) {
             final SpringAnimation animation = new SpringAnimation(this, DRAWER_OFFSET);
             springAnimation = animation;
-            animation.setSpring(new SpringForce(targetOffset)
+            animation.setSpring(MaterialYou.enabled()
+                    ? MaterialYou.Spring.DEFAULT_SPATIAL.force(targetOffset)
+                    : new SpringForce(targetOffset)
                     .setStiffness(fast ? 1500.0f : 950.0f)
                     .setDampingRatio(1.0f));
             if (startVelocity != 0.0f) {
@@ -708,6 +718,7 @@ public class DrawerContainer extends FrameLayout implements NotificationCenter.N
 
     /** Иммерсивный режим уводит контент на всю ширину панели, обычный — на 30 %. */
     private float getNavigationLayoutTranslation(float progress) {
+        if (MaterialYou.enabled()) return 0f;
         if (AppearanceConfig.immersiveDrawerAnimation()) {
             return drawerWidth * progress;
         }
@@ -755,7 +766,9 @@ public class DrawerContainer extends FrameLayout implements NotificationCenter.N
     // ---- геометрия и жесты ----
 
     private int calculateDrawerWidth() {
-        return Math.min(AndroidUtilities.dp(300.0f), AndroidUtilities.displaySize.x - AndroidUtilities.dp(56.0f));
+        int available = getWidth() > 0 ? getWidth() : AndroidUtilities.displaySize.x;
+        return Math.min(AndroidUtilities.dp(MaterialYou.enabled() ? 360 : 300),
+                Math.max(0, available - AndroidUtilities.dp(56)));
     }
 
     private void updateDrawerWidth() {
@@ -971,6 +984,10 @@ public class DrawerContainer extends FrameLayout implements NotificationCenter.N
     }
 
     private void updateColors() {
+        if (drawerWidth != calculateDrawerWidth()) {
+            updateDrawerWidth();
+            setProgress(progress);
+        }
         drawerPanel.setBackgroundColor(Theme.getColor(COLOR_KEY_DRAWER_BACKGROUND));
         headerView.updateColors();
         accountPickerView.updateColors();

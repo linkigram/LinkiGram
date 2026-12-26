@@ -8,6 +8,7 @@
 
 package org.telegram.ui.Components;
 
+import app.nimarkogram.messenger.appearance.MaterialYou;
 import static android.view.WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON;
 
 import static org.telegram.messenger.AndroidUtilities.dp;
@@ -1212,8 +1213,11 @@ public class ChatAttachAlertPhotoLayout extends ChatAttachAlert.AttachAlertLayou
         AndroidUtilities.updateViewVisibilityAnimated(recordTime, false, 1f, false);
         recordTime.setBackgroundResource(R.drawable.system);
         recordTime.getBackground().setColorFilter(new PorterDuffColorFilter(0x66000000, PorterDuff.Mode.MULTIPLY));
-        recordTime.setTextSize(TypedValue.COMPLEX_UNIT_DIP, 15);
-        recordTime.setTypeface(AndroidUtilities.bold());
+        if (MaterialYou.enabled()) MaterialYou.Type.LABEL_LARGE.apply(recordTime);
+        else {
+            recordTime.setTextSize(TypedValue.COMPLEX_UNIT_DIP, 15);
+            recordTime.setTypeface(AndroidUtilities.bold());
+        }
         recordTime.setAlpha(0.0f);
         recordTime.setTextColor(0xffffffff);
         recordTime.setPadding(dp(24), dp(5), dp(10), dp(5));
@@ -1521,7 +1525,10 @@ public class ChatAttachAlertPhotoLayout extends ChatAttachAlert.AttachAlertLayou
         }
 
         tooltipTextView = new TextView(context);
-        tooltipTextView.setTextSize(TypedValue.COMPLEX_UNIT_DIP, 15);
+        if (MaterialYou.enabled()) MaterialYou.Type.BODY_SMALL.apply(tooltipTextView);
+        else {
+            tooltipTextView.setTextSize(TypedValue.COMPLEX_UNIT_DIP, 15);
+        }
         tooltipTextView.setTextColor(0xffffffff);
         tooltipTextView.setText(LocaleController.getString(R.string.TapForVideo));
         tooltipTextView.setShadowLayer(dp(3.33333f), 0, dp(0.666f), 0x4c000000);

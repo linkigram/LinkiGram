@@ -1,5 +1,6 @@
 package org.telegram.ui.Components;
 
+import app.nimarkogram.messenger.appearance.MaterialYou;
 import static org.telegram.messenger.LocaleController.formatSpannable;
 
 import android.animation.Animator;
@@ -313,6 +314,7 @@ public class UndoView extends FrameLayout implements Theme.Colorable {
         undoTextView = new TextView(context);
         undoTextView.setTextSize(TypedValue.COMPLEX_UNIT_DIP, 14);
         undoTextView.setTypeface(AndroidUtilities.bold());
+        if (MaterialYou.enabled()) MaterialYou.Type.LABEL_LARGE.apply(undoTextView);
         ThemeBind.textColor(undoTextView, Theme.key_undo_cancelColor, resourcesProvider);
         undoTextView.setText(LocaleController.getString(R.string.UndoNoCaps));
         undoButton.addView(undoTextView, LayoutHelper.createLinear(LayoutHelper.WRAP_CONTENT, LayoutHelper.WRAP_CONTENT, Gravity.CENTER_VERTICAL | Gravity.LEFT, 6, 4, 8, 4));
@@ -331,7 +333,7 @@ public class UndoView extends FrameLayout implements Theme.Colorable {
         textPaint.setColor(getThemedColor(Theme.key_undo_infoColor));
 
         setWillNotDraw(false);
-        backgroundDrawable = Theme.createRoundRectDrawable(AndroidUtilities.dp(10), getThemedColor(Theme.key_undo_background));
+        backgroundDrawable = Theme.createRoundRectDrawable(AndroidUtilities.dp(MaterialYou.enabled() ? MaterialYou.CORNER_XS : 10), getThemedColor(Theme.key_undo_background));
 
         setOnTouchListener((v, event) -> true);
 
@@ -500,7 +502,7 @@ public class UndoView extends FrameLayout implements Theme.Colorable {
                         ObjectAnimator.ofFloat(this, View.SCALE_X, 0.8f),
                         ObjectAnimator.ofFloat(this, View.SCALE_Y, 0.8f),
                         ObjectAnimator.ofFloat(this, View.ALPHA, 0.0f));
-                animatorSet.setDuration(180);
+                animatorSet.setDuration(MaterialYou.enabled() && !MaterialYou.motionEnabled() ? 0 : 180);
             }
             animatorSet.setInterpolator(new DecelerateInterpolator());
             animatorSet.addListener(new AnimatorListenerAdapter() {
@@ -1681,13 +1683,16 @@ public class UndoView extends FrameLayout implements Theme.Colorable {
             }
         }
 
+        if (MaterialYou.enabled()) {
+            undoViewHeight = Math.max(undoViewHeight, AndroidUtilities.dp(MaterialYou.TOUCH_TARGET));
+        }
         if (getVisibility() != VISIBLE) {
             setVisibility(VISIBLE);
             setEnterOffset((fromTop ? -1.0f : 1.0f) * (enterOffsetMargin + undoViewHeight));
             AnimatorSet animatorSet = new AnimatorSet();
             animatorSet.playTogether(ObjectAnimator.ofFloat(this, "enterOffset", (fromTop ? -1.0f : 1.0f) * (enterOffsetMargin + undoViewHeight), (fromTop ? 1.0f : -1.0f)));
             animatorSet.setInterpolator(new DecelerateInterpolator());
-            animatorSet.setDuration(180);
+            animatorSet.setDuration(MaterialYou.enabled() && !MaterialYou.motionEnabled() ? 0 : 180);
             animatorSet.start();
         }
     }

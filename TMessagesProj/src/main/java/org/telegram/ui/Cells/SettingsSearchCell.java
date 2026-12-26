@@ -1,5 +1,7 @@
 package org.telegram.ui.Cells;
 
+import app.nimarkogram.messenger.appearance.MaterialSymbols;
+import app.nimarkogram.messenger.appearance.MaterialYou;
 import android.content.Context;
 import android.graphics.Canvas;
 import android.graphics.Paint;
@@ -85,7 +87,10 @@ public class SettingsSearchCell extends FrameLayout {
         textView = new TextView(context);
         textView.setTypeface(AndroidUtilities.regular());
         ThemeBind.textColor(textView, Theme.key_windowBackgroundWhiteBlackText);
-        textView.setTextSize(TypedValue.COMPLEX_UNIT_DIP, 16);
+        if (MaterialYou.enabled()) MaterialYou.Type.BODY_LARGE.apply(textView);
+        else {
+            textView.setTextSize(TypedValue.COMPLEX_UNIT_DIP, 16);
+        }
         textView.setGravity(LocaleController.isRTL ? Gravity.RIGHT : Gravity.LEFT);
         textView.setLines(1);
         textView.setMaxLines(1);
@@ -96,7 +101,10 @@ public class SettingsSearchCell extends FrameLayout {
         valueTextView = new TextView(context);
         valueTextView.setTypeface(AndroidUtilities.regular());
         ThemeBind.textColor(valueTextView, Theme.key_windowBackgroundWhiteGrayText2);
-        valueTextView.setTextSize(TypedValue.COMPLEX_UNIT_DIP, 13);
+        if (MaterialYou.enabled()) MaterialYou.Type.BODY_MEDIUM.apply(valueTextView);
+        else {
+            valueTextView.setTextSize(TypedValue.COMPLEX_UNIT_DIP, 13);
+        }
         valueTextView.setLines(1);
         valueTextView.setMaxLines(1);
         valueTextView.setSingleLine(true);
@@ -144,7 +152,7 @@ public class SettingsSearchCell extends FrameLayout {
             valueTextView.setVisibility(GONE);
         }
         if (icon != 0) {
-            imageView.setImageResource(icon);
+            imageView.setImageResource(MaterialSymbols.resolve(icon));
             imageView.setVisibility(VISIBLE);
         } else {
             imageView.setVisibility(GONE);

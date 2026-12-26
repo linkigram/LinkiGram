@@ -1,5 +1,6 @@
 package org.telegram.ui.Components;
 
+import app.nimarkogram.messenger.appearance.MaterialYou;
 import android.animation.Animator;
 import android.animation.AnimatorListenerAdapter;
 import android.content.Context;
@@ -25,7 +26,7 @@ public class Tooltip extends TextView {
             public void onAnimationEnd(Animator animation) {
                 setVisibility(View.GONE);
             }
-        }).setDuration(300);
+        }).setDuration(MaterialYou.enabled() && !MaterialYou.motionEnabled() ? 0 : 300);
         animator.start();
     };
 
@@ -33,10 +34,15 @@ public class Tooltip extends TextView {
     public Tooltip(Context context, ViewGroup parentView, int backgroundColor, int textColor) {
         super(context);
 
-        setBackgroundDrawable(Theme.createRoundRectDrawable(AndroidUtilities.dp(3), backgroundColor));
+        setBackgroundDrawable(Theme.createRoundRectDrawable(AndroidUtilities.dp(MaterialYou.enabled() ? MaterialYou.CORNER_XS : 3), backgroundColor));
         setTextColor(textColor);
         setTextSize(TypedValue.COMPLEX_UNIT_DIP, 14);
         setPadding(AndroidUtilities.dp(8), AndroidUtilities.dp(7), AndroidUtilities.dp(8), AndroidUtilities.dp(7));
+        if (MaterialYou.enabled()) {
+            MaterialYou.Type.BODY_SMALL.apply(this);
+            setPadding(AndroidUtilities.dp(8), AndroidUtilities.dp(4), AndroidUtilities.dp(8), AndroidUtilities.dp(4));
+            setMinHeight(AndroidUtilities.dp(24));
+        }
         setGravity(Gravity.CENTER_VERTICAL);
 
         parentView.addView(this, LayoutHelper.createFrame(LayoutHelper.WRAP_CONTENT, LayoutHelper.WRAP_CONTENT, Gravity.LEFT | Gravity.TOP, 5, 0, 5, 3));
@@ -60,6 +66,7 @@ public class Tooltip extends TextView {
         View view = anchor;
 
         while (view != containerView) {
+            if (!(view.getParent() instanceof View)) return;
             top += view.getTop();
             left += view.getLeft();
             view = (View) view.getParent();
@@ -94,9 +101,22 @@ public class Tooltip extends TextView {
         if (getVisibility() != VISIBLE) {
             setAlpha(0f);
             setVisibility(VISIBLE);
-            animator = animate().setDuration(300).alpha(1f).setListener(null);
+            animator = animate().setDuration(MaterialYou.enabled() && !MaterialYou.motionEnabled() ? 0 : 300).alpha(1f).setListener(null);
             animator.start();
         }
+    }
+
+    @Override
+    protected void onDetachedFromWindow() {
+        AndroidUtilities.cancelRunOnUIThread(dismissRunnable);
+        if (animator != null) {
+            animator.setListener(null);
+            animator.cancel();
+            animator = null;
+        }
+        anchor = null;
+        showing = false;
+        super.onDetachedFromWindow();
     }
 
     public void hide() {

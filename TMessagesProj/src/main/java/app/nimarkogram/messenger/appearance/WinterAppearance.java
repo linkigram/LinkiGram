@@ -19,11 +19,11 @@ public final class WinterAppearance {
     }
 
     public static boolean hasWallpaperSnow() {
-        return wallpaperSnow;
+        return wallpaperSnow && !MaterialYou.enabled();
     }
 
     public static boolean isHolidayStyleEnabled() {
-        return holidayStyle;
+        return holidayStyle && !MaterialYou.enabled();
     }
 
     public static void setWallpaperSnow(boolean enabled) {

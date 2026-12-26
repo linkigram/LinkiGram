@@ -8,6 +8,8 @@
 
 package org.telegram.ui.Cells;
 
+import app.nimarkogram.messenger.appearance.MaterialSymbols;
+import app.nimarkogram.messenger.appearance.MaterialYou;
 import android.animation.Animator;
 import android.animation.AnimatorListenerAdapter;
 import android.animation.ObjectAnimator;
@@ -121,14 +123,20 @@ public class TextCheckCell extends FrameLayout {
         textView = new TextView(context);
         textView.setTypeface(AndroidUtilities.regular());
         ThemeBind.textColor(textView, dialog ? Theme.key_dialogTextBlack : Theme.key_windowBackgroundWhiteBlackText, resourcesProvider);
-        textView.setTextSize(TypedValue.COMPLEX_UNIT_DIP, 16);
+        if (MaterialYou.enabled()) MaterialYou.Type.BODY_LARGE.apply(textView);
+        else {
+            textView.setTextSize(TypedValue.COMPLEX_UNIT_DIP, 16);
+        }
         textView.setGravity((LocaleController.isRTL ? Gravity.RIGHT : Gravity.LEFT) | Gravity.CENTER_VERTICAL);
         addView(textView, LayoutHelper.createFrame(LayoutHelper.MATCH_PARENT, LayoutHelper.MATCH_PARENT, (LocaleController.isRTL ? Gravity.RIGHT : Gravity.LEFT) | Gravity.TOP, LocaleController.isRTL ? 70 : padding, 0, LocaleController.isRTL ? padding : 70, 0));
 
         valueTextView = new TextView(context);
         valueTextView.setTypeface(AndroidUtilities.regular());
         ThemeBind.textColor(valueTextView, dialog ? Theme.key_dialogIcon : Theme.key_windowBackgroundWhiteGrayText2, resourcesProvider);
-        valueTextView.setTextSize(TypedValue.COMPLEX_UNIT_DIP, 13);
+        if (MaterialYou.enabled()) MaterialYou.Type.BODY_MEDIUM.apply(valueTextView);
+        else {
+            valueTextView.setTextSize(TypedValue.COMPLEX_UNIT_DIP, 13);
+        }
         valueTextView.setGravity(LocaleController.isRTL ? Gravity.RIGHT : Gravity.LEFT);
         valueTextView.setLines(1);
         valueTextView.setMaxLines(1);
@@ -139,7 +147,7 @@ public class TextCheckCell extends FrameLayout {
 
         checkBox = new Switch(context, resourcesProvider);
         checkBox.setColors(Theme.key_switchTrack, Theme.key_switchTrackChecked, Theme.key_windowBackgroundWhite, Theme.key_windowBackgroundWhite);
-        addView(checkBox, LayoutHelper.createFrame(37, 20, (LocaleController.isRTL ? Gravity.LEFT : Gravity.RIGHT) | Gravity.CENTER_VERTICAL, 22, 0, 22, 0));
+        addView(checkBox, Switch.layoutParams(20, (LocaleController.isRTL ? Gravity.LEFT : Gravity.RIGHT) | Gravity.CENTER_VERTICAL, 22));
 
         setClipChildren(false);
         isRTL = LocaleController.isRTL;
@@ -303,7 +311,7 @@ public class TextCheckCell extends FrameLayout {
         addView(valueTextView, LayoutHelper.createFrame(LayoutHelper.WRAP_CONTENT, LayoutHelper.WRAP_CONTENT, (LocaleController.isRTL ? Gravity.RIGHT : Gravity.LEFT) | Gravity.TOP, LocaleController.isRTL ? 70 : textPadding, 35, LocaleController.isRTL ? textPadding : 70, 0));
 
         removeView(checkBox);
-        addView(checkBox, LayoutHelper.createFrame(37, 20, (LocaleController.isRTL ? Gravity.LEFT : Gravity.RIGHT) | Gravity.CENTER_VERTICAL, 22, 0, 22, 0));
+        addView(checkBox, Switch.layoutParams(20, (LocaleController.isRTL ? Gravity.LEFT : Gravity.RIGHT) | Gravity.CENTER_VERTICAL, 22));
     }
 
     public void setColors(int key, int switchKey, int switchKeyChecked, int switchThumb, int switchThumbChecked) {
@@ -642,7 +650,7 @@ public class TextCheckCell extends FrameLayout {
         valueParams.rightMargin = LocaleController.isRTL ? iconPadding : valueParams.rightMargin;
 
         imageView.setVisibility(VISIBLE);
-        imageView.setImageResource(resId);
+        imageView.setImageResource(MaterialSymbols.resolve(resId));
         imageView.setPadding(0, 0, 0, 0);
         imageView.setBackground(null);
         imageView.setColorFilter(new PorterDuffColorFilter(
@@ -662,7 +670,7 @@ public class TextCheckCell extends FrameLayout {
         }
         imageView.setVisibility(VISIBLE);
         imageView.setPadding(AndroidUtilities.dp(2), AndroidUtilities.dp(2), AndroidUtilities.dp(2), AndroidUtilities.dp(2));
-        imageView.setImageResource(resId);
+        imageView.setImageResource(MaterialSymbols.resolve(resId));
         imageView.setColorFilter(new PorterDuffColorFilter(Color.WHITE, PorterDuff.Mode.SRC_IN));
         imageView.setBackground(Theme.createRoundRectDrawable(AndroidUtilities.dp(9), color));
     }

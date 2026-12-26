@@ -8,6 +8,7 @@
 
 package org.telegram.ui.Cells;
 
+import app.nimarkogram.messenger.appearance.MaterialYou;
 import org.telegram.messenger.FileLog;
 import android.animation.Animator;
 import android.animation.ObjectAnimator;
@@ -80,7 +81,10 @@ public class TextInfoPrivacyCell extends FrameLayout implements Theme.Colorable 
             }
         };
         textView.setTypeface(AndroidUtilities.regular());
-        textView.setTextSize(TypedValue.COMPLEX_UNIT_DIP, 14);
+        if (MaterialYou.enabled()) MaterialYou.Type.BODY_MEDIUM.apply(textView);
+        else {
+            textView.setTextSize(TypedValue.COMPLEX_UNIT_DIP, 14);
+        }
         textView.setGravity(LocaleController.isRTL ? Gravity.RIGHT : Gravity.LEFT);
         textView.setPadding(0, AndroidUtilities.dp(10), 0, AndroidUtilities.dp(17));
         textView.setMovementMethod(LinkMovementMethod.getInstance());

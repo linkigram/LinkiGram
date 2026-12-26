@@ -1,5 +1,7 @@
 package org.telegram.ui;
 
+import app.nimarkogram.messenger.appearance.MaterialYou;
+
 import app.exteraless.motion.LinkiMotion.Key;
 import app.exteraless.motion.LinkiMotion;
 import app.exteraless.appearance.TabStyle;
@@ -155,6 +157,25 @@ public class MainTabsLayout extends AnimatedLinearLayout implements ItemOptions.
         int width = MeasureSpec.getSize(widthMeasureSpec);
         final int height = MeasureSpec.getSize(heightMeasureSpec);
         final int tabHeight = height - getPaddingTop() - getPaddingBottom();
+        if (navigation && MaterialYou.enabled()) {
+            final boolean rail = getOrientation() == VERTICAL;
+            int count = 0;
+            for (int i = 0; i < getChildCount(); i++) if (isViewVisible(getChildAt(i))) count++;
+            int room = Math.max(0, width - getPaddingLeft() - getPaddingRight());
+            int itemHeight = rail ? dp(MainTabsUiHelper.getTabsViewHeightDp() + MainTabsUiHelper.RAIL_ITEM_SPACE) : tabHeight;
+            int position = 0;
+            for (int i = 0; i < getChildCount(); i++) {
+                View item = getChildAt(i);
+                int itemWidth = rail ? room : room / Math.max(1, count);
+                if (!rail && count > 0 && position < room % count) itemWidth++;
+                if (isViewVisible(item)) position++;
+                item.measure(MeasureSpec.makeMeasureSpec(itemWidth, MeasureSpec.EXACTLY),
+                        MeasureSpec.makeMeasureSpec(Math.max(0, itemHeight), MeasureSpec.EXACTLY));
+            }
+            setMeasuredDimension(width, height);
+            calculateTotalSizesAfterMeasure();
+            return;
+        }
 
         if (maxWidthPx > 0 && width > maxWidthPx) {
             width = maxWidthPx;
@@ -364,6 +385,10 @@ public class MainTabsLayout extends AnimatedLinearLayout implements ItemOptions.
     private void checkVisualWidth() {
         for (int a = 0, N = getEntriesCount(); a < N; a++) {
             final ListAnimator.Entry<Holder> entry = getEntry(a);
+            if (navigation && MaterialYou.enabled()) {
+                if (getOrientation() == VERTICAL) entry.item.view.setTranslationX(0);
+                else entry.item.view.setTranslationY(0);
+            }
             if (spacing != 0) {
                 entry.item.view.setTranslationX(getPaddingLeft() + entry.getRectF().left
                         + spacing * a - entry.item.view.getLeft());
@@ -390,6 +415,7 @@ public class MainTabsLayout extends AnimatedLinearLayout implements ItemOptions.
     }
 
     private View findSelectedTab() {
+        if (getOrientation() == VERTICAL) return null;
         for (int a = 0, N = getChildCount(); a < N; a++) {
             final View child = getChildAt(a);
             if (isAvailableTab(child)) {
@@ -405,7 +431,10 @@ public class MainTabsLayout extends AnimatedLinearLayout implements ItemOptions.
     private void setSkipDrawSelector(boolean skipDrawSelector) {
         drawCustomSelector = skipDrawSelector;
         if (drawCustomSelector) {
-            selectorPaint.setColor(Theme.multAlpha(Option.ACTIVE.get(Theme.getColor(Theme.key_glass_tabSelected, resourcesProvider)), 0.09f));
+            var palette = MainTabsUiHelper.palette(resourcesProvider);
+            selectorPaint.setColor(navigation && palette != null
+                    ? palette.color(app.nimarkogram.messenger.appearance.ClientTheme.SURFACE_SELECTED)
+                    : Theme.multAlpha(Option.ACTIVE.get(Theme.getColor(Theme.key_glass_tabSelected, resourcesProvider)), 0.09f));
         }
         for (int a = 0, N = getChildCount(); a < N; a++) {
             final View child = getChildAt(a);
@@ -469,9 +498,9 @@ public class MainTabsLayout extends AnimatedLinearLayout implements ItemOptions.
         }
 
         super.dispatchDraw(canvas);
-        holidayGarland.draw(canvas, resourcesProvider == null ? Theme.isCurrentThemeDark() : resourcesProvider.isDark());
+        if (!MaterialYou.enabled()) holidayGarland.draw(canvas, resourcesProvider == null ? Theme.isCurrentThemeDark() : resourcesProvider.isDark());
 
-        if (drawTopDivider && MainTabsUiHelper.isMaterial3NavigationBar()) {
+        if (!MaterialYou.enabled() && drawTopDivider && MainTabsUiHelper.isMaterial3NavigationBar()) {
             dividerPaint.setColor(Theme.getDividerColor(resourcesProvider));
             canvas.drawLine(0, 1, getMeasuredWidth(), 1, dividerPaint);
         }

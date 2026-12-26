@@ -8,6 +8,7 @@
 
 package org.telegram.ui.Components;
 
+import app.nimarkogram.messenger.appearance.MaterialYou;
 import app.exteraless.motion.LinkiMotion.Key;
 import app.exteraless.motion.LinkiMotion;
 import android.animation.ObjectAnimator;
@@ -41,6 +42,7 @@ public class RadioButton extends View {
 
     private float progress;
     private ObjectAnimator checkAnimator;
+    private MaterialCheckAnimation materialAnimation;
 
     private boolean attachedToWindow;
     private boolean isChecked;
@@ -120,6 +122,7 @@ public class RadioButton extends View {
     }
 
     private void cancelCheckAnimator() {
+        if (materialAnimation != null) materialAnimation.cancel();
         if (checkAnimator != null) {
             checkAnimator.cancel();
         }
@@ -142,6 +145,8 @@ public class RadioButton extends View {
     protected void onDetachedFromWindow() {
         super.onDetachedFromWindow();
         attachedToWindow = false;
+        cancelCheckAnimator();
+        setProgress(isChecked ? 1f : 0f);
     }
 
     public void setChecked(boolean checked, boolean animated) {
@@ -150,7 +155,11 @@ public class RadioButton extends View {
         }
         isChecked = checked;
 
-        if (attachedToWindow && animated) {
+        if (attachedToWindow && animated && MaterialYou.motionEnabled()) {
+            if (materialAnimation == null) materialAnimation = new MaterialCheckAnimation(this::setProgress);
+            materialAnimation.start(progress, checked ? 1f : 0f);
+        } else if (attachedToWindow && animated && !MaterialYou.enabled()) {
+            cancelCheckAnimator();
             animateToCheckedState(checked);
         } else {
             cancelCheckAnimator();
@@ -164,6 +173,15 @@ public class RadioButton extends View {
 
     @Override
     protected void onDraw(Canvas canvas) {
+        if (MaterialYou.enabled() && icon == null) {
+            float cx = getWidth() / 2f, cy = getHeight() / 2f;
+            float radius = Math.min(Math.min(cx, cy), AndroidUtilities.dpf2(10));
+            paint.setColor(ColorUtils.blendARGB(color, checkedColor, progress));
+            checkedPaint.setColor(checkedColor);
+            canvas.drawCircle(cx, cy, Math.max(0, radius - paint.getStrokeWidth() / 2f), paint);
+            canvas.drawCircle(cx, cy, radius * .5f * progress, checkedPaint);
+            return;
+        }
         float circleProgress;
         if (progress <= 0.5f) {
             paint.setColor(color);

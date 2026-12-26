@@ -470,7 +470,7 @@ public final class ExteraConfig {
 
     public static boolean getNewLoadingStyle() {
         ensureLoaded();
-        return AppearanceConfig.newLoadingStyle.Bool();
+        return AppearanceConfig.newLoadingStyle();
     }
 
     public static void setNewLoadingStyle(boolean value) {
@@ -496,7 +496,7 @@ public final class ExteraConfig {
 
     public static boolean getNewChatHeaderStyle() {
         ensureLoaded();
-        return AppearanceConfig.newChatHeaderStyle.Bool();
+        return AppearanceConfig.newChatHeaderStyle();
     }
 
     public static void setNewChatHeaderStyle(boolean value) {
@@ -506,7 +506,7 @@ public final class ExteraConfig {
 
     public static boolean getNewNavigationBarStyle() {
         ensureLoaded();
-        return AppearanceConfig.newNavigationBarStyle.Bool();
+        return AppearanceConfig.newNavigationBarStyle();
     }
 
     public static void setNewNavigationBarStyle(boolean value) {

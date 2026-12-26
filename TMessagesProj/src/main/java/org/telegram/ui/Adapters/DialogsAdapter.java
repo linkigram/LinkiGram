@@ -247,7 +247,7 @@ public class DialogsAdapter extends RecyclerListView.SelectionAdapter implements
 
     public int fixScrollGap(RecyclerListView animationSupportListView, int p, int offset, boolean hasHiddenArchive, boolean hasStories, boolean hasTabs, boolean oppened) {
 //        int itemsToEnd = getItemCount() - p;
-        int cellHeight = AndroidUtilities.dp(SharedConfig.useThreeLinesLayout ? 76 : 70);
+        int cellHeight = AndroidUtilities.dp(DialogCell.baseHeightDp(SharedConfig.useThreeLinesLayout));
 //        int bottom = offset + animationSupportListView.getPaddingTop() + itemsToEnd * cellHeight + itemsToEnd - 1;
         //fix height changed
         int top = offset + animationSupportListView.getPaddingTop() - p * cellHeight - p;
@@ -1039,6 +1039,8 @@ public class DialogsAdapter extends RecyclerListView.SelectionAdapter implements
                     DialogCell cell = (DialogCell) holder.itemView;
                     cell.isHiddenInCommunity = communityId != 0 && ChatObject.isHiddenInCommunity(currentAccount, dialog.id);
                     cell.useSeparator = nextDialog != null;
+                    Object previous = getItem(i - 1);
+                    cell.startsDialogGroup = !(previous instanceof TLRPC.Dialog prior) || prior.pinned != dialog.pinned;
                     cell.fullSeparator = nextDialog != null && dialog.pinned && !nextDialog.pinned;
                     if (dialogsType == DialogsActivity.DIALOGS_TYPE_DEFAULT) {
                         if (AndroidUtilities.isTablet()) {
@@ -1551,7 +1553,7 @@ public class DialogsAdapter extends RecyclerListView.SelectionAdapter implements
                     height = AndroidUtilities.displaySize.y - ActionBar.getCurrentActionBarHeight() - AndroidUtilities.statusBarHeight;
                 }
                 height -= blurOffset;
-                int cellHeight = AndroidUtilities.dp(SharedConfig.useThreeLinesLayout ? 76 : 70);
+                int cellHeight = AndroidUtilities.dp(DialogCell.baseHeightDp(SharedConfig.useThreeLinesLayout));
                 int dialogsHeight = 0;
                 for (int i = 0; i < size; i++) {
                     if (itemInternals.get(i).viewType == VIEW_TYPE_DIALOG) {
@@ -1881,7 +1883,7 @@ public class DialogsAdapter extends RecyclerListView.SelectionAdapter implements
             if (itemInternals.get(position).isForumCell && !collapsedView) {
                 return AndroidUtilities.dp(SharedConfig.useThreeLinesLayout ? 86 : 91) + 1;
             } else {
-                return AndroidUtilities.dp(SharedConfig.useThreeLinesLayout ? 76 : 70) + 1;
+                return AndroidUtilities.dp(DialogCell.baseHeightDp(SharedConfig.useThreeLinesLayout)) + 1;
             }
         }
         return 0;

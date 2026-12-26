@@ -8,6 +8,7 @@
 
 package org.telegram.ui.Components;
 
+import app.nimarkogram.messenger.appearance.MaterialYou;
 import app.exteraless.motion.LinkiMotion.Key;
 import app.exteraless.motion.LinkiMotion;
 import static org.telegram.messenger.AndroidUtilities.dp;
@@ -202,14 +203,26 @@ public class Switch extends View implements Theme.Colorable {
         }
     }
 
-    /** Новый (exteraGram) стиль тумблера — тот же слот, что рисует {@code drawExteraSwitch}. */
-    private static boolean isExteraSwitchStyle() {
+    public static int effectiveStyle() {
+        if (MaterialYou.enabled()) return SWITCH_STYLE_M3;
         int style = NaConfig.INSTANCE.getSwitchStyle().Int();
+        return style == SWITCH_STYLE_M3 ? SWITCH_STYLE_MD3 : style;
+    }
+
+    private static boolean isExteraSwitchStyle() {
+        int style = effectiveStyle();
         return style == SWITCH_STYLE_MD3 || style == SWITCH_STYLE_M3;
     }
 
     private static boolean isMaterial3SwitchStyle() {
-        return NaConfig.INSTANCE.getSwitchStyle().Int() == SWITCH_STYLE_M3;
+        return effectiveStyle() == SWITCH_STYLE_M3;
+    }
+
+    public static android.widget.FrameLayout.LayoutParams layoutParams(int height, int gravity, int margin) {
+        if (MaterialYou.enabled()) {
+            return LayoutHelper.createFrame(52, 48, gravity, 16, 0, 16, 0);
+        }
+        return LayoutHelper.createFrame(37, height, gravity, margin, 0, margin, 0);
     }
 
     /**
@@ -291,7 +304,7 @@ public class Switch extends View implements Theme.Colorable {
             rippleDrawable.setHotspot(isChecked ? 0 : AndroidUtilities.dp(100), AndroidUtilities.dp(18));
         }
         rippleDrawable.setState(value ? pressedState : StateSet.NOTHING);
-        animatorPressed.setValue(value && isMaterial3SwitchStyle(), attachedToWindow);
+        animatorPressed.setValue(value && isMaterial3SwitchStyle(), attachedToWindow && MaterialYou.motionEnabled());
         invalidate();
     }
 
@@ -315,9 +328,7 @@ public class Switch extends View implements Theme.Colorable {
         cancelCheckAnimator();
         if (isMaterial3SwitchStyle()) {
             checkSpringAnimator = new SpringAnimation(this, PROGRESS_PROPERTY)
-                    .setSpring(new SpringForce(newCheckedState ? 1f : 0f)
-                            .setDampingRatio(0.65f)
-                            .setStiffness(510f))
+                    .setSpring(MaterialYou.Spring.FAST_SPATIAL.force(newCheckedState ? 1f : 0f))
                     .setMinimumVisibleChange(0.001f)
                     .setStartValue(progress);
             checkSpringAnimator.start();
@@ -376,6 +387,10 @@ public class Switch extends View implements Theme.Colorable {
     protected void onDetachedFromWindow() {
         super.onDetachedFromWindow();
         attachedToWindow = false;
+        cancelCheckAnimator();
+        cancelIconAnimator();
+        setProgress(isChecked ? 1f : 0f);
+        setIconProgress(drawIconType == 0 ? 1f : 0f);
     }
 
     public void setOnCheckedChangeListener(OnCheckedChangeListener listener) {
@@ -400,6 +415,7 @@ public class Switch extends View implements Theme.Colorable {
     }
 
     public void setChecked(boolean checked, int iconType, boolean animated) {
+        if (MaterialYou.enabled() && !MaterialYou.motionEnabled()) animated = false;
         if (checked != isChecked) {
             isChecked = checked;
             if (attachedToWindow && animated) {
@@ -501,7 +517,7 @@ public class Switch extends View implements Theme.Colorable {
             return;
         }
 
-        int switchStyle = NaConfig.INSTANCE.getSwitchStyle().Int();
+        int switchStyle = effectiveStyle();
         if (switchStyle != SWITCH_STYLE_DEFAULT) {
             drawCustomSwitch(canvas, switchStyle);
             return;
@@ -973,12 +989,12 @@ public class Switch extends View implements Theme.Colorable {
             outlinePaint = new Paint(Paint.ANTI_ALIAS_FLAG);
             outlinePaint.setStyle(Paint.Style.STROKE);
         }
-        final float cx = app.exteraless.appearance.Material3SwitchHelper.thumbCenterX(width, progress);
+        final float cx = app.exteraless.appearance.Material3SwitchHelper.thumbCenterX(width, getLayoutDirection() == LAYOUT_DIRECTION_RTL ? 1f - progress : progress);
         final float cy = height / 2f;
-        final int trackOff = processColor(app.exteraless.appearance.Material3SwitchHelper.unselectedTrackColor(trackColorKey, resourcesProvider));
+        final int trackOff = processColor(Theme.getColor(Theme.key_switchTrack, resourcesProvider));
         final int trackOn = processColor(Theme.getColor(trackCheckedColorKey, resourcesProvider));
-        final int thumbOff = processColor(app.exteraless.appearance.Material3SwitchHelper.unselectedThumbColor(trackColorKey, resourcesProvider));
-        final int thumbOn = processColor(app.exteraless.appearance.Material3SwitchHelper.selectedThumbColor(thumbCheckedColorKey, resourcesProvider));
+        final int thumbOff = processColor(Theme.getColor(Theme.key_checkboxSquareUnchecked, resourcesProvider));
+        final int thumbOn = processColor(Theme.getColor(Theme.key_switchTrackBlueThumbChecked, resourcesProvider));
 
         for (int a = 0; a < 2; a++) {
             if (a == 1 && overrideColorProgress == 0) {
@@ -1036,7 +1052,7 @@ public class Switch extends View implements Theme.Colorable {
             final float iconFactor = drawIconType == 1 || drawIconType == 2 || iconAnimator != null
                     ? 1f
                     : (iconDrawable != null ? animatorIconVisibility.getFloatValue() : 0f);
-            app.exteraless.appearance.Material3SwitchHelper.setThumbBounds(rectF, cx + offset, cy + offset, progress, isChecked, iconFactor, animatorPressed.getFloatValue());
+            app.exteraless.appearance.Material3SwitchHelper.setThumbBounds(rectF, cx + offset, cy + offset, progress, iconFactor, animatorPressed.getFloatValue());
             final float thumbRadius = rectF.height() / 2f;
             target.drawRoundRect(rectF, thumbRadius, thumbRadius, paint);
             if (a == 0) {

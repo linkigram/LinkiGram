@@ -8,6 +8,8 @@
 
 package org.telegram.ui.Cells;
 
+import app.nimarkogram.messenger.appearance.MaterialSymbols;
+import app.nimarkogram.messenger.appearance.MaterialYou;
 import android.content.Context;
 import android.graphics.Canvas;
 import android.graphics.PorterDuff;
@@ -40,7 +42,10 @@ public class TextDetailSettingsCell extends FrameLayout {
         textView = new EmojiTextView(context);
         textView.setTypeface(AndroidUtilities.regular());
         ThemeBind.textColor(textView, Theme.key_windowBackgroundWhiteBlackText);
-        textView.setTextSize(TypedValue.COMPLEX_UNIT_DIP, 16);
+        if (MaterialYou.enabled()) MaterialYou.Type.BODY_LARGE.apply(textView);
+        else {
+            textView.setTextSize(TypedValue.COMPLEX_UNIT_DIP, 16);
+        }
         textView.setLines(1);
         textView.setMaxLines(1);
         textView.setSingleLine(true);
@@ -51,7 +56,10 @@ public class TextDetailSettingsCell extends FrameLayout {
         valueTextView = new EmojiTextView(context);
         valueTextView.setTypeface(AndroidUtilities.regular());
         ThemeBind.textColor(valueTextView, Theme.key_windowBackgroundWhiteGrayText2);
-        valueTextView.setTextSize(TypedValue.COMPLEX_UNIT_DIP, 13);
+        if (MaterialYou.enabled()) MaterialYou.Type.BODY_MEDIUM.apply(valueTextView);
+        else {
+            valueTextView.setTextSize(TypedValue.COMPLEX_UNIT_DIP, 13);
+        }
         valueTextView.setGravity(LocaleController.isRTL ? Gravity.RIGHT : Gravity.LEFT);
         valueTextView.setLines(1);
         valueTextView.setMaxLines(1);
@@ -71,6 +79,15 @@ public class TextDetailSettingsCell extends FrameLayout {
 
     @Override
     protected void onMeasure(int widthMeasureSpec, int heightMeasureSpec) {
+        if (MaterialYou.enabled()) {
+            LayoutParams details = (LayoutParams) valueTextView.getLayoutParams();
+            details.topMargin = AndroidUtilities.dp(12) + MaterialYou.Type.BODY_LARGE.linePx();
+            int content = details.topMargin + MaterialYou.Type.BODY_MEDIUM.linePx() + AndroidUtilities.dp(12);
+            setMinimumHeight(Math.max(content, AndroidUtilities.dp(MaterialYou.LIST_DOUBLE)));
+            super.onMeasure(MeasureSpec.makeMeasureSpec(MeasureSpec.getSize(widthMeasureSpec), MeasureSpec.EXACTLY),
+                    MeasureSpec.makeMeasureSpec(0, MeasureSpec.UNSPECIFIED));
+            return;
+        }
         if (!multiline) {
             final float shift = app.exteraless.appearance.M3ListItems.enabled() ? AndroidUtilities.dp(4) : 0;
             textView.setTranslationY(shift);
@@ -120,7 +137,7 @@ public class TextDetailSettingsCell extends FrameLayout {
     public void setTextAndValueAndIcon(String text, CharSequence value, int resId, boolean divider) {
         textView.setText(text);
         valueTextView.setText(value);
-        imageView.setImageResource(resId);
+        imageView.setImageResource(MaterialSymbols.resolve(resId));
         imageView.setVisibility(VISIBLE);
         textView.setPadding(LocaleController.isRTL ? 0 : AndroidUtilities.dp(50), 0, LocaleController.isRTL ? AndroidUtilities.dp(50) : 0, 0);
         valueTextView.setPadding(LocaleController.isRTL ? 0 : AndroidUtilities.dp(50), 0, LocaleController.isRTL ? AndroidUtilities.dp(50) : 0, multiline ? AndroidUtilities.dp(12) : 0);

@@ -1,5 +1,7 @@
 package org.telegram.ui;
 
+import app.nimarkogram.messenger.appearance.MaterialYou;
+
 import app.exteraless.appearance.TabStyle;
 import app.exteraless.appearance.TabStyle.Option;
 import static org.telegram.messenger.AndroidUtilities.dp;
@@ -331,6 +333,12 @@ public class MainTabsActivity extends ViewPagerActivity implements NotificationC
     protected FrameLayout createContentView(Context context) {
         return new FrameLayout(context) {
             @Override
+            protected void onSizeChanged(int w, int h, int oldw, int oldh) {
+                super.onSizeChanged(w, h, oldw, oldh);
+                if (MaterialYou.enabled()) requestApplyInsets();
+            }
+
+            @Override
             protected void onLayout(boolean changed, int left, int top, int right, int bottom) {
                 super.onLayout(changed, left, top, right, bottom);
                 checkUi_tabsPosition();
@@ -372,26 +380,36 @@ public class MainTabsActivity extends ViewPagerActivity implements NotificationC
 
     private boolean tabletLayout;
     public void updateLayout() {
-//        if (tabletLayout == AndroidUtilities.isTablet()) return;
-//        tabletLayout = AndroidUtilities.isTablet();
-//
-//        final boolean isUpdateLayoutVisible = updateLayoutWrapper.isUpdateLayoutVisible();
-//        final int updateLayoutHeight = isUpdateLayoutVisible ? dp(UpdateLayoutWrapper.HEIGHT) : 0;
-//        int bottomMargin = isUpdateLayoutVisible ? (navigationBarHeight + updateLayoutHeight) : 0;
-//        if (tabletLayout) {
-//            bottomMargin = Math.max(bottomMargin, navigationBarHeight + dp(DialogsActivity.MAIN_TABS_HEIGHT_WITH_MARGINS));
-//        }
-//        final FrameLayout.LayoutParams lp = new FrameLayout.LayoutParams(LayoutHelper.MATCH_PARENT, LayoutHelper.MATCH_PARENT, Gravity.FILL);
-//        if (tabletLayout) {
-//            lp.leftMargin = dp(6);
-//            lp.rightMargin = dp(6);
-//            lp.topMargin = dp(6);
-//        }
-//        lp.bottomMargin = bottomMargin;
-//
-//        viewPager.setLayoutParams(lp);
-//        viewPager.setTabletLayout(tabletLayout);
-//        checkUi_fadeView();
+        if (contentView != null) contentView.requestApplyInsets();
+    }
+
+    private void updateNavigationLayout(Insets insets) {
+        final int width = contentView.getWidth() > 0 ? contentView.getWidth() : AndroidUtilities.displaySize.x;
+        final int height = contentView.getHeight() > 0 ? contentView.getHeight() : AndroidUtilities.displaySize.y;
+        final int top = insets.top + dp(MainTabsUiHelper.RAIL_TOP_SPACE);
+        final int itemHeight = dp(MainTabsUiHelper.getTabsViewHeightDp() + MainTabsUiHelper.RAIL_ITEM_SPACE);
+        boolean rail = MaterialYou.enabled() && !MainTabsLayout.isBottomNavigationHidden()
+                && width - insets.left - insets.right >= dp(600)
+                && height - top - insets.bottom >= 4 * itemHeight;
+        if (tabletLayout != rail) {
+            tabletLayout = rail;
+            tabsView.setOrientation(rail ? android.widget.LinearLayout.VERTICAL : android.widget.LinearLayout.HORIZONTAL);
+            tabsView.setBackgroundColor(MainTabsUiHelper.navigationSurface(resourceProvider, rail));
+            tabsViewWrapper.setLayoutParams(rail
+                    ? LayoutHelper.createFrame(MainTabsUiHelper.RAIL_WIDTH, LayoutHelper.MATCH_PARENT, Gravity.START)
+                    : LayoutHelper.createFrame(LayoutHelper.MATCH_PARENT, LayoutHelper.WRAP_CONTENT, Gravity.BOTTOM));
+            tabsView.setLayoutParams(LayoutHelper.createFrame(LayoutHelper.MATCH_PARENT,
+                    rail ? LayoutHelper.MATCH_PARENT : MainTabsUiHelper.getTabsViewHeightDp()));
+            tabsView.setPadding(0, 0, 0, 0);
+        }
+        if (rail) {
+            FrameLayout.LayoutParams lp = (FrameLayout.LayoutParams) tabsViewWrapper.getLayoutParams();
+            lp.width = dp(MainTabsUiHelper.RAIL_WIDTH) + (LocaleController.isRTL ? insets.right : insets.left);
+            tabsViewWrapper.setPadding(LocaleController.isRTL ? 0 : insets.left, 0, LocaleController.isRTL ? insets.right : 0, 0);
+            tabsView.setPadding(0, top, 0, insets.bottom);
+        } else {
+            MainTabsUiHelper.applyTabsBottomInset(tabsView, tabsViewWrapper, navigationBarHeight, insets.left, insets.right);
+        }
     }
 
     @Override
@@ -497,7 +515,7 @@ public class MainTabsActivity extends ViewPagerActivity implements NotificationC
                 }
 
                 selectTab(position, true);
-                if (Option.MOTION.get(1) == 0) viewPager.setPosition(position);
+                if (Option.MOTION.get(1) == 0 || MaterialYou.enabled() && !MaterialYou.motionEnabled()) viewPager.setPosition(position);
                 else viewPager.scrollToPosition(position);
                 if (Option.HAPTICS.get(1) != 0 && !NekoConfig.disableVibration.Bool()) {
                     v.performHapticFeedback(android.view.HapticFeedbackConstants.CLOCK_TICK);
@@ -514,32 +532,38 @@ public class MainTabsActivity extends ViewPagerActivity implements NotificationC
 
         iBlur3SourceColor.setColor(getThemedColor(Theme.key_windowBackgroundWhite));
 
-        final ViewPositionWatcher viewPositionWatcher = new ViewPositionWatcher(contentView);
-
-        BlurredBackgroundDrawableViewFactory iBlur3FactoryGlass = new BlurredBackgroundDrawableViewFactory(
-            iBlur3SourceTabGlass != null ? iBlur3SourceTabGlass : iBlur3SourceColor,
-            iBlur3SourceTabFrosted != null ? iBlur3SourceTabFrosted : iBlur3SourceColor,
-            iBlur3SourceColor);
-        iBlur3FactoryGlass.setSourceRootView(viewPositionWatcher, contentView);
-        iBlur3FactoryGlass.setLiquidGlassEffectAllowed(true);
-
-        tabsViewBackground = iBlur3FactoryGlass.create(tabsView, BlurredBackgroundProviderImpl.mainTabs(resourceProvider));
-        tabsViewBackground.setThickness(dp(16));
-        tabsViewBackground.setIntensity(1f);
-        tabsViewBackground.setLiquidGlassMaterial(LiquidGlassEffect.Material.CLEAR);
-        tabsViewBackground.setRadius(MainTabsUiHelper.getBackgroundRadius());
-        tabsViewBackground.setPadding(MainTabsUiHelper.getBackgroundInset());
-        tabsViewBackground.setAlpha(TabStyle.alpha());
-        tabsView.setBackground(tabsViewBackground);
-
-        BlurredBackgroundDrawableViewFactory iBlur3FactoryFade = new BlurredBackgroundDrawableViewFactory(iBlur3SourceColor);
-        iBlur3FactoryFade.setSourceRootView(viewPositionWatcher, contentView);
-
         fadeView = new FadeView(context);
-        BlurredBackgroundWithFadeDrawable fadeDrawable = new BlurredBackgroundWithFadeDrawable(iBlur3FactoryFade.create(fadeView, null));
-        fadeDrawable.setFadeHeight(dp(60), true);
-        fadeView.setBackground(fadeDrawable);
+        if (MaterialYou.enabled()) {
+            tabsViewBackground = null;
+            tabsView.setBackgroundColor(MainTabsUiHelper.navigationSurface(resourceProvider, false));
+            fadeView.setVisibility(View.GONE);
+        } else {
+            final ViewPositionWatcher viewPositionWatcher = new ViewPositionWatcher(contentView);
 
+            BlurredBackgroundDrawableViewFactory iBlur3FactoryGlass = new BlurredBackgroundDrawableViewFactory(
+                iBlur3SourceTabGlass != null ? iBlur3SourceTabGlass : iBlur3SourceColor,
+                iBlur3SourceTabFrosted != null ? iBlur3SourceTabFrosted : iBlur3SourceColor,
+                iBlur3SourceColor);
+            iBlur3FactoryGlass.setSourceRootView(viewPositionWatcher, contentView);
+            iBlur3FactoryGlass.setLiquidGlassEffectAllowed(true);
+
+            tabsViewBackground = iBlur3FactoryGlass.create(tabsView, BlurredBackgroundProviderImpl.mainTabs(resourceProvider));
+            tabsViewBackground.setThickness(dp(16));
+            tabsViewBackground.setIntensity(1f);
+            tabsViewBackground.setLiquidGlassMaterial(LiquidGlassEffect.Material.CLEAR);
+            tabsViewBackground.setRadius(MainTabsUiHelper.getBackgroundRadius());
+            tabsViewBackground.setPadding(MainTabsUiHelper.getBackgroundInset());
+            tabsViewBackground.setAlpha(TabStyle.alpha());
+            tabsView.setBackground(tabsViewBackground);
+
+            BlurredBackgroundDrawableViewFactory iBlur3FactoryFade = new BlurredBackgroundDrawableViewFactory(iBlur3SourceColor);
+            iBlur3FactoryFade.setSourceRootView(viewPositionWatcher, contentView);
+
+            BlurredBackgroundWithFadeDrawable fadeDrawable = new BlurredBackgroundWithFadeDrawable(iBlur3FactoryFade.create(fadeView, null));
+            fadeDrawable.setFadeHeight(dp(60), true);
+            fadeView.setBackground(fadeDrawable);
+
+        }
         contentView.addView(fadeView, LayoutHelper.createFrame(LayoutHelper.MATCH_PARENT, 0, Gravity.BOTTOM));
 
         miniPlayer = new app.exteraless.player.PlayerMiniView(context, this, resourceProvider);
@@ -1260,21 +1284,24 @@ public class MainTabsActivity extends ViewPagerActivity implements NotificationC
         }
         {
             int bottomMargin = isUpdateLayoutVisible ? (navigationBarHeight + updateLayoutHeight) : 0;
-            if (tabletLayout) {
-                bottomMargin = Math.max(bottomMargin, navigationBarHeight + dp(DialogsActivity.MAIN_TABS_HEIGHT_WITH_MARGINS));
+            updateNavigationLayout(systemInsets);
+            int rail = tabletLayout ? dp(MainTabsUiHelper.RAIL_WIDTH) : 0;
+            int left = systemInsets.left + (LocaleController.isRTL ? 0 : rail);
+            int right = systemInsets.right + (LocaleController.isRTL ? rail : 0);
+            ViewGroup.MarginLayoutParams player = (ViewGroup.MarginLayoutParams) miniPlayer.getLayoutParams();
+            if (player.leftMargin != left || player.rightMargin != right) {
+                player.leftMargin = left;
+                player.rightMargin = right;
+                miniPlayer.setLayoutParams(player);
             }
             lp = (ViewGroup.MarginLayoutParams) viewPager.getLayoutParams();
-            if (lp.bottomMargin != bottomMargin || lp.leftMargin != systemInsets.left || lp.rightMargin != systemInsets.right) {
-                lp.leftMargin = systemInsets.left;
-                lp.rightMargin = systemInsets.right;
+            if (lp.bottomMargin != bottomMargin || lp.leftMargin != left || lp.rightMargin != right) {
+                lp.leftMargin = left;
+                lp.rightMargin = right;
                 lp.bottomMargin = bottomMargin;
                 viewPager.setLayoutParams(lp);
             }
         }
-
-        // В M3 системный отступ
-        // уходит внутрь панели, а обёртка его не держит
-        MainTabsUiHelper.applyTabsBottomInset(tabsView, tabsViewWrapper, navigationBarHeight, systemInsets.left, systemInsets.right);
 
         final WindowInsetsCompat consumed = isUpdateLayoutVisible ?
             insets.inset(0, 0, 0, navigationBarHeight) : insets;
@@ -1397,6 +1424,7 @@ public class MainTabsActivity extends ViewPagerActivity implements NotificationC
     }
 
     private void checkUi_fadeView() {
+        if (MaterialYou.enabled()) return;
         if (viewPager == null || fadeView == null || NaConfig.INSTANCE.getHideBottomNavigationBar().Bool()) {
             return;
         }
@@ -1420,7 +1448,7 @@ public class MainTabsActivity extends ViewPagerActivity implements NotificationC
         }
         final boolean hidden = NaConfig.INSTANCE.getHideBottomNavigationBar().Bool();
         final int updateLayoutHeight = updateLayoutWrapper.isUpdateLayoutVisible() ? dp(UpdateLayoutWrapper.HEIGHT) : 0;
-        final int tabsHeight = hidden ? 0 : dp(MainTabsUiHelper.getTabsViewHeightDp());
+        final int tabsHeight = hidden || tabletLayout ? 0 : dp(MainTabsUiHelper.getTabsViewHeightDp());
         final int gap = hidden || MainTabsUiHelper.isMaterial3NavigationBar() ? dp(12) : dp(4);
         final float factor = hidden ? 1f : animatorTabsVisible.getFloatValue();
         miniPlayer.setHostPosition(-(navigationBarHeight + updateLayoutHeight + tabsHeight + gap - dp(12)), factor);
@@ -1489,7 +1517,7 @@ public class MainTabsActivity extends ViewPagerActivity implements NotificationC
         final int hiddenY = normalY + dp(MainTabsHelper.isMainTabsHideTitleStyle() ? 30 : 40);
 
         final float factor = animatorTabsVisible.getFloatValue();
-        tabsViewWrapper.setTranslationY(lerp(hiddenY, normalY, factor));
+        tabsViewWrapper.setTranslationY(tabletLayout ? 0 : lerp(hiddenY, normalY, factor));
         tabsView.setEnabled(factor >= 1f);
         tabsView.setAlpha(factor);
         tabsView.setVisibility(factor > 0 ? View.VISIBLE : View.GONE);
@@ -1610,7 +1638,7 @@ public class MainTabsActivity extends ViewPagerActivity implements NotificationC
     private boolean accountSwitchHintShown;
 
     private void showAccountChangeHint() {
-        if (accountSwitchHintShown || NaConfig.INSTANCE.getHideBottomNavigationBar().Bool()) return;
+        if (tabletLayout || accountSwitchHintShown || NaConfig.INSTANCE.getHideBottomNavigationBar().Bool()) return;
 
         if (accountSwitchHint == null && HintsController.Hint.AccountSwitchHint.show()) {
             AndroidUtilities.runOnUIThread(() -> {
@@ -1648,6 +1676,7 @@ public class MainTabsActivity extends ViewPagerActivity implements NotificationC
     /** The one the tabs draw now; null with the blur off, they are on the color then. */
     @Nullable
     private GlassSourceRenderNode getActiveTabSource() {
+        if (MaterialYou.enabled()) return null;
         final GlassSettings settings = GlassEngine.getCurrentGlassSettings();
         if (!settings.isBlurEnabled) {
             return null;
@@ -1663,7 +1692,7 @@ public class MainTabsActivity extends ViewPagerActivity implements NotificationC
 
     private void scheduleTabGlassRefresh() {
         AndroidUtilities.cancelRunOnUIThread(refreshIdleTabGlass);
-        if (Build.VERSION.SDK_INT >= 33 && !isPaused() && tabsView != null) {
+        if (!MaterialYou.enabled() && Build.VERSION.SDK_INT >= 33 && !isPaused() && tabsView != null) {
             AndroidUtilities.runOnUIThread(refreshIdleTabGlass, TAB_CAPTURE_MAX_AGE_MS);
         }
     }
@@ -1725,6 +1754,7 @@ public class MainTabsActivity extends ViewPagerActivity implements NotificationC
 
     /** The tabs go to the capture of the page under them: the full width, the place of the shown tabs whatever they do. */
     private void blur3_updateFragmentsGlass() {
+        if (MaterialYou.enabled()) return;
         if (Build.VERSION.SDK_INT < Build.VERSION_CODES.S || iBlur3SourceTabGlass == null || contentView == null) {
             return;
         }
@@ -1756,6 +1786,7 @@ public class MainTabsActivity extends ViewPagerActivity implements NotificationC
     }
 
     private void blur3_invalidateBlur() {
+        if (MaterialYou.enabled()) return;
         blur3_updateFadeColors();
         if (Build.VERSION.SDK_INT < Build.VERSION_CODES.S || iBlur3SourceTabGlass == null || fragmentView == null) {
             return;
@@ -1784,6 +1815,9 @@ public class MainTabsActivity extends ViewPagerActivity implements NotificationC
     }
 
     private void blur3_updateColors() {
+        if (MaterialYou.enabled() && tabsView != null) {
+            tabsView.setBackgroundColor(MainTabsUiHelper.navigationSurface(resourceProvider, tabletLayout));
+        }
         blur3_invalidateBlur();
         if (tabsViewBackground != null) {
             tabsViewBackground.updateColors();

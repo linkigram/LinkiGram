@@ -1,5 +1,7 @@
 package org.telegram.ui.ActionBar;
 
+import app.nimarkogram.messenger.appearance.MaterialYou;
+
 import app.nimarkogram.messenger.appearance.ClientTheme;
 
 import android.graphics.Bitmap;
@@ -591,6 +593,10 @@ public class MessageDrawable extends Drawable {
         }
     }
 
+    private static int adjacentRadius() {
+        return Math.min(MaterialYou.enabled() ? MaterialYou.CORNER_XS : 6, SharedConfig.getEffectiveBubbleRadius());
+    }
+
     public void draw(Canvas canvas, Paint paintToUse) {
         if (!isOut && isCompact() && !renderingBackgroundCache) {
             return;
@@ -613,13 +619,13 @@ public class MessageDrawable extends Drawable {
             nearRad = overrideRoundRadius;
         } else if (overrideRounding > 0) {
             rad = AndroidUtilities.lerp(dp(SharedConfig.getEffectiveBubbleRadius()), Math.min(bounds.width(), bounds.height()) / 2, overrideRounding);
-            nearRad = AndroidUtilities.lerp(dp(Math.min(6, SharedConfig.getEffectiveBubbleRadius())), Math.min(bounds.width(), bounds.height()) / 2, overrideRounding);
+            nearRad = AndroidUtilities.lerp(dp(adjacentRadius()), Math.min(bounds.width(), bounds.height()) / 2, overrideRounding);
         } else if (currentType == TYPE_PREVIEW) {
             rad = dp(6);
             nearRad = dp(6);
         } else {
             rad = dp(SharedConfig.getEffectiveBubbleRadius());
-            nearRad = dp(Math.min(6, SharedConfig.getEffectiveBubbleRadius()));
+            nearRad = dp(adjacentRadius());
         }
         int smallRad = dp(6);
 
@@ -645,7 +651,7 @@ public class MessageDrawable extends Drawable {
         boolean invalidatePath;
         if (pathDrawCacheParams != null) {
             path = pathDrawCacheParams.path;
-            invalidatePath = pathDrawCacheParams.invalidatePath(bounds, drawFullBottom, drawFullTop);
+            invalidatePath = pathDrawCacheParams.invalidatePath(bounds, drawFullBottom, drawFullTop, rad, nearRad, isTopNear, isBottomNear, botButtonsBottom);
         } else {
             path = this.path;
             invalidatePath = true;
@@ -676,13 +682,13 @@ public class MessageDrawable extends Drawable {
             nearRad = overrideRoundRadius;
         } else if (overrideRounding > 0) {
             rad = AndroidUtilities.lerp(dp(SharedConfig.getEffectiveBubbleRadius()), Math.min(bounds.width(), bounds.height()) / 2, overrideRounding);
-            nearRad = AndroidUtilities.lerp(dp(Math.min(6, SharedConfig.getEffectiveBubbleRadius())), Math.min(bounds.width(), bounds.height()) / 2, overrideRounding);
+            nearRad = AndroidUtilities.lerp(dp(adjacentRadius()), Math.min(bounds.width(), bounds.height()) / 2, overrideRounding);
         } else if (currentType == TYPE_PREVIEW) {
             rad = dp(6);
             nearRad = dp(6);
         } else {
             rad = dp(SharedConfig.getEffectiveBubbleRadius());
-            nearRad = dp(Math.min(6, SharedConfig.getEffectiveBubbleRadius()));
+            nearRad = dp(adjacentRadius());
         }
         int smallRad = dp(6);
         int top = Math.max(bounds.top, 0);
@@ -698,7 +704,7 @@ public class MessageDrawable extends Drawable {
         boolean invalidatePath;
         if (pathDrawCacheParams != null) {
             path = pathDrawCacheParams.path;
-            invalidatePath = pathDrawCacheParams.invalidatePath(bounds, drawFullBottom, drawFullTop);
+            invalidatePath = pathDrawCacheParams.invalidatePath(bounds, drawFullBottom, drawFullTop, rad, nearRad, isTopNear, isBottomNear, botButtonsBottom);
         } else {
             path = this.path;
             invalidatePath = true;
@@ -912,6 +918,7 @@ public class MessageDrawable extends Drawable {
 
     /** openExtera: убрать «хвостик» пузыря сообщения (ChatsConfig.removeMessageTail). */
     private static boolean oeRemoveMessageTail() {
+        if (MaterialYou.enabled()) return true;
         try {
             app.exteraless.chats.ChatsConfig.ensureLoaded();
             return app.exteraless.chats.ChatsConfig.removeMessageTail.Bool();
@@ -927,6 +934,18 @@ public class MessageDrawable extends Drawable {
         boolean lastDrawFullBottom;
         /** openExtera: чтобы кэш пути сбрасывался при переключении «убрать хвостик». */
         boolean lastNoTail = oeRemoveMessageTail();
+
+        private int lastRadius, lastAdjacentRadius, lastConnections;
+
+        private boolean invalidatePath(Rect bounds, boolean drawFullBottom, boolean drawFullTop, int radius,
+                                       int adjacentRadius, boolean above, boolean below, boolean buttons) {
+            int connections = (above ? 1 : 0) | (below ? 2 : 0) | (buttons ? 4 : 0);
+            boolean changed = radius != lastRadius || adjacentRadius != lastAdjacentRadius || connections != lastConnections;
+            lastRadius = radius;
+            lastAdjacentRadius = adjacentRadius;
+            lastConnections = connections;
+            return invalidatePath(bounds, drawFullBottom, drawFullTop) || changed;
+        }
 
         public boolean invalidatePath(Rect bounds, boolean drawFullBottom, boolean drawFullTop) {
             boolean oeNoTail = oeRemoveMessageTail();

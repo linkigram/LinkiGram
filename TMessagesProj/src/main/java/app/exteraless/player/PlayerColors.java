@@ -72,7 +72,7 @@ public final class PlayerColors {
     }
 
     public static PlayerColors fromSeed(int seed, boolean dark) {
-        if (ClientTheme.hasPreset()) {
+        if (ClientTheme.mode() == ClientTheme.Mode.YOU) {
             ClientTheme.Palette palette = ClientTheme.materialPalette(dark);
             if (palette != null) return fromPalette(palette, dark);
         }

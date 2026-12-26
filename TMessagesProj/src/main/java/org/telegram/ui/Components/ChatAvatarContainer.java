@@ -8,6 +8,8 @@
 
 package org.telegram.ui.Components;
 
+import app.nimarkogram.messenger.appearance.MaterialYou;
+
 import static org.telegram.messenger.AndroidUtilities.dp;
 import static org.telegram.messenger.AndroidUtilities.dpf2;
 import static org.telegram.messenger.AndroidUtilities.replaceArrows;
@@ -376,6 +378,7 @@ public class ChatAvatarContainer extends FrameLayout implements FactorAnimator.T
         titleTextView.setTextSize(18);
         titleTextView.setGravity(isCentered() ? Gravity.CENTER_HORIZONTAL : Gravity.LEFT);
         titleTextView.setTypeface(AndroidUtilities.bold());
+        if (MaterialYou.enabled()) MaterialYou.Type.TITLE_MEDIUM.apply(titleTextView);
         titleTextView.setLeftDrawableTopPadding(-dp(1.3f));
         // titleTextView.setCanHideRightDrawable(false);
         // titleTextView.setRightDrawableOutside(true);
@@ -390,7 +393,7 @@ public class ChatAvatarContainer extends FrameLayout implements FactorAnimator.T
             animatedSubtitleTextView.setEllipsizeByGradient(true);
             ThemeBind.textColor(animatedSubtitleTextView, Theme.key_actionBarDefaultSubtitle, resourcesProvider);
             animatedSubtitleTextView.setTag(Theme.key_actionBarDefaultSubtitle);
-            animatedSubtitleTextView.setTextSize(dp(14));
+            animatedSubtitleTextView.setTextSize(MaterialYou.enabled() ? MaterialYou.Type.BODY_MEDIUM.sizePx() : dp(14));
             animatedSubtitleTextView.setGravity(isCentered() ? Gravity.CENTER_HORIZONTAL : Gravity.LEFT);
             animatedSubtitleTextView.setPadding(0, 0, isCentered() ? 0 : dp(10), 0);
             animatedSubtitleTextView.setTranslationY(-dp(1));
@@ -400,7 +403,8 @@ public class ChatAvatarContainer extends FrameLayout implements FactorAnimator.T
             subtitleTextView.setEllipsizeByGradient(true);
             ThemeBind.textColor(subtitleTextView, Theme.key_actionBarDefaultSubtitle, resourcesProvider);
             subtitleTextView.setTag(Theme.key_actionBarDefaultSubtitle);
-            subtitleTextView.setTextSize(14);
+            if (MaterialYou.enabled()) MaterialYou.Type.BODY_MEDIUM.apply(subtitleTextView);
+            else subtitleTextView.setTextSize(14);
             subtitleTextView.setGravity(isCentered() ? Gravity.CENTER_HORIZONTAL : Gravity.LEFT);
             subtitleTextView.setPadding(0, 0, isCentered() ? 0 : dp(10), 0);
             addView(subtitleTextView);
@@ -907,7 +911,7 @@ public class ChatAvatarContainer extends FrameLayout implements FactorAnimator.T
         titleTextLargerCopyView = new SimpleTextView(getContext());
         this.titleTextLargerCopyView.set(titleTextLargerCopyView);
         ThemeBind.textColor(titleTextLargerCopyView, Theme.key_actionBarDefaultTitle, resourcesProvider);
-        titleTextLargerCopyView.setTextSizePx(dp(glassMode ? 17.5f : 18));
+        titleTextLargerCopyView.setTextSizePx(MaterialYou.enabled() ? Math.round(MaterialYou.Type.TITLE_MEDIUM.sizePx()) : dp(glassMode ? 17.5f : 18));
         titleTextLargerCopyView.setGravity(isCentered() ? Gravity.CENTER_HORIZONTAL : Gravity.LEFT);
         titleTextLargerCopyView.setTypeface(AndroidUtilities.bold());
         titleTextLargerCopyView.setLeftDrawableTopPadding(-dp(1.3f));
@@ -933,7 +937,7 @@ public class ChatAvatarContainer extends FrameLayout implements FactorAnimator.T
         this.subtitleTextLargerCopyView.set(subtitleTextLargerCopyView);
         ThemeBind.textColor(subtitleTextLargerCopyView, Theme.key_actionBarDefaultSubtitle, resourcesProvider);
         subtitleTextLargerCopyView.setTag(Theme.key_actionBarDefaultSubtitle);
-        subtitleTextLargerCopyView.setTextSizePx(dp(glassMode ? 13.5f : 14));
+        subtitleTextLargerCopyView.setTextSizePx(MaterialYou.enabled() ? Math.round(MaterialYou.Type.BODY_MEDIUM.sizePx()) : dp(glassMode ? 13.5f : 14));
         subtitleTextLargerCopyView.setGravity(isCentered() ? Gravity.CENTER_HORIZONTAL : Gravity.LEFT);
         if (subtitleTextView != null) {
             subtitleTextLargerCopyView.setText(subtitleTextView.getText());
@@ -957,16 +961,11 @@ public class ChatAvatarContainer extends FrameLayout implements FactorAnimator.T
 
     private boolean glassMode;
     public void setGlassMode() {
-        if (titleTextView != null) {
-            titleTextView.setTextSizePx(dp(17.5f));
+        glassMode = !MaterialYou.enabled();
+        if (glassMode) {
+            if (titleTextView != null) titleTextView.setTextSizePx(dp(17.5f));
+            if (subtitleTextView != null) subtitleTextView.setTextSizePx(dp(13.5f));
         }
-        if (subtitleTextView != null) {
-            subtitleTextView.setTextSizePx(dp(13.5f));
-        }
-        glassMode = true;
-        // Там setGlassMode()
-        // и setAvatarSizeInDp(46) вызываются вместе из ChatActivity; у нас ChatActivity чужой,
-        // поэтому размер применяется здесь же — результат тот же
         setAvatarSizeInDp(ChatHeaderUiHelper.getChatAvatarSizeDp());
     }
 
@@ -987,7 +986,9 @@ public class ChatAvatarContainer extends FrameLayout implements FactorAnimator.T
         final float avatarSizeDiff = avatarSizeInDp - 42f;
         final int actionBarHeight = ActionBar.getCurrentActionBarHeight();
         final int viewTop = (actionBarHeight - avatarImageView.getMeasuredHeight() - avatarInsetPx * 2) / 2 + (occupyStatusBar ? AndroidUtilities.statusBarHeight : 0);
-        final int subtitleTop = viewTop + dp(material3 ? (glassMode ? 26.66f : 27f) : (glassMode ? 23.66f : 24f));
+        final int subtitleTop = material3
+                ? viewTop + Math.max(dp(24), titleTextView.getTextHeight())
+                : viewTop + dp(glassMode ? 23.66f : 24f);
 
         int avatarLeft = avatarInsetPx + leftPadding;
         if (isCentered()) {
@@ -1003,7 +1004,7 @@ public class ChatAvatarContainer extends FrameLayout implements FactorAnimator.T
         avatarImageView.layout(avatarLeft, avatarInsetPx + viewTop, avatarLeft + avatarImageView.getMeasuredWidth(), avatarInsetPx + viewTop + avatarImageView.getMeasuredHeight());
 
         int l = leftPadding + (avatarImageView.getVisibility() == VISIBLE && !isCentered()
-                ? dp(material3 ? avatarSizeInDp + (glassMode ? 10.66f : 12f) : (glassMode ? 49.66f : 55f))
+                ? dp(material3 ? avatarSizeInDp + 12 : (glassMode ? 49.66f : 55f))
                 : (isCentered() ? 0 : dp((glassMode ? 12 : 0) + avatarInsetPx))) + (isCentered() ? 0 : rightAvatarPadding);
         if (isPreviewMode() && isCentered()) {
             l += dp(AndroidUtilities.isTablet() ? 80 : 72) / 2;

@@ -8,12 +8,12 @@
 
 package org.telegram.ui.Components;
 
+import app.nimarkogram.messenger.appearance.MaterialYou;
 import android.content.Context;
 import android.graphics.Canvas;
 import android.graphics.Paint;
 import android.graphics.RectF;
 import android.graphics.drawable.Drawable;
-import android.view.ContextThemeWrapper;
 import android.view.View;
 import android.view.animation.AccelerateInterpolator;
 import android.view.animation.DecelerateInterpolator;
@@ -154,10 +154,12 @@ public class RadialProgressView extends View implements Drawable.Callback, Theme
 
     public void setNoProgress(boolean value) {
         noProgress = value;
+        invalidate();
     }
 
     public void setProgress(float value) {
         currentProgress = value;
+        invalidate();
         if (animatedProgress > value) {
             animatedProgress = value;
         }
@@ -183,6 +185,8 @@ public class RadialProgressView extends View implements Drawable.Callback, Theme
     }
 
     private void updateAnimation() {
+        // The Material loading drawable schedules its own frames via invalidateDrawable.
+        if (m3Drawable != null || MaterialYou.enabled() && !MaterialYou.motionEnabled()) return;
         long newTime = System.currentTimeMillis();
         long dt = newTime - lastUpdateTime;
         if (dt > 17) {
@@ -198,12 +202,12 @@ public class RadialProgressView extends View implements Drawable.Callback, Theme
         radOffset -= count * 360;
 
         if (toCircle && toCircleProgress != 1f) {
-            toCircleProgress += 16 / 220f;
+            toCircleProgress += dt / 220f;
             if (toCircleProgress > 1f) {
                 toCircleProgress = 1f;
             }
         } else if (!toCircle && toCircleProgress != 0f) {
-            toCircleProgress -= 16 / 400f;
+            toCircleProgress -= dt / 400f;
             if (toCircleProgress < 0) {
                 toCircleProgress = 0f;
             }
@@ -309,8 +313,7 @@ public class RadialProgressView extends View implements Drawable.Callback, Theme
         final Drawable previous = m3Drawable;
         if (style == M3CircularProgress.STYLE_LOADING_INDICATOR) {
             if (m3IndicatorView == null) {
-                m3IndicatorView = new LoadingIndicator(new ContextThemeWrapper(getContext(),
-                        com.google.android.material.R.style.Theme_Material3_DayNight_NoActionBar));
+                m3IndicatorView = new LoadingIndicator(MaterialYou.themed(getContext(), Theme.isCurrentThemeDark()));
             }
             m3IndicatorView.setIndicatorSize(size);
             m3IndicatorView.setIndicatorColor(progressColor);
@@ -415,8 +418,15 @@ public class RadialProgressView extends View implements Drawable.Callback, Theme
 
     private void drawArc(Canvas canvas) {
         applyConfiguredStyle();
+        if (MaterialYou.enabled() && !MaterialYou.motionEnabled()) {
+            if (m3Drawable != null && m3Drawable.isVisible()) m3Drawable.setVisible(false, false);
+            drawingCircleLenght = noProgress ? 270f : currentProgress * 360f;
+            canvas.drawArc(cicleRect, -90f, drawingCircleLenght, false, progressPaint);
+            return;
+        }
         drawingCircleLenght = currentCircleLength;
         if (currentStyle == M3CircularProgress.STYLE_LOADING_INDICATOR && m3Drawable != null) {
+            if (!m3Drawable.isVisible() && isAttachedToWindow()) m3Drawable.setVisible(true, true);
             m3Drawable.setBounds((int) cicleRect.left, (int) cicleRect.top,
                     (int) cicleRect.right, (int) cicleRect.bottom);
             m3Drawable.draw(canvas);

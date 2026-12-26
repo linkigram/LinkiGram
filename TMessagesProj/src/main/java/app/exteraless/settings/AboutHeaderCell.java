@@ -31,6 +31,7 @@ import org.telegram.ui.Components.LayoutHelper;
 import app.exteraless.icons.IconShapeHelper;
 import app.exteraless.motion.LinkiMotion;
 import app.nimarkogram.messenger.appearance.ClientTheme;
+import app.nimarkogram.messenger.appearance.MaterialYou;
 import app.nimarkogram.messenger.appearance.HolidayDecorations;
 import app.nimarkogram.messenger.appearance.WinterAppearance;
 
@@ -128,12 +129,14 @@ public class AboutHeaderCell extends LinearLayout {
         title.setGravity(Gravity.CENTER);
         title.setTypeface(Typeface.create("sans-serif-light", Typeface.NORMAL));
         title.setTextSize(TypedValue.COMPLEX_UNIT_SP, 36);
+        if (MaterialYou.enabled()) MaterialYou.Type.DISPLAY_SMALL.apply(title);
         title.setText(LocaleController.getString(R.string.OpenExtera));
         addView(title, LayoutHelper.createLinear(LayoutHelper.MATCH_PARENT, LayoutHelper.WRAP_CONTENT, 0, 6, 0, 0));
 
         version = new TextView(context);
         version.setGravity(Gravity.CENTER);
         version.setTextSize(TypedValue.COMPLEX_UNIT_SP, 15);
+        if (MaterialYou.enabled()) MaterialYou.Type.BODY_MEDIUM.apply(version);
         version.setText("v" + BuildVars.DISPLAY_VERSION);
         addView(version, LayoutHelper.createLinear(LayoutHelper.MATCH_PARENT, LayoutHelper.WRAP_CONTENT, 0, 3, 0, 0));
     }
@@ -151,7 +154,7 @@ public class AboutHeaderCell extends LinearLayout {
     @Override
     protected void onSizeChanged(int w, int h, int oldWidth, int oldHeight) {
         super.onSizeChanged(w, h, oldWidth, oldHeight);
-        float r = Math.min(dp(38), Math.min(w / 2f, h / 2f));
+        float r = Math.min(dp(MaterialYou.enabled() ? MaterialYou.CORNER_XL : 38), Math.min(w / 2f, h / 2f));
         backgroundPath.rewind();
         backgroundPath.addRoundRect(0, 0, w, h, new float[]{0, 0, 0, 0, r, r, r, r}, Path.Direction.CW);
         ornaments.rewind();
@@ -194,7 +197,7 @@ public class AboutHeaderCell extends LinearLayout {
         canvas.save();
         canvas.translate(0, getHeight() * progress * progress * 2 * (1f - rest));
         paint.setAlpha(Math.round(44 * (1f - progress * (1f - rest))));
-        canvas.drawPath(ornaments, paint);
+        if (!MaterialYou.enabled()) canvas.drawPath(ornaments, paint);
         canvas.restore();
         boolean space = ClientTheme.isSpace();
         boolean holiday = WinterAppearance.isHolidayStyleEnabled();
@@ -214,7 +217,7 @@ public class AboutHeaderCell extends LinearLayout {
             paint.setStyle(Paint.Style.FILL);
             canvas.restore();
         }
-        if (rest > 0) drawMotifs(canvas, 0, 0, rest, space, holiday);
+        if (rest > 0 && (!MaterialYou.enabled() || space)) drawMotifs(canvas, 0, 0, rest, space, holiday);
         if (started != 0) {
             // Integrate the final velocity with a linear deceleration, keeping positions continuous on release.
             float velocity = .22f + 11.4f * progress * progress;

@@ -8,6 +8,7 @@
 
 package org.telegram.ui.Components;
 
+import app.nimarkogram.messenger.appearance.MaterialYou;
 import app.exteraless.motion.LinkiMotion.Key;
 import app.exteraless.motion.LinkiMotion;
 import static org.telegram.messenger.AndroidUtilities.dp;
@@ -110,7 +111,7 @@ public class SeekBarView extends FrameLayout implements Theme.Colorable {
     private boolean hasCustomInnerColor;
     private int sliderStyleOverride = -1;
 
-    private Path path = new Path();
+    private final MaterialSliderTrack materialTrack = new MaterialSliderTrack();
 
     private boolean twoSided;
     private final Theme.ResourcesProvider resourcesProvider;
@@ -266,11 +267,11 @@ public class SeekBarView extends FrameLayout implements Theme.Colorable {
         delegate = seekBarViewDelegate;
     }
 
-    private boolean holdingThumb, recordingGlass;
+    private boolean holdingThumb;
     boolean captured;
     float sx, sy;
     boolean onTouch(MotionEvent ev) {
-        if (delegate == null) {
+        if (delegate == null || getWidth() <= selectorWidth) {
             return false;
         }
 
@@ -289,9 +290,9 @@ public class SeekBarView extends FrameLayout implements Theme.Colorable {
             if (ev.getAction() == MotionEvent.ACTION_UP) {
                 final ViewConfiguration vc = ViewConfiguration.get(getContext());
                 if (Math.abs(ev.getY() - sy) < vc.getScaledTouchSlop()) {
-                    int additionWidth = (getMeasuredHeight() - thumbSize) / 2;
-                    if (!(thumbX - additionWidth <= ev.getX() && ev.getX() <= thumbX + thumbSize + additionWidth)) {
-                        thumbX = (int) ev.getX() - thumbSize / 2;
+                    int additionWidth = (getMeasuredHeight() - selectorWidth) / 2;
+                    if (!(thumbX - additionWidth <= ev.getX() && ev.getX() <= thumbX + selectorWidth + additionWidth)) {
+                        thumbX = (int) ev.getX() - selectorWidth / 2;
                         if (thumbX < minThumbX()) {
                             thumbX = minThumbX();
                         } else if (thumbX > getMeasuredWidth() - selectorWidth) {
@@ -333,10 +334,10 @@ public class SeekBarView extends FrameLayout implements Theme.Colorable {
                 if (Math.abs(ev.getX() - sx) > vc.getScaledTouchSlop()) {
                     captured = true;
                     getParent().requestDisallowInterceptTouchEvent(true);
-                    int additionWidth = (getMeasuredHeight() - thumbSize) / 2;
+                    int additionWidth = (getMeasuredHeight() - selectorWidth) / 2;
                     if (ev.getY() >= 0 && ev.getY() <= getMeasuredHeight()) {
-                        if (!(thumbX - additionWidth <= ev.getX() && ev.getX() <= thumbX + thumbSize + additionWidth)) {
-                            thumbX = (int) ev.getX() - thumbSize / 2;
+                        if (!(thumbX - additionWidth <= ev.getX() && ev.getX() <= thumbX + selectorWidth + additionWidth)) {
+                            thumbX = (int) ev.getX() - selectorWidth / 2;
                             if (thumbX < minThumbX()) {
                                 thumbX = minThumbX();
                             } else if (thumbX > getMeasuredWidth() - selectorWidth) {
@@ -506,34 +507,23 @@ public class SeekBarView extends FrameLayout implements Theme.Colorable {
         this.sliderStyleOverride = style;
     }
 
+    public static int configuredStyle() {
+        if (MaterialYou.enabled()) return SLIDER_STYLE_MD3;
+        int style = NaConfig.INSTANCE.getSliderStyle().Int();
+        return style == SLIDER_STYLE_MD3 ? SLIDER_STYLE_DEFAULT : style;
+    }
+
     private int getEffectiveSliderStyle() {
         if (previewingState != -1) {
             return previewingState;
         }
-        int configStyle = NaConfig.INSTANCE.getSliderStyle().Int();
+        int configStyle = configuredStyle();
         if (sliderStyleOverride != -1 && configStyle == SLIDER_STYLE_MD3) {
             return sliderStyleOverride;
         }
         return configStyle;
     }
 
-    // Метрики MD3-слайдера. exteraGram встраивает настоящий com.google.android.material.slider.Slider
-    // (com/exteragram/messenger/utils/ui/MaterialSliderUiHelper.java:60-69): trackHeight 8dp,
-    // thumbHeight 24dp, thumbWidth 3dp, trackStopIndicatorSize 0, haloRadius 0; из темы
-    // Widget.Material3.Slider (res/values/styles.xml:8902) — thumbTrackGapSize 6dp,
-    // trackInsideCornerSize 2dp. Зависимости material в дереве нет — рисуем сами теми же числами.
-    private static final int MD3_TRACK_HEIGHT_DP = 8;
-    private static final float MD3_THUMB_WIDTH_DP = 3;
-    private static final float MD3_THUMB_HEIGHT_DP = 24;
-    private static final float MD3_THUMB_TRACK_GAP_DP = 6;
-    private static final float MD3_TRACK_INSIDE_CORNER_DP = 2;
-
-    /**
-     * Material-слайдер не включается для двусторонней шкалы,
-     * при заданном минимуме, при буферизации, при своей толщине линии и при наличии таймкодов.
-     * Условие exteraGram {@code lineWidthDp != 3} у нас выражено флагом hasCustomLineWidthValue:
-     * lineWidthDp мы сами переписываем под стиль.
-     */
     private boolean canUseMaterialSlider() {
         if (twoSided || minProgress > 0f || bufferedProgress > 0f || hasCustomLineWidthValue) {
             return false;
@@ -553,26 +543,12 @@ public class SeekBarView extends FrameLayout implements Theme.Colorable {
         isModern &= (timestamps == null || timestamps.isEmpty());
 
         if (!hasCustomLineWidthValue || style != SLIDER_STYLE_DEFAULT) {
-            lineWidthDp = style == SLIDER_STYLE_MODERN ? 17 : (style == SLIDER_STYLE_MD3 ? MD3_TRACK_HEIGHT_DP : 3);
+            lineWidthDp = style == SLIDER_STYLE_MODERN ? 17 : 3;
         }
 
-        if (isModern && style == SLIDER_STYLE_MD3) {
-            thumbSize = AndroidUtilities.dp(MD3_THUMB_WIDTH_DP);
-        } else if (thumbSize != AndroidUtilities.dp(24)) {
-            thumbSize = AndroidUtilities.dp(24);
-        }
     }
 
-    private int needCustomDraw() {
-        updateModernState();
-
-        if (isModern && effectiveStyle == SLIDER_STYLE_MD3) {
-            return SLIDER_STYLE_MD3;
-        }
-
-        return -1;
-    }
-
+    private final AnimatedFloat handlePress = new AnimatedFloat(this, 100, CubicBezierInterpolator.DEFAULT);
     private final org.telegram.ui.Components.LiquidGlassSeekBar liquidThumb = new org.telegram.ui.Components.LiquidGlassSeekBar();
 
     @Override
@@ -584,7 +560,7 @@ public class SeekBarView extends FrameLayout implements Theme.Colorable {
         if (!twoSided && separatorsCount > 1) {
             //float step = (getMeasuredWidth() - selectorWidth) / ((float) separatorsCount - 1f);
             //thumbX = (int) animatedThumbX.set(Math.round((thumbX) / step) * step);
-        } else if (delegate != null && delegate.needVisuallyDivideSteps()) {
+        } else if (delegate != null && delegate.needVisuallyDivideSteps() && delegate.getStepsCount() > 1) {
             float step = (getMeasuredWidth() - selectorWidth) / ((float) delegate.getStepsCount() - 1f);
             thumbX = (int) (Math.round((thumbX) / step) * step);
         }
@@ -595,10 +571,18 @@ public class SeekBarView extends FrameLayout implements Theme.Colorable {
         float left = selectorWidth / 2f, right = getMeasuredWidth() - selectorWidth / 2;
         float top = centerY - AndroidUtilities.dp(lineWidthDp) / 2f, bottom = centerY + AndroidUtilities.dp(lineWidthDp) / 2f;
 
+        if (effectiveStyle == SLIDER_STYLE_MD3) {
+            float press = handlePress.set(pressed || holdingThumb ? 1f : 0f, !MaterialYou.motionEnabled());
+            int ticks = delegate != null && delegate.needVisuallyDivideSteps() ? delegate.getStepsCount() : separatorsCount;
+            materialTrack.draw(canvas, left, right, centerY, left + thumbX, getHeight(), press,
+                    outerPaint1.getColor(), innerPaint1.getColor(), getThemedColor(Theme.key_switchTrackBlueThumbChecked), ticks);
+            return;
+        }
         Canvas targetCanvas = canvas;
-        canvas = liquidThumb.begin(canvas, getWidth(), getHeight());
-        recordingGlass = targetCanvas != canvas;
-        if (recordingGlass) {
+        if (!MaterialYou.enabled()) {
+            canvas = liquidThumb.begin(canvas, getWidth(), getHeight());
+        }
+        if (targetCanvas != canvas) {
             // Animate the rendered fill and lens together. The delegate still receives the exact input.
             thumbX = Math.round(animatedThumbX.set(thumbX, pressed || !android.animation.ValueAnimator.areAnimatorsEnabled()));
         }
@@ -668,7 +652,6 @@ public class SeekBarView extends FrameLayout implements Theme.Colorable {
         }
 
         if (targetCanvas != canvas) {
-            recordingGlass = false;
             liquidThumb.finish(targetCanvas, this, thumbX + selectorWidth / 2f, centerY, pressed || holdingThumb);
             canvas = targetCanvas;
         } else if (!isModern) {
@@ -682,70 +665,13 @@ public class SeekBarView extends FrameLayout implements Theme.Colorable {
             } else {
                 canvas.drawCircle(thumbX + selectorWidth / 2, y + thumbSize / 2, currentRadius, outerPaint1);
             }
-        } else if (needCustomDraw() == SLIDER_STYLE_MD3) {
-            // геометрия по exteraGram: дорожка 8dp, торцы скруглены наполовину (4dp),
-            // внутренние углы у ползунка 2dp, зазор 6dp, ползунок 3x24dp
-            float radius = AndroidUtilities.dp(MD3_TRACK_HEIGHT_DP / 2f);
-            float radius2 = AndroidUtilities.dp(MD3_TRACK_INSIDE_CORNER_DP);
-            float indicatorRadius = thumbSize / 2f;
-            float padding = AndroidUtilities.dp(MD3_THUMB_TRACK_GAP_DP);
-            float thumbOverflow = AndroidUtilities.dp((MD3_THUMB_HEIGHT_DP - MD3_TRACK_HEIGHT_DP) / 2f);
-
-            rect.set(left, top, thumbX + selectorWidth / 2f - padding, bottom);
-            if (rect.left < rect.right) {
-                if (rect.right - rect.left < radius + radius2) {
-                    canvas.drawRoundRect(rect, radius2, radius2, outerPaint1);
-                } else {
-                    updatePath(path, rect, radius, radius2);
-                    canvas.drawPath(path, outerPaint1);
-                }
-            }
-
-            rect.set(thumbX + selectorWidth / 2f + thumbSize + padding, top, right, bottom);
-            if (rect.left < rect.right) {
-                if (rect.right - rect.left < radius + radius2) {
-                    canvas.drawRoundRect(rect, radius2, radius2, innerPaint1);
-                } else {
-                    updatePath(path, rect, radius2, radius);
-                    canvas.drawPath(path, innerPaint1);
-                }
-            }
-
-            // left, top, right, bottom, rx, ry
-            rect.set(thumbX + selectorWidth / 2f, top - thumbOverflow, thumbX + selectorWidth / 2f + thumbSize, bottom + thumbOverflow);
-            canvas.drawRoundRect(rect, indicatorRadius, indicatorRadius, outerPaint1);
         }
-
-        /*if (transitionProgress < 1f) {
-            final float oldCircleProgress = 1f - Easings.easeInQuad.getInterpolation(Math.min(1f, transitionProgress * 3f));
-            final float newCircleProgress = Easings.easeOutQuad.getInterpolation(transitionProgress);
-            if (oldCircleProgress > 0f) {
-                canvas.drawCircle(transitionThumbX + selectorWidth / 2, y + thumbSize / 2, currentRadius * oldCircleProgress, outerPaint1);
-            }
-            canvas.drawCircle(thumbX + selectorWidth / 2, y + thumbSize / 2, currentRadius * newCircleProgress, outerPaint1);
-        } else {
-            canvas.drawCircle(thumbX + selectorWidth / 2, y + thumbSize / 2, currentRadius, outerPaint1);
-        }*/
 
         drawTimestampLabel(canvas);
 
         if (needInvalidate) {
             postInvalidateOnAnimation();
         }
-    }
-
-    private void updatePath(Path path, RectF rect, float radius, float radius2) {
-        path.reset();
-        path.moveTo(rect.left + radius, rect.top);
-        path.lineTo(rect.right - radius2, rect.top);
-        path.quadTo(rect.right, rect.top, rect.right, rect.top + radius2);
-        path.lineTo(rect.right, rect.bottom - radius2);
-        path.quadTo(rect.right, rect.bottom, rect.right - radius2, rect.bottom);
-        path.lineTo(rect.left + radius, rect.bottom);
-        path.quadTo(rect.left, rect.bottom, rect.left, rect.bottom - radius);
-        path.lineTo(rect.left, rect.top + radius);
-        path.quadTo(rect.left, rect.top, rect.left + radius, rect.top);
-        path.close();
     }
 
     private ArrayList<Pair<Float, CharSequence>> timestamps;
@@ -872,10 +798,6 @@ public class SeekBarView extends FrameLayout implements Theme.Colorable {
         float radius = AndroidUtilities.dp(isModern ? 10 : 2);
         //float radius = AndroidUtilities.dp(2);
         if (timestamps == null || timestamps.isEmpty()) {
-            if (!recordingGlass && needCustomDraw() != -1) {
-                return;
-            }
-
             canvas.drawRoundRect(rect, radius, radius, paint);
         } else {
             float lineWidth = rect.bottom - rect.top;

@@ -8,6 +8,7 @@
 
 package org.telegram.ui;
 
+import app.nimarkogram.messenger.appearance.MaterialYou;
 import app.exteraless.motion.LinkiMotion.Key;
 import app.exteraless.motion.LinkiMotion;
 import static org.telegram.messenger.AndroidUtilities.dp;
@@ -17942,7 +17943,10 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
         titleView.setTypeface(AndroidUtilities.bold());
         titleView.setGravity(Gravity.CENTER);
         titleView.setText(getString(R.string.StarRatingTitle));
-        titleView.setTextSize(TypedValue.COMPLEX_UNIT_DIP, 20);
+        if (MaterialYou.enabled()) MaterialYou.Type.TITLE_LARGE.apply(titleView);
+        else {
+            titleView.setTextSize(TypedValue.COMPLEX_UNIT_DIP, 20);
+        }
         ThemeBind.textColor(titleView, Theme.key_windowBackgroundWhiteBlackText, resourcesProvider);
         linearLayout.addView(titleView, LayoutHelper.createLinear(LayoutHelper.MATCH_PARENT, LayoutHelper.WRAP_CONTENT, Gravity.CENTER, 20, 0, 20, 6));
 
@@ -17953,7 +17957,10 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
         } else {
             titleView2.setText(AndroidUtilities.replaceTags(LocaleController.formatString(R.string.StarRatingDescription, DialogObject.getName(getDialogId()))));
         }
-        titleView2.setTextSize(TypedValue.COMPLEX_UNIT_DIP, 14);
+        if (MaterialYou.enabled()) MaterialYou.Type.BODY_MEDIUM.apply(titleView2);
+        else {
+            titleView2.setTextSize(TypedValue.COMPLEX_UNIT_DIP, 14);
+        }
         ThemeBind.textColor(titleView2, Theme.key_windowBackgroundWhiteBlackText, resourcesProvider);
         linearLayout.addView(titleView2, LayoutHelper.createLinear(LayoutHelper.MATCH_PARENT, LayoutHelper.WRAP_CONTENT, Gravity.CENTER, 20, 0, 20, 12));
 

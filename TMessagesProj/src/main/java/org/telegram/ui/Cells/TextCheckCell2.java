@@ -8,6 +8,7 @@
 
 package org.telegram.ui.Cells;
 
+import app.nimarkogram.messenger.appearance.MaterialYou;
 import static org.telegram.messenger.AndroidUtilities.dp;
 
 import android.content.Context;
@@ -126,7 +127,10 @@ public class TextCheckCell2 extends FrameLayout {
         textView = new TextView(context);
         textView.setTypeface(AndroidUtilities.regular());
         ThemeBind.textColor(textView, Theme.key_windowBackgroundWhiteBlackText, resourcesProvider);
-        textView.setTextSize(TypedValue.COMPLEX_UNIT_DIP, 16);
+        if (MaterialYou.enabled()) MaterialYou.Type.BODY_LARGE.apply(textView);
+        else {
+            textView.setTextSize(TypedValue.COMPLEX_UNIT_DIP, 16);
+        }
         textView.setLines(1);
         textView.setMaxLines(1);
         textView.setSingleLine(true);
@@ -137,7 +141,10 @@ public class TextCheckCell2 extends FrameLayout {
         valueTextView = new TextView(context);
         valueTextView.setTypeface(AndroidUtilities.regular());
         ThemeBind.textColor(valueTextView, Theme.key_windowBackgroundWhiteGrayText2, resourcesProvider);
-        valueTextView.setTextSize(TypedValue.COMPLEX_UNIT_DIP, 13);
+        if (MaterialYou.enabled()) MaterialYou.Type.BODY_MEDIUM.apply(valueTextView);
+        else {
+            valueTextView.setTextSize(TypedValue.COMPLEX_UNIT_DIP, 13);
+        }
         valueTextView.setGravity(LocaleController.isRTL ? Gravity.RIGHT : Gravity.LEFT);
         valueTextView.setLines(1);
         valueTextView.setMaxLines(1);
@@ -148,7 +155,7 @@ public class TextCheckCell2 extends FrameLayout {
 
         checkBox = new Switch(context);
         checkBox.setDrawIconType(1);
-        addView(checkBox, LayoutHelper.createFrame(37, 40, (LocaleController.isRTL ? Gravity.LEFT : Gravity.RIGHT) | Gravity.CENTER_VERTICAL, 22, 0, 22, 0));
+        addView(checkBox, Switch.layoutParams(40, (LocaleController.isRTL ? Gravity.LEFT : Gravity.RIGHT) | Gravity.CENTER_VERTICAL, 22));
     }
 
     /**
@@ -171,7 +178,7 @@ public class TextCheckCell2 extends FrameLayout {
         if (isMultiline) {
             super.onMeasure(MeasureSpec.makeMeasureSpec(MeasureSpec.getSize(widthMeasureSpec), MeasureSpec.EXACTLY), MeasureSpec.makeMeasureSpec(0, MeasureSpec.UNSPECIFIED));
         } else {
-            super.onMeasure(MeasureSpec.makeMeasureSpec(MeasureSpec.getSize(widthMeasureSpec), MeasureSpec.EXACTLY), MeasureSpec.makeMeasureSpec(dp(valueTextView.getVisibility() == VISIBLE ? 64 : 50) + (needDivider ? 1 : 0), MeasureSpec.EXACTLY));
+            super.onMeasure(MeasureSpec.makeMeasureSpec(MeasureSpec.getSize(widthMeasureSpec), MeasureSpec.EXACTLY), MeasureSpec.makeMeasureSpec(dp(valueTextView.getVisibility() == VISIBLE ? app.exteraless.appearance.M3ListItems.detailRowHeight(64) : app.exteraless.appearance.M3ListItems.rowHeight(50)) + (needDivider ? 1 : 0), MeasureSpec.EXACTLY));
         }
     }
 

@@ -8,6 +8,8 @@
 
 package org.telegram.ui.Cells;
 
+import app.nimarkogram.messenger.appearance.MaterialSymbols;
+import app.nimarkogram.messenger.appearance.MaterialYou;
 import android.animation.Animator;
 import android.animation.ObjectAnimator;
 import android.content.Context;
@@ -81,7 +83,10 @@ public class TextSettingsCell extends FrameLayout {
 
         textView = new TextView(context);
         textView.setTypeface(AndroidUtilities.regular());
-        textView.setTextSize(TypedValue.COMPLEX_UNIT_DIP, 16);
+        if (MaterialYou.enabled()) MaterialYou.Type.BODY_LARGE.apply(textView);
+        else {
+            textView.setTextSize(TypedValue.COMPLEX_UNIT_DIP, 16);
+        }
         textView.setLines(1);
         textView.setMaxLines(1);
         textView.setSingleLine(true);
@@ -92,7 +97,10 @@ public class TextSettingsCell extends FrameLayout {
 
         valueTextView = new AnimatedTextView(context, true, true, !LocaleController.isRTL);
         valueTextView.setAnimationProperties(.55f, 0, 320, CubicBezierInterpolator.EASE_OUT_QUINT);
-        valueTextView.setTextSize(AndroidUtilities.dp(16));
+        if (MaterialYou.enabled()) MaterialYou.Type.BODY_MEDIUM.apply(valueTextView);
+        else {
+            valueTextView.setTextSize(AndroidUtilities.dp(16));
+        }
         valueTextView.setGravity((LocaleController.isRTL ? Gravity.LEFT : Gravity.RIGHT) | Gravity.CENTER_VERTICAL);
         ThemeBind.textColor(valueTextView, Theme.key_windowBackgroundWhiteValueText, resourcesProvider);
         addView(valueTextView, LayoutHelper.createFrame(LayoutHelper.WRAP_CONTENT, LayoutHelper.MATCH_PARENT, (LocaleController.isRTL ? Gravity.LEFT : Gravity.RIGHT) | Gravity.TOP, padding - 4, 0, padding - 4, 0));
@@ -273,7 +281,7 @@ public class TextSettingsCell extends FrameLayout {
         valueTextView.setVisibility(INVISIBLE);
         if (resId != 0) {
             valueImageView.setVisibility(VISIBLE);
-            valueImageView.setImageResource(resId);
+            valueImageView.setImageResource(MaterialSymbols.resolve(resId));
         } else {
             valueImageView.setVisibility(INVISIBLE);
         }
@@ -296,7 +304,7 @@ public class TextSettingsCell extends FrameLayout {
                 params.leftMargin = AndroidUtilities.dp(this.padding);
             }
         } else {
-            imageView.setImageResource(resId);
+            imageView.setImageResource(MaterialSymbols.resolve(resId));
             ThemeBind.colorFilter(imageView, Theme.key_windowBackgroundWhiteGrayIcon, resourcesProvider, PorterDuff.Mode.MULTIPLY);
             imageView.setBackground(null);
             imageView.setVisibility(VISIBLE);
@@ -320,7 +328,7 @@ public class TextSettingsCell extends FrameLayout {
             }
         } else {
             imageView.setBackground(Theme.createRoundRectDrawable(AndroidUtilities.dp(8), color));
-            imageView.setImageResource(resId);
+            imageView.setImageResource(MaterialSymbols.resolve(resId));
             imageView.setColorFilter(new PorterDuffColorFilter(Color.WHITE, PorterDuff.Mode.MULTIPLY));
             imageView.setVisibility(VISIBLE);
             if (LocaleController.isRTL) {

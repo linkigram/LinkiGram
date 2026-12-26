@@ -1,5 +1,7 @@
 package app.exteraless.drawer;
 
+import app.nimarkogram.messenger.appearance.MaterialYou;
+
 import android.content.Context;
 import android.graphics.Canvas;
 import android.graphics.LinearGradient;
@@ -42,7 +44,8 @@ public class DrawerMenuView extends ScrollView {
         setVerticalScrollBarEnabled(false);
         container = new LinearLayout(context);
         container.setOrientation(LinearLayout.VERTICAL);
-        container.setPadding(0, AndroidUtilities.dp(8.0f), 0,
+        int side = MaterialYou.enabled() ? AndroidUtilities.dp(12) : 0;
+        container.setPadding(side, AndroidUtilities.dp(8.0f), side,
                 AndroidUtilities.dp(8.0f) + AndroidUtilities.navigationBarHeight);
         addView(container, new FrameLayout.LayoutParams(LayoutHelper.MATCH_PARENT, LayoutHelper.WRAP_CONTENT));
         updateGradient();
@@ -139,7 +142,7 @@ public class DrawerMenuView extends ScrollView {
     @Override
     protected void dispatchDraw(Canvas canvas) {
         super.dispatchDraw(canvas);
-        if (getScrollY() > 0) {
+        if (!MaterialYou.enabled() && getScrollY() > 0) {
             canvas.save();
             canvas.translate(0.0f, getScrollY());
             canvas.drawRect(0.0f, 0.0f, getWidth(), AndroidUtilities.dp(16.0f), topGradientPaint);
@@ -154,6 +157,7 @@ public class DrawerMenuView extends ScrollView {
     }
 
     private void updateGradient() {
+        if (MaterialYou.enabled()) return;
         final int color = Theme.getColor(COLOR_KEY_BACKGROUND);
         if (topGradient != null && color == lastGradientColor) {
             return;

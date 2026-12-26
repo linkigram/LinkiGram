@@ -8,6 +8,8 @@
 
 package org.telegram.ui.Cells;
 
+import app.nimarkogram.messenger.appearance.MaterialSymbols;
+import app.nimarkogram.messenger.appearance.MaterialYou;
 import static org.telegram.messenger.AndroidUtilities.dp;
 
 import android.content.Context;
@@ -78,7 +80,10 @@ public class NotificationsCheckCell extends FrameLayout {
         textView = new TextView(context);
         textView.setTypeface(AndroidUtilities.regular());
         ThemeBind.textColor(textView, Theme.key_windowBackgroundWhiteBlackText, resourcesProvider);
-        textView.setTextSize(TypedValue.COMPLEX_UNIT_DIP, 16);
+        if (MaterialYou.enabled()) MaterialYou.Type.BODY_LARGE.apply(textView);
+        else {
+            textView.setTextSize(TypedValue.COMPLEX_UNIT_DIP, 16);
+        }
         textView.setLines(1);
         textView.setMaxLines(1);
         textView.setSingleLine(true);
@@ -89,7 +94,10 @@ public class NotificationsCheckCell extends FrameLayout {
         valueTextView = new AnimatedTextView(context);
         valueTextView.setAnimationProperties(.55f, 0, 320, CubicBezierInterpolator.EASE_OUT_QUINT);
         ThemeBind.textColor(valueTextView, Theme.key_windowBackgroundWhiteGrayText2, resourcesProvider);
-        valueTextView.setTextSize(dp(13));
+        if (MaterialYou.enabled()) MaterialYou.Type.BODY_MEDIUM.apply(valueTextView);
+        else {
+            valueTextView.setTextSize(dp(13));
+        }
         valueTextView.setGravity(LocaleController.isRTL ? Gravity.RIGHT : Gravity.LEFT);
         valueTextView.setPadding(0, 0, 0, 0);
         valueTextView.setEllipsizeByGradient(true);
@@ -97,7 +105,10 @@ public class NotificationsCheckCell extends FrameLayout {
 
         multilineValueTextView = new TextView(context);
         ThemeBind.textColor(multilineValueTextView, Theme.key_windowBackgroundWhiteGrayText2, resourcesProvider);
-        multilineValueTextView.setTextSize(TypedValue.COMPLEX_UNIT_DIP, 13);
+        if (MaterialYou.enabled()) MaterialYou.Type.BODY_MEDIUM.apply(multilineValueTextView);
+        else {
+            multilineValueTextView.setTextSize(TypedValue.COMPLEX_UNIT_DIP, 13);
+        }
         multilineValueTextView.setGravity(LocaleController.isRTL ? Gravity.RIGHT : Gravity.LEFT);
         multilineValueTextView.setLines(0);
         multilineValueTextView.setMaxLines(0);
@@ -114,7 +125,7 @@ public class NotificationsCheckCell extends FrameLayout {
             }
         };
         checkBox.setColors(Theme.key_switchTrack, Theme.key_switchTrackChecked, Theme.key_windowBackgroundWhite, Theme.key_windowBackgroundWhite);
-        addView(checkBox, LayoutHelper.createFrame(37, 40, (LocaleController.isRTL ? Gravity.LEFT : Gravity.RIGHT) | Gravity.CENTER_VERTICAL, 21, 0, 21, 0));
+        addView(checkBox, Switch.layoutParams(40, (LocaleController.isRTL ? Gravity.LEFT : Gravity.RIGHT) | Gravity.CENTER_VERTICAL, 21));
         checkBox.setFocusable(false);
     }
 
@@ -154,7 +165,7 @@ public class NotificationsCheckCell extends FrameLayout {
     public void setTextAndValueAndIconAndCheck(CharSequence text, CharSequence value, int iconResId, boolean checked, int iconType, boolean multiline, boolean divider, boolean animated) {
         textView.setText(text);
         if (imageView != null) {
-            imageView.setImageResource(iconResId);
+            imageView.setImageResource(MaterialSymbols.resolve(iconResId));
             ThemeBind.colorFilter(imageView, Theme.key_dialogIcon, PorterDuff.Mode.MULTIPLY);
         }
         checkBox.setChecked(checked, iconType, animationsEnabled);

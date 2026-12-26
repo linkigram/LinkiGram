@@ -1,5 +1,6 @@
 package org.telegram.ui.Stories.recorder;
 
+import app.nimarkogram.messenger.appearance.MaterialYou;
 import static org.telegram.messenger.AndroidUtilities.dp;
 
 import app.nimarkogram.messenger.appearance.ClientTheme;
@@ -113,7 +114,11 @@ public class ButtonWithCounterView extends FrameLayout implements Loadable, Them
         this.filled = filled;
         this.resourcesProvider = resourcesProvider;
 
-        ScaleStateListAnimator.apply(this, .02f, 1.2f);
+        if (MaterialYou.enabled()) {
+            setMinimumHeight(dp(MaterialYou.TOUCH_TARGET));
+        } else {
+            ScaleStateListAnimator.apply(this, .02f, 1.2f);
+        }
 
         rippleView = new View(context);
         addView(rippleView, LayoutHelper.createFrame(LayoutHelper.MATCH_PARENT, LayoutHelper.MATCH_PARENT));
@@ -128,7 +133,7 @@ public class ButtonWithCounterView extends FrameLayout implements Loadable, Them
         text = new AnimatedTextView.AnimatedTextDrawable(true, true, false, false, true);
         text.setAnimationProperties(.3f, 0, 250, CubicBezierInterpolator.EASE_OUT_QUINT);
         text.setCallback(this);
-        text.setTextSize(dp(14));
+        text.setTextSize(MaterialYou.enabled() ? MaterialYou.Type.LABEL_LARGE.sizePx() : dp(14));
         if (filled) {
             text.setTypeface(AndroidUtilities.bold());
         }
@@ -137,13 +142,13 @@ public class ButtonWithCounterView extends FrameLayout implements Loadable, Them
         subText = new AnimatedTextView.AnimatedTextDrawable(subTextSplitToWords(), true, false);
         subText.setAnimationProperties(.3f, 0, 250, CubicBezierInterpolator.EASE_OUT_QUINT);
         subText.setCallback(this);
-        subText.setTextSize(dp(12));
+        subText.setTextSize(MaterialYou.enabled() ? MaterialYou.Type.BODY_SMALL.sizePx() : dp(12));
         subText.setGravity(Gravity.CENTER_HORIZONTAL);
 
         countText = new AnimatedTextView.AnimatedTextDrawable(false, false, true);
         countText.setAnimationProperties(.3f, 0, 250, CubicBezierInterpolator.EASE_OUT_QUINT);
         countText.setCallback(this);
-        countText.setTextSize(dp(12));
+        countText.setTextSize(MaterialYou.enabled() ? MaterialYou.Type.LABEL_MEDIUM.sizePx() : dp(12));
         countText.setTypeface(AndroidUtilities.bold());
         countText.setText("");
         countText.setGravity(Gravity.CENTER_HORIZONTAL);
@@ -214,7 +219,9 @@ public class ButtonWithCounterView extends FrameLayout implements Loadable, Them
             final int key = textColorKey >= 0 ? textColorKey : filled ? (neutral ? Theme.key_buttonNeutralText : Theme.key_featuredStickers_buttonText) : Theme.key_featuredStickers_addButton;
             text.setTextColor(Theme.getColor(key, resourcesProvider));
         }
-        if (filled) {
+        if (MaterialYou.enabled()) {
+            setRippleColor(Theme.multAlpha(text.getTextColor(), .10f));
+        } else if (filled) {
             setRippleColor(Theme.getColor(Theme.key_listSelector, resourcesProvider));
         } else if (!customTextColor) {
             setRippleColor(Theme.multAlpha(text.getTextColor(), .10f));

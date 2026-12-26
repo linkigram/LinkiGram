@@ -1,5 +1,6 @@
 package org.telegram.ui.Components;
 
+import app.nimarkogram.messenger.appearance.MaterialYou;
 import static org.telegram.messenger.AndroidUtilities.dp;
 import static org.telegram.messenger.AndroidUtilities.dpf2;
 import static org.telegram.messenger.Utilities.dist;
@@ -819,7 +820,7 @@ public class Bulletin {
             updateSize();
             setPadding(dp(16), dp(8), dp(16), dp(8));
             setWillNotDraw(false);
-            ScaleStateListAnimator.apply(this, .02f, 1.5f);
+            if (!MaterialYou.enabled()) ScaleStateListAnimator.apply(this, .02f, 1.5f);
         }
 
         @Override
@@ -833,7 +834,8 @@ public class Bulletin {
         public void updateColors() {
             try {
                 if (background != null && background == themeBackground && background instanceof ShapeDrawable) {
-                    ((ShapeDrawable) background).getPaint().setColor(getThemedColor(Theme.key_undo_background));
+                    backgroundColor = getThemedColor(Theme.key_undo_background);
+                    ((ShapeDrawable) background).getPaint().setColor(backgroundColor);
                     invalidate();
                 }
             } catch (Exception e) {
@@ -842,13 +844,14 @@ public class Bulletin {
         }
 
         protected void setBackground(int color) {
-            setBackground(color, 16);
+            setBackground(color, MaterialYou.enabled() ? MaterialYou.CORNER_XS : 16);
         }
 
         public void setBackground(int color, int rounding) {
             if (!hasCustomBackground) {
                 background = Theme.createRoundRectDrawable(dp(rounding), color);
                 backgroundColor = color;
+                if (color == getThemedColor(Theme.key_undo_background)) themeBackground = background;
             }
         }
 
@@ -865,7 +868,7 @@ public class Bulletin {
 
         /** The usual background: no background of its own (a color, a custom drawable) that a glass would replace. */
         public boolean canHaveGlassBackground() {
-            return !hasCustomBackground && glassBackground == null && backgroundColor == getThemedColor(Theme.key_undo_background);
+            return !MaterialYou.enabled() && !hasCustomBackground && glassBackground == null && backgroundColor == getThemedColor(Theme.key_undo_background);
         }
 
         /** A glass of the screen in place of the background while attached to this bulletin, then the background is back and onRemoved runs. */
@@ -1434,6 +1437,7 @@ public class Bulletin {
             ThemeBind.textColor(textView, Theme.key_undo_infoColor, resourcesProvider);
             textView.setTypeface(Typeface.SANS_SERIF);
             textView.setTextSize(TypedValue.COMPLEX_UNIT_DIP, 15);
+            if (MaterialYou.enabled()) MaterialYou.Type.BODY_MEDIUM.apply(textView);
             addView(textView, LayoutHelper.createFrameRelatively(LayoutHelper.WRAP_CONTENT, LayoutHelper.WRAP_CONTENT, Gravity.START | Gravity.CENTER_VERTICAL, 56, 0, 16, 0));
         }
 
@@ -1462,6 +1466,7 @@ public class Bulletin {
             textView.setPadding(0, dp(8), 0, dp(8));
             ThemeBind.textColor(textView, Theme.key_undo_infoColor, resourcesProvider);
             textView.setTextSize(TypedValue.COMPLEX_UNIT_DIP, 15);
+            if (MaterialYou.enabled()) MaterialYou.Type.BODY_MEDIUM.apply(textView);
             textView.setTypeface(Typeface.SANS_SERIF);
             addView(textView, LayoutHelper.createFrameRelatively(LayoutHelper.MATCH_PARENT, LayoutHelper.WRAP_CONTENT, Gravity.START | Gravity.CENTER_VERTICAL, 56, 0, 16, 0));
         }
@@ -1510,6 +1515,7 @@ public class Bulletin {
             subtitleTextView.setTypeface(AndroidUtilities.regular());
             subtitleTextView.setTypeface(Typeface.SANS_SERIF);
             subtitleTextView.setTextSize(TypedValue.COMPLEX_UNIT_DIP, 13);
+            if (MaterialYou.enabled()) MaterialYou.Type.BODY_MEDIUM.apply(subtitleTextView);
             linearLayout.addView(subtitleTextView);
         }
 
@@ -1567,6 +1573,7 @@ public class Bulletin {
             subtitleTextView.setTypeface(AndroidUtilities.regular());
             subtitleTextView.setTypeface(Typeface.SANS_SERIF);
             subtitleTextView.setTextSize(TypedValue.COMPLEX_UNIT_DIP, 13);
+            if (MaterialYou.enabled()) MaterialYou.Type.BODY_MEDIUM.apply(subtitleTextView);
             linearLayout.addView(subtitleTextView);
         }
 
@@ -1644,6 +1651,7 @@ public class Bulletin {
             subtitleTextView.setTypeface(AndroidUtilities.regular());
             subtitleTextView.setTypeface(Typeface.SANS_SERIF);
             subtitleTextView.setTextSize(TypedValue.COMPLEX_UNIT_DIP, 13);
+            if (MaterialYou.enabled()) MaterialYou.Type.BODY_MEDIUM.apply(subtitleTextView);
             linearLayout.addView(subtitleTextView);
         }
 
@@ -1721,6 +1729,7 @@ public class Bulletin {
             subtitleTextView.setTypeface(AndroidUtilities.regular());
             subtitleTextView.setTypeface(Typeface.SANS_SERIF);
             subtitleTextView.setTextSize(TypedValue.COMPLEX_UNIT_DIP, 13);
+            if (MaterialYou.enabled()) MaterialYou.Type.BODY_MEDIUM.apply(subtitleTextView);
             linearLayout.addView(subtitleTextView);
         }
 
@@ -2102,6 +2111,7 @@ public class Bulletin {
             textView.setSingleLine();
             textView.setTypeface(AndroidUtilities.regular());
             textView.setTextSize(TypedValue.COMPLEX_UNIT_DIP, 15);
+            if (MaterialYou.enabled()) MaterialYou.Type.BODY_MEDIUM.apply(textView);
             textView.setEllipsize(TextUtils.TruncateAt.END);
             textView.setPadding(0, dp(8), 0, dp(8));
             addView(textView, LayoutHelper.createFrameRelatively(LayoutHelper.WRAP_CONTENT, LayoutHelper.WRAP_CONTENT, Gravity.START | Gravity.CENTER_VERTICAL, 56, 0, 16, 0));
@@ -2173,6 +2183,7 @@ public class Bulletin {
             textLoadingView.setSingleLine();
             textLoadingView.setTypeface(Typeface.SANS_SERIF);
             textLoadingView.setTextSize(TypedValue.COMPLEX_UNIT_DIP, 15);
+            if (MaterialYou.enabled()) MaterialYou.Type.BODY_MEDIUM.apply(textLoadingView);
             textLoadingView.setEllipsize(TextUtils.TruncateAt.END);
             textLoadingView.setPadding(0, dp(8), 0, dp(8));
             textView.setVisibility(View.GONE);
@@ -2228,6 +2239,7 @@ public class Bulletin {
                 NotificationCenter.listenEmojiLoading(textView);
                 textView.setTypeface(Typeface.SANS_SERIF);
                 textView.setTextSize(TypedValue.COMPLEX_UNIT_DIP, 15);
+                if (MaterialYou.enabled()) MaterialYou.Type.BODY_MEDIUM.apply(textView);
                 textView.setEllipsize(TextUtils.TruncateAt.END);
                 textView.setPadding(0, dp(8), 0, dp(8));
                 textView.setGravity(LocaleController.isRTL ? Gravity.RIGHT : Gravity.LEFT);
@@ -2247,6 +2259,7 @@ public class Bulletin {
                 NotificationCenter.listenEmojiLoading(textView);
                 textView.setTypeface(Typeface.SANS_SERIF);
                 textView.setTextSize(TypedValue.COMPLEX_UNIT_DIP, 14);
+                if (MaterialYou.enabled()) MaterialYou.Type.BODY_MEDIUM.apply(textView);
                 textView.setTypeface(AndroidUtilities.bold());
                 textView.setEllipsize(TextUtils.TruncateAt.END);
                 textView.setMaxLines(1);
@@ -2255,6 +2268,7 @@ public class Bulletin {
                 subtitleView = new LinkSpanDrawable.LinksTextView(context);
                 subtitleView.setTypeface(Typeface.SANS_SERIF);
                 subtitleView.setTextSize(TypedValue.COMPLEX_UNIT_DIP, 12);
+                if (MaterialYou.enabled()) MaterialYou.Type.BODY_SMALL.apply(subtitleView);
                 subtitleView.setEllipsize(TextUtils.TruncateAt.END);
                 subtitleView.setSingleLine(false);
                 subtitleView.setMaxLines(3);
@@ -2379,6 +2393,10 @@ public class Bulletin {
                 undoTextBackground = undoTextView.getBackground();
                 undoTextView.setTextSize(TypedValue.COMPLEX_UNIT_DIP, 14);
                 undoTextView.setTypeface(AndroidUtilities.bold());
+                if (MaterialYou.enabled()) {
+                    MaterialYou.Type.LABEL_LARGE.apply(undoTextView);
+                    undoTextView.setMinHeight(dp(MaterialYou.TOUCH_TARGET));
+                }
                 ThemeBind.textColor(undoTextView, Theme.key_undo_cancelColor, resourcesProvider);
                 undoTextView.setText(LocaleController.getString(R.string.UndoNoCaps));
                 undoTextView.setGravity(Gravity.CENTER_VERTICAL);

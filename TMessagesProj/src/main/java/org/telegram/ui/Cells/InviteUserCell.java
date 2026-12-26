@@ -8,6 +8,7 @@
 
 package org.telegram.ui.Cells;
 
+import app.nimarkogram.messenger.appearance.MaterialYou;
 import static org.telegram.messenger.LocaleController.getString;
 
 import org.telegram.messenger.FileLog;
@@ -64,12 +65,18 @@ public class InviteUserCell extends FrameLayout implements Theme.Colorable {
         nameTextView = new SimpleTextView(context);
         ThemeBind.textColor(nameTextView, Theme.key_windowBackgroundWhiteBlackText);
         nameTextView.setTypeface(AndroidUtilities.bold());
-        nameTextView.setTextSize(15);
+        if (MaterialYou.enabled()) MaterialYou.Type.TITLE_MEDIUM.apply(nameTextView);
+        else {
+            nameTextView.setTextSize(15);
+        }
         nameTextView.setGravity((LocaleController.isRTL ? Gravity.RIGHT : Gravity.LEFT) | Gravity.TOP);
         namesLayout.addView(nameTextView, LayoutHelper.createFrame(LayoutHelper.MATCH_PARENT, 20, (LocaleController.isRTL ? Gravity.RIGHT : Gravity.LEFT) | Gravity.TOP, 0, 9, 0, 0));
 
         statusTextView = new SimpleTextView(context);
-        statusTextView.setTextSize(13);
+        if (MaterialYou.enabled()) MaterialYou.Type.BODY_MEDIUM.apply(statusTextView);
+        else {
+            statusTextView.setTextSize(13);
+        }
         statusTextView.setGravity((LocaleController.isRTL ? Gravity.RIGHT : Gravity.LEFT) | Gravity.TOP);
         namesLayout.addView(statusTextView, LayoutHelper.createFrame(LayoutHelper.MATCH_PARENT, 20, (LocaleController.isRTL ? Gravity.RIGHT : Gravity.LEFT) | Gravity.TOP, 0, 33, 0, 0));
 

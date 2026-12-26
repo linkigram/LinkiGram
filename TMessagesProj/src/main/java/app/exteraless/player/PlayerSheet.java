@@ -1,5 +1,6 @@
 package app.exteraless.player;
 
+import app.nimarkogram.messenger.appearance.MaterialYou;
 import app.exteraless.motion.LinkiMotion.Key;
 import app.exteraless.motion.LinkiMotion;
 import static org.telegram.messenger.AndroidUtilities.dp;
@@ -389,15 +390,21 @@ public class PlayerSheet extends BottomSheet implements NotificationCenter.Notif
         headerCenter.setOrientation(LinearLayout.VERTICAL);
         headerCenter.setGravity(Gravity.CENTER_HORIZONTAL);
         headerLabel = new TextView(context);
-        headerLabel.setTextSize(TypedValue.COMPLEX_UNIT_DIP, 12);
+        if (MaterialYou.enabled()) MaterialYou.Type.LABEL_MEDIUM.apply(headerLabel);
+        else {
+            headerLabel.setTextSize(TypedValue.COMPLEX_UNIT_DIP, 12);
+        }
         headerLabel.setLetterSpacing(0.08f);
         headerLabel.setAllCaps(true);
         headerLabel.setSingleLine(true);
         headerLabel.setEllipsize(TextUtils.TruncateAt.END);
         headerCenter.addView(headerLabel, LayoutHelper.createLinear(LayoutHelper.WRAP_CONTENT, LayoutHelper.WRAP_CONTENT, Gravity.CENTER_HORIZONTAL));
         headerTitle = new TextView(context);
-        headerTitle.setTextSize(TypedValue.COMPLEX_UNIT_DIP, 15);
-        headerTitle.setTypeface(AndroidUtilities.bold());
+        if (MaterialYou.enabled()) MaterialYou.Type.TITLE_MEDIUM.apply(headerTitle);
+        else {
+            headerTitle.setTextSize(TypedValue.COMPLEX_UNIT_DIP, 15);
+            headerTitle.setTypeface(AndroidUtilities.bold());
+        }
         headerTitle.setSingleLine(true);
         headerTitle.setEllipsize(TextUtils.TruncateAt.END);
         headerCenter.addView(headerTitle, LayoutHelper.createLinear(LayoutHelper.WRAP_CONTENT, LayoutHelper.WRAP_CONTENT, Gravity.CENTER_HORIZONTAL, 0, 2, 0, 0));
@@ -430,14 +437,20 @@ public class PlayerSheet extends BottomSheet implements NotificationCenter.Notif
         titles = new LinearLayout(context);
         titles.setOrientation(LinearLayout.VERTICAL);
         titleView = new TextView(context);
-        titleView.setTextSize(TypedValue.COMPLEX_UNIT_DIP, 26);
-        titleView.setTypeface(AndroidUtilities.bold());
+        if (MaterialYou.enabled()) MaterialYou.Type.HEADLINE_SMALL.apply(titleView);
+        else {
+            titleView.setTextSize(TypedValue.COMPLEX_UNIT_DIP, 26);
+            titleView.setTypeface(AndroidUtilities.bold());
+        }
         titleView.setSingleLine(true);
         titleView.setHorizontallyScrolling(false);
         titleView.setEllipsize(TextUtils.TruncateAt.END);
         titles.addView(titleView, LayoutHelper.createLinear(LayoutHelper.WRAP_CONTENT, LayoutHelper.WRAP_CONTENT));
         artistView = new TextView(context);
-        artistView.setTextSize(TypedValue.COMPLEX_UNIT_DIP, 16);
+        if (MaterialYou.enabled()) MaterialYou.Type.BODY_LARGE.apply(artistView);
+        else {
+            artistView.setTextSize(TypedValue.COMPLEX_UNIT_DIP, 16);
+        }
         artistView.setSingleLine(true);
         artistView.setHorizontallyScrolling(false);
         artistView.setEllipsize(TextUtils.TruncateAt.END);

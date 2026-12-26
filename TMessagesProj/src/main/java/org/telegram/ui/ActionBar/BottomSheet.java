@@ -8,6 +8,7 @@
 
 package org.telegram.ui.ActionBar;
 
+import app.nimarkogram.messenger.appearance.MaterialYou;
 import app.exteraless.motion.LinkiMotion.Key;
 import app.exteraless.motion.LinkiMotion;
 import static org.telegram.messenger.AndroidUtilities.dp;
@@ -1225,7 +1226,7 @@ public class BottomSheet extends Dialog implements BaseFragment.AttachedSheet {
         private ImageView imageView;
         private ImageView imageView2;
         int currentType;
-        private int rowHeightDp = 48;
+        private int rowHeightDp = MaterialYou.TOUCH_TARGET;
 
         public BottomSheetCell(Context context, int type) {
             this(context, type, null);
@@ -1272,8 +1273,12 @@ public class BottomSheet extends Dialog implements BaseFragment.AttachedSheet {
                 textView.setTextSize(TypedValue.COMPLEX_UNIT_DIP, 14);
                 textView.setTypeface(AndroidUtilities.bold());
                 textView.setBackground(Theme.AdaptiveRipple.filledRect(getThemedColor(Theme.key_featuredStickers_addButton),
-                        ClientTheme.mode() == ClientTheme.Mode.YOU ? 24 : 6));
+                        MaterialYou.enabled() ? 24 : 6));
                 addView(textView, LayoutHelper.createFrame(LayoutHelper.MATCH_PARENT, LayoutHelper.MATCH_PARENT, 0, 16, 16, 16, 16));
+            }
+            if (MaterialYou.enabled()) {
+                if (type == 0 || type == Builder.CELL_TYPE_CALL) MaterialYou.Type.BODY_LARGE.apply(textView);
+                else MaterialYou.Type.LABEL_LARGE.apply(textView);
             }
         }
 
@@ -1409,7 +1414,7 @@ public class BottomSheet extends Dialog implements BaseFragment.AttachedSheet {
         Rect padding = new Rect();
         Drawable sheet = context.getResources().getDrawable(R.drawable.sheet_shadow_round).mutate();
         sheet.getPadding(padding);
-        if (ClientTheme.mode() == ClientTheme.Mode.YOU) {
+        if (MaterialYou.enabled()) {
             // Preserve the offsets used by custom sheets. Only the two exposed corners are rounded.
             float radius = dp(ClientTheme.dialogRadius(28));
             GradientDrawable surface = new GradientDrawable();
@@ -1687,6 +1692,12 @@ public class BottomSheet extends Dialog implements BaseFragment.AttachedSheet {
                 titleView.setTextSize(TypedValue.COMPLEX_UNIT_DIP, 16);
                 titleView.setPadding(dp(16), dp(multipleLinesTitle ? 8 : 0), dp(16), dp(8));
             }
+            if (MaterialYou.enabled()) {
+                if (bigTitle) MaterialYou.Type.TITLE_LARGE.apply(titleView);
+                else MaterialYou.Type.TITLE_MEDIUM.apply(titleView);
+                height = Math.max(height, (int) Math.ceil((titleView.getLineHeight()
+                        + titleView.getPaddingTop() + titleView.getPaddingBottom()) / AndroidUtilities.density));
+            }
             if (multipleLinesTitle) {
                 titleView.setSingleLine(false);
                 titleView.setMaxLines(5);
@@ -1726,8 +1737,8 @@ public class BottomSheet extends Dialog implements BaseFragment.AttachedSheet {
                     }
                     BottomSheetCell cell = new BottomSheetCell(getContext(), cellType, resourcesProvider);
                     cell.setTextAndIcon(items[a], itemIcons != null ? itemIcons[a] : 0, null, bigTitle);
-                    if (ClientTheme.mode() == ClientTheme.Mode.YOU) {
-                        cell.rowHeightDp = cellType == 2 ? 80 : 56;
+                    if (MaterialYou.enabled()) {
+                        cell.rowHeightDp = cellType == 2 ? 80 : MaterialYou.LIST_SINGLE;
                     }
                     containerView.addView(cell, LayoutHelper.createFrame(LayoutHelper.MATCH_PARENT, cell.rowHeightDp,
                             Gravity.LEFT | Gravity.TOP, 0, topOffset, 0, 0));

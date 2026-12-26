@@ -8,6 +8,7 @@
 
 package org.telegram.ui.Cells;
 
+import app.nimarkogram.messenger.appearance.MaterialYou;
 import static org.telegram.messenger.AndroidUtilities.dp;
 
 import android.content.Context;
@@ -79,7 +80,10 @@ public class TextDetailCell extends FrameLayout implements Theme.Colorable {
                 span.onClick(textView);
             }
         });
-        textView.setTextSize(TypedValue.COMPLEX_UNIT_DIP, 16);
+        if (MaterialYou.enabled()) MaterialYou.Type.BODY_LARGE.apply(textView);
+        else {
+            textView.setTextSize(TypedValue.COMPLEX_UNIT_DIP, 16);
+        }
         textView.setGravity(LocaleController.isRTL ? Gravity.RIGHT : Gravity.LEFT);
         if (textMultiline) {
             setMinimumHeight(dp(60));
@@ -117,7 +121,10 @@ public class TextDetailCell extends FrameLayout implements Theme.Colorable {
             valueTextView.setLines(1);
             valueTextView.setSingleLine(true);
         }
-        valueTextView.setTextSize(TypedValue.COMPLEX_UNIT_DIP, 13);
+        if (MaterialYou.enabled()) MaterialYou.Type.BODY_MEDIUM.apply(valueTextView);
+        else {
+            valueTextView.setTextSize(TypedValue.COMPLEX_UNIT_DIP, 13);
+        }
         valueTextView.setGravity(LocaleController.isRTL ? Gravity.RIGHT : Gravity.LEFT);
         valueTextView.setImportantForAccessibility(IMPORTANT_FOR_ACCESSIBILITY_NO);
         valueTextView.setEllipsize(TextUtils.TruncateAt.END);

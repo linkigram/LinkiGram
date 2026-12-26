@@ -52,7 +52,12 @@ import java.util.HashMap;
 import app.exteraless.motion.LinkiMotion;
 import app.exteraless.player.PlayerColors;
 import app.exteraless.plugins.ui.PluginsActivity;
+import com.google.android.material.button.MaterialButton;
+import com.google.android.material.chip.Chip;
+
 import app.nimarkogram.messenger.appearance.ClientTheme;
+import app.nimarkogram.messenger.appearance.MaterialSymbols;
+import app.nimarkogram.messenger.appearance.MaterialYou;
 import app.nimarkogram.messenger.appearance.LinkiGramYouTheme;
 import app.nimarkogram.messenger.appearance.HolidayDecorations;
 import app.nimarkogram.messenger.appearance.WinterAppearance;
@@ -213,7 +218,8 @@ public class OpenExteraSettingsActivity extends BaseNekoSettingsActivity {
         if (searchField != null) {
             searchField.setTextColor(colors.onSurface);
             searchField.setHintTextColor(colors.onSurfaceVariant);
-            searchField.setBackground(Theme.createRoundRectDrawable(dp(28), colors.surfaceHigh));
+            searchField.setBackground(Theme.createRoundRectDrawable(dp(MaterialYou.enabled() ? MaterialYou.CORNER_XL : 12),
+                    MaterialYou.enabled() ? colors.surfaceHigh : colors.surfaceLow));
             searchField.getCompoundDrawablesRelative()[0].mutate().setTint(colors.onSurfaceVariant);
         }
     }
@@ -276,7 +282,8 @@ public class OpenExteraSettingsActivity extends BaseNekoSettingsActivity {
         searchField.setPadding(dp(16), dp(8), dp(16), dp(8));
         searchField.setHint(R.string.Search);
         searchField.setMinHeight(dp(56));
-        searchField.setCompoundDrawablesRelativeWithIntrinsicBounds(R.drawable.outline_header_search, 0, 0, 0);
+        if (MaterialYou.enabled()) MaterialYou.Type.BODY_LARGE.apply(searchField);
+        searchField.setCompoundDrawablesRelativeWithIntrinsicBounds(MaterialSymbols.resolve(R.drawable.outline_header_search), 0, 0, 0);
         searchField.setCompoundDrawablePadding(dp(12));
         updateBanner();
         searchField.setText(searchText);
@@ -308,6 +315,10 @@ public class OpenExteraSettingsActivity extends BaseNekoSettingsActivity {
 
     private static void reveal(View view, int delay) {
         if (view == null || !LinkiMotion.active(LinkiMotion.Key.LIST)) return;
+        if (MaterialYou.enabled()) {
+            MaterialYou.reveal(view);
+            return;
+        }
         view.animate().cancel();
         view.setAlpha(.35f);
         view.setTranslationY(dp(LinkiMotion.light() ? 4 : 14));
@@ -319,7 +330,7 @@ public class OpenExteraSettingsActivity extends BaseNekoSettingsActivity {
     }
 
     private static void animatePress(View view) {
-        if (!LinkiMotion.active(LinkiMotion.Key.MICRO) || LinkiMotion.light()) return;
+        if (MaterialYou.enabled() || !LinkiMotion.active(LinkiMotion.Key.MICRO) || LinkiMotion.light()) return;
         StateListAnimator states = new StateListAnimator();
         states.addState(new int[]{android.R.attr.state_pressed}, scaleTo(view, .965f, 95));
         states.addState(new int[0], scaleTo(view, 1f, 250));
@@ -349,7 +360,9 @@ public class OpenExteraSettingsActivity extends BaseNekoSettingsActivity {
         addLabel(context, R.string.LinkiMaterialPalettes);
         HorizontalScrollView strip = new HorizontalScrollView(context);
         strip.setHorizontalScrollBarEnabled(false);
-        LinearLayout choices = new LinearLayout(context);
+        boolean you = MaterialYou.enabled();
+        Context controls = you ? MaterialYou.themed(context, colors.dark) : context;
+        LinearLayout choices = new LinearLayout(controls);
         strip.addView(choices);
         addPreset(choices, R.string.LinkiOriginal, 0);
         if (ClientTheme.isSpaceUnlocked()) {
@@ -361,27 +374,38 @@ public class OpenExteraSettingsActivity extends BaseNekoSettingsActivity {
         addPreset(choices, R.string.LinkiGold, 0xffa66a08);
         addPreset(choices, R.string.LinkiLilac, 0xff8151c2);
         shortcutList.addView(strip, LayoutHelper.createLinear(-1, -2));
-        TextCheckCell holiday = new TextCheckCell(context, getResourceProvider());
-        holiday.setTextAndCheck(getString(R.string.NM_HolidayStyle), WinterAppearance.isHolidayStyleEnabled(), false);
-        holiday.setBackground(ripple(24, 24, colors.surfaceContainer));
-        holiday.setOnClickListener(v -> {
-            boolean enabled = !WinterAppearance.isHolidayStyleEnabled();
-            WinterAppearance.setHolidayStyle(enabled);
-            holiday.setChecked(enabled);
-        });
-        shortcutList.addView(holiday, LayoutHelper.createLinear(-1, -2, 0, 10, 0, 0));
+        if (!you) {
+            TextCheckCell holiday = new TextCheckCell(context, getResourceProvider());
+            holiday.setTextAndCheck(getString(R.string.NM_HolidayStyle), WinterAppearance.isHolidayStyleEnabled(), false);
+            holiday.setBackground(ripple(24, 24, colors.surfaceContainer));
+            holiday.setOnClickListener(v -> {
+                boolean enabled = !WinterAppearance.isHolidayStyleEnabled();
+                WinterAppearance.setHolidayStyle(enabled);
+                holiday.setChecked(enabled);
+            });
+            shortcutList.addView(holiday, LayoutHelper.createLinear(-1, -2, 0, 10, 0, 0));
+        }
         addLabel(context, R.string.LinkiPersonal);
         addGroup(shortcutList, "appearance", "LinkiMotion", "textAnimation");
         addLabel(context, R.string.OpenExtera);
         addGroup(shortcutList, "general", "chats", "plugins", "other");
 
-        TextView tools = new TextView(context);
+        TextView tools;
+        if (you) {
+            MaterialButton button = new MaterialButton(controls, null, com.google.android.material.R.attr.materialButtonTonalStyle);
+            button.setBackgroundTintList(ColorStateList.valueOf(colors.secondaryContainer));
+            button.setRippleColor(MaterialYou.stateLayer(colors.onSecondaryContainer));
+            MaterialYou.Type.LABEL_LARGE.apply(button);
+            tools = button;
+        } else {
+            tools = new TextView(context);
+            tools.setTextSize(15);
+            tools.setBackground(ripple(24, 24, colors.secondaryContainer));
+        }
         tools.setText(getString(expanded ? R.string.LinkiToolsHide : R.string.LinkiTools));
         tools.setTextColor(colors.onSecondaryContainer);
-        tools.setTextSize(15);
         tools.setGravity(Gravity.CENTER);
         tools.setMinHeight(dp(48));
-        tools.setBackground(ripple(24, 24, colors.secondaryContainer));
         animatePress(tools);
         shortcutList.addView(tools, LayoutHelper.createLinear(-1, -2, 0, 16, 0, 8));
         LinearLayout extra = new LinearLayout(context);
@@ -391,7 +415,7 @@ public class OpenExteraSettingsActivity extends BaseNekoSettingsActivity {
         addGroup(extra, "ProxySettings", "NM_WSB_Title", "linkiShare");
         addGroup(extra, "hubBackup", "LinkiHubUpdates", "LinkiHubRestart");
         tools.setOnClickListener(v -> {
-            if (LinkiMotion.active(LinkiMotion.Key.LIST)) {
+            if (!you && LinkiMotion.active(LinkiMotion.Key.LIST)) {
                 Fade fade = new Fade();
                 fade.setDuration(LinkiMotion.time(LinkiMotion.Key.LIST, 230));
                 fade.addTarget(extra);
@@ -400,6 +424,7 @@ public class OpenExteraSettingsActivity extends BaseNekoSettingsActivity {
             expanded = !expanded;
             tools.setText(getString(expanded ? R.string.LinkiToolsHide : R.string.LinkiTools));
             extra.setVisibility(expanded ? View.VISIBLE : View.GONE);
+            if (expanded && you) MaterialYou.reveal(extra);
             if (expanded) {
                 extra.post(() -> extra.requestRectangleOnScreen(new Rect(0, 0, extra.getWidth(),
                         Math.min(extra.getHeight(), dp(190))), false));
@@ -434,23 +459,42 @@ public class OpenExteraSettingsActivity extends BaseNekoSettingsActivity {
         Context context = choices.getContext();
         boolean cosmic = seed == ClientTheme.SPACE_SEED;
         boolean selected = ClientTheme.isSpace() ? cosmic : seed == ClientTheme.presetSeed();
-        TextView chip = new TextView(context);
-        chip.setText(getString(title));
-        chip.setTextSize(14);
-        chip.setTextColor(selected ? colors.onSecondaryContainer : colors.onSurface);
-        chip.setGravity(Gravity.CENTER);
-        chip.setPadding(dp(12), dp(6), dp(14), dp(6));
-        chip.setMinHeight(dp(48));
-        chip.setSelected(selected);
-        chip.setBackground(ripple(24, 24, selected ? colors.secondaryContainer : colors.surfaceHigh));
         GradientDrawable dot = new GradientDrawable();
         dot.setShape(GradientDrawable.OVAL);
         dot.setSize(dp(18), dp(18));
         dot.setColor(seed == 0 ? LinkiGramYouTheme.paletteSeed() : seed);
-        chip.setCompoundDrawablesRelativeWithIntrinsicBounds(dot, null, null, null);
-        chip.setCompoundDrawablePadding(dp(8));
+        TextView chip;
+        if (MaterialYou.enabled()) {
+            Chip filter = new Chip(context);
+            filter.setCheckable(true);
+            filter.setCheckedIconVisible(true);
+            filter.setCheckedIconTint(ColorStateList.valueOf(colors.onSecondaryContainer));
+            filter.setChecked(selected);
+            filter.setEnsureMinTouchTargetSize(true);
+            filter.setChipBackgroundColor(ColorStateList.valueOf(selected ? colors.secondaryContainer : colors.surface));
+            filter.setChipStrokeWidth(selected ? 0 : dp(1));
+            filter.setChipStrokeColor(ColorStateList.valueOf(renderedPalette.color(ClientTheme.DIVIDER)));
+            filter.setRippleColor(MaterialYou.stateLayer(colors.onSurface));
+            if (!selected) {
+                filter.setChipIcon(dot);
+                filter.setChipIconVisible(true);
+            }
+            MaterialYou.Type.LABEL_LARGE.apply(filter);
+            chip = filter;
+        } else {
+            chip = new TextView(context);
+            chip.setTextSize(14);
+            chip.setGravity(Gravity.CENTER);
+            chip.setPadding(dp(12), dp(6), dp(14), dp(6));
+            chip.setBackground(ripple(24, 24, selected ? colors.secondaryContainer : colors.surfaceHigh));
+            chip.setCompoundDrawablesRelativeWithIntrinsicBounds(dot, null, null, null);
+            chip.setCompoundDrawablePadding(dp(8));
+        }
+        chip.setText(getString(title));
+        chip.setTextColor(selected ? colors.onSecondaryContainer : colors.onSurface);
+        chip.setMinHeight(dp(MaterialYou.TOUCH_TARGET));
+        chip.setSelected(selected);
         if (selected) {
-            chip.setText("✓ " + getString(title));
             chip.post(() -> {
                 if (choices.getParent() instanceof HorizontalScrollView strip) {
                     strip.scrollTo(chip.getLeft() - (strip.getWidth() - chip.getWidth()) / 2, 0);
@@ -459,7 +503,10 @@ public class OpenExteraSettingsActivity extends BaseNekoSettingsActivity {
         }
         animatePress(chip);
         chip.setOnClickListener(v -> {
-            if (selected) return;
+            if (selected) {
+                if (v instanceof Chip filter) filter.setChecked(true);
+                return;
+            }
             if (cosmic) ClientTheme.toggleSpace();
             else ClientTheme.selectPreset(seed);
             applyPalette();
@@ -473,6 +520,7 @@ public class OpenExteraSettingsActivity extends BaseNekoSettingsActivity {
         label.setTextColor(colors.primary);
         label.setTextSize(14);
         label.setTypeface(AndroidUtilities.bold());
+        if (MaterialYou.enabled()) MaterialYou.Type.TITLE_SMALL.apply(label);
         label.setPadding(dp(16), dp(18), dp(16), dp(8));
         shortcutList.addView(label, LayoutHelper.createLinear(-1, -2));
     }
@@ -482,7 +530,8 @@ public class OpenExteraSettingsActivity extends BaseNekoSettingsActivity {
         GradientDrawable shape = new GradientDrawable();
         shape.setCornerRadii(new float[]{a, a, a, a, b, b, b, b});
         shape.setColor(fill);
-        return new RippleDrawable(ColorStateList.valueOf(ColorUtils.setAlphaComponent(colors.primary, 32)), shape, null);
+        return new RippleDrawable(MaterialYou.enabled() ? MaterialYou.stateLayer(colors.onSurface)
+                : ColorStateList.valueOf(ColorUtils.setAlphaComponent(colors.primary, 32)), shape, null);
     }
 
     private void addGroup(LinearLayout parent, String... keys) {
@@ -491,18 +540,21 @@ public class OpenExteraSettingsActivity extends BaseNekoSettingsActivity {
             Shortcut item = shortcuts.get(keys[i]);
             TextView cell = new TextView(context);
             cell.setText(getString(item.title));
-            cell.setTextSize(16);
+            if (MaterialYou.enabled()) MaterialYou.Type.BODY_LARGE.apply(cell);
+            else cell.setTextSize(16);
             cell.setTextColor(colors.onSurface);
             cell.setGravity(Gravity.START | Gravity.CENTER_VERTICAL);
-            cell.setMinHeight(dp(60));
-            cell.setPadding(dp(18), dp(12), dp(16), dp(12));
-            cell.setCompoundDrawablesRelativeWithIntrinsicBounds(item.icon, 0, R.drawable.msg_arrowright, 0);
+            cell.setMinHeight(dp(MaterialYou.enabled() ? MaterialYou.LIST_SINGLE : 60));
+            cell.setPadding(dp(MaterialYou.enabled() ? 16 : 18), dp(12), dp(16), dp(12));
+            cell.setCompoundDrawablesRelativeWithIntrinsicBounds(MaterialSymbols.resolve(item.icon), 0, MaterialSymbols.resolve(R.drawable.msg_arrowright), 0);
             cell.setCompoundDrawablePadding(dp(16));
             Drawable[] icons = cell.getCompoundDrawablesRelative();
             icons[0].mutate().setTint(colors.primary);
             icons[2].mutate().setTint(colors.onSurfaceVariant);
             if (LocaleController.isRTL) icons[2].setAutoMirrored(true);
-            cell.setBackground(ripple(i == 0 ? 24 : 5, i == keys.length - 1 ? 24 : 5, colors.surfaceContainer));
+            int outer = MaterialYou.enabled() ? MaterialYou.CORNER_L : 24;
+            int inner = MaterialYou.enabled() ? MaterialYou.CORNER_XS : 5;
+            cell.setBackground(ripple(i == 0 ? outer : inner, i == keys.length - 1 ? outer : inner, colors.surfaceContainer));
             animatePress(cell);
             cell.setOnClickListener(v -> item.open.run());
             shortcutViews.put(item.row, cell);

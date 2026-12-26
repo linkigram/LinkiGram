@@ -1,5 +1,9 @@
 package org.telegram.ui.Components;
 
+import app.nimarkogram.messenger.appearance.ClientTheme;
+
+import app.nimarkogram.messenger.appearance.MaterialYou;
+
 import static org.telegram.messenger.AndroidUtilities.dp;
 import static org.telegram.messenger.AndroidUtilities.dpf2;
 import static org.telegram.messenger.AndroidUtilities.lerp;
@@ -9,6 +13,11 @@ import android.content.Context;
 import android.graphics.Canvas;
 import android.graphics.PorterDuff;
 import android.graphics.drawable.Drawable;
+import android.graphics.drawable.GradientDrawable;
+import android.graphics.drawable.RippleDrawable;
+
+import androidx.dynamicanimation.animation.FloatValueHolder;
+import androidx.dynamicanimation.animation.SpringAnimation;
 import android.view.Gravity;
 import android.view.View;
 import android.widget.FrameLayout;
@@ -48,6 +57,10 @@ public class FragmentFloatingButton extends FrameLayout implements FactorAnimato
     private final Theme.ResourcesProvider resourcesProvider;
     private ArrayList<View> additionalContentViews;
     private final boolean isSubButton;
+    private GradientDrawable materialSurface;
+    private SpringAnimation cornerSpring;
+    private float restCornerRadius;
+    private float currentCornerRadius;
 
     public FragmentFloatingButton(@NonNull Context context, Theme.ResourcesProvider resourcesProvider) {
         this(context, resourcesProvider, false);
@@ -69,6 +82,17 @@ public class FragmentFloatingButton extends FrameLayout implements FactorAnimato
         addView(progressView, LayoutHelper.createFrame(LayoutHelper.MATCH_PARENT, LayoutHelper.MATCH_PARENT));
         setAnimatedVisibility(progressView, 0);
 
+        if (MaterialYou.enabled()) {
+            restCornerRadius = dp(isSubButton ? MaterialYou.CORNER_M : MaterialYou.CORNER_L);
+            currentCornerRadius = restCornerRadius;
+            materialSurface = new GradientDrawable();
+            materialSurface.setCornerRadius(restCornerRadius);
+            setElevation(dp(MaterialYou.ELEVATION_3));
+            imageView.setScaleType(ImageView.ScaleType.FIT_CENTER);
+            imageView.setLayoutParams(LayoutHelper.createFrame(24, 24, Gravity.CENTER));
+            updateColors();
+            return;
+        }
         ScaleStateListAnimator.apply(this);
         if (!isSubButton) {
             // exteraGram 12.9.0, FragmentFloatingButton.java:67 — squircle вместо круга.
@@ -106,12 +130,46 @@ public class FragmentFloatingButton extends FrameLayout implements FactorAnimato
         updateColors();
     }
 
+    @Override
+    protected void drawableStateChanged() {
+        super.drawableStateChanged();
+        if (materialSurface == null) return;
+        float target = isPressed() ? dp(MaterialYou.CORNER_S) : restCornerRadius;
+        if (!MaterialYou.motionEnabled() || !isAttachedToWindow()) {
+            if (cornerSpring != null) cornerSpring.cancel();
+            setCornerRadius(target);
+        } else if (target != currentCornerRadius || cornerSpring != null && cornerSpring.isRunning()) {
+            if (cornerSpring == null) {
+                cornerSpring = new SpringAnimation(new FloatValueHolder(currentCornerRadius));
+                cornerSpring.setSpring(MaterialYou.Spring.FAST_SPATIAL.force(target));
+                cornerSpring.addUpdateListener((animation, value, velocity) -> setCornerRadius(value));
+            }
+            if (!cornerSpring.isRunning()) cornerSpring.setStartValue(currentCornerRadius);
+            cornerSpring.animateToFinalPosition(target);
+        }
+    }
+
+    private void setCornerRadius(float value) {
+        currentCornerRadius = value;
+        materialSurface.setCornerRadius(Math.max(0, value));
+        invalidateOutline();
+    }
+
+    @Override
+    protected void onDetachedFromWindow() {
+        super.onDetachedFromWindow();
+        if (cornerSpring != null) {
+            cornerSpring.cancel();
+            setCornerRadius(restCornerRadius);
+        }
+    }
+
     public void setProgressVisible(boolean visible, boolean animated) {
-        animatorProgressVisible.setValue(visible, animated);
+        animatorProgressVisible.setValue(visible, animated && (materialSurface == null || MaterialYou.motionEnabled()));
     }
 
     public void setButtonVisible(boolean visible, boolean animated) {
-        animatorButtonVisible.setValue(visible, animated);
+        animatorButtonVisible.setValue(visible, animated && (materialSurface == null || MaterialYou.motionEnabled()));
     }
 
     public boolean getButtonVisible() {
@@ -160,6 +218,24 @@ public class FragmentFloatingButton extends FrameLayout implements FactorAnimato
     public void updateColors() {
         if (imageView == null || progressView == null) {
             return;
+        }
+        if (materialSurface != null) {
+            boolean dark = resourcesProvider == null ? Theme.isCurrentThemeDark() : resourcesProvider.isDark();
+            ClientTheme.Palette palette = ClientTheme.materialPalette(dark);
+            if (palette != null) {
+                int fill = palette.color(isSubButton ? ClientTheme.SURFACE_SELECTED : ClientTheme.CONTAINER);
+                int content = palette.color(isSubButton ? ClientTheme.ON_SECONDARY_CONTAINER : ClientTheme.ON_CONTAINER);
+                if (!themedIconColorSet || themedIconColor != content || themedBackgroundColor != fill) {
+                    themedIconColorSet = true;
+                    themedIconColor = content;
+                    themedBackgroundColor = fill;
+                    imageView.setColorFilter(content, PorterDuff.Mode.SRC_IN);
+                    progressView.setProgressColor(content);
+                    materialSurface.setColor(fill);
+                    setBackground(new RippleDrawable(MaterialYou.stateLayer(content), materialSurface, null));
+                }
+                return;
+            }
         }
         final boolean recolorBackground = themedBackground != null && getBackground() == themedBackground;
         if (isSubButton) {
@@ -221,12 +297,19 @@ public class FragmentFloatingButton extends FrameLayout implements FactorAnimato
     public static final int SIZE = 48;
 
     public static FrameLayout.LayoutParams createSubButtonLayoutParams() {
+        if (MaterialYou.enabled()) {
+            return LayoutHelper.createFrame(MaterialYou.TOUCH_TARGET, MaterialYou.TOUCH_TARGET,
+                    Gravity.END | Gravity.BOTTOM, 20, 0, 20, 16);
+        }
         return LayoutHelper.createFrame(48, 48,
                 (LocaleController.isRTL ? Gravity.LEFT : Gravity.RIGHT) | Gravity.BOTTOM,
                 20, 0, 20, 14);
     }
 
     public static FrameLayout.LayoutParams createDefaultLayoutParams() {
+        if (MaterialYou.enabled()) {
+            return LayoutHelper.createFrame(56, 56, Gravity.END | Gravity.BOTTOM, 16, 0, 16, 16);
+        }
         return LayoutHelper.createFrame(48, 48,
                 (LocaleController.isRTL ? Gravity.LEFT : Gravity.RIGHT) | Gravity.BOTTOM,
                 20, 0, 20, 14);

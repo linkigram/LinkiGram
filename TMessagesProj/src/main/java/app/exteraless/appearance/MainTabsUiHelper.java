@@ -1,5 +1,8 @@
 package app.exteraless.appearance;
 
+import app.nimarkogram.messenger.appearance.MaterialYou;
+import app.nimarkogram.messenger.appearance.ClientTheme;
+
 import android.graphics.RectF;
 import app.exteraless.appearance.TabStyle.Option;
 import android.graphics.drawable.Drawable;
@@ -29,11 +32,30 @@ import tw.nekomimi.nekogram.helpers.MainTabsHelper;
  */
 public final class MainTabsUiHelper {
 
+    // MDC Widget.Material3Expressive.BottomNavigationView and NavigationRailView.
+    public static final int RAIL_WIDTH = 96;
+    public static final int RAIL_TOP_SPACE = 44;
+    public static final int RAIL_ITEM_SPACE = 4;
+    public static final int BAR_HEIGHT = 64;
+    public static final int INDICATOR_HEIGHT = 32;
+    public static final int INDICATOR_WIDTH = 56;
+    public static final int LABEL_TOP = 42;
+
+    public static ClientTheme.Palette palette(Theme.ResourcesProvider provider) {
+        return ClientTheme.materialPalette(provider == null ? Theme.isCurrentThemeDark() : provider.isDark());
+    }
+
+    public static int navigationSurface(Theme.ResourcesProvider provider, boolean rail) {
+        ClientTheme.Palette palette = palette(provider);
+        return palette == null ? Theme.getColor(Theme.key_windowBackgroundWhite, provider)
+                : palette.color(rail ? ClientTheme.BACKGROUND : ClientTheme.SURFACE_CONTAINER);
+    }
+
     private MainTabsUiHelper() {
     }
 
     public static boolean isMaterial3NavigationBar() {
-        return AppearanceConfig.newNavigationBarStyle() && !MainTabsLayout.isBottomNavigationFloating();
+        return MaterialYou.enabled() || AppearanceConfig.newNavigationBarStyle() && !MainTabsLayout.isBottomNavigationFloating();
     }
 
     /**
@@ -52,6 +74,10 @@ public final class MainTabsUiHelper {
 
     /** M3 — 64dp, иначе высота из MainTabsHelper. */
     public static int getTabsViewHeightDp() {
+        if (MaterialYou.enabled()) {
+            int line = (int) Math.ceil(MaterialYou.Type.LABEL_MEDIUM.linePx() / AndroidUtilities.density);
+            return BAR_HEIGHT + Math.max(0, line - MaterialYou.Type.LABEL_MEDIUM.lineSp);
+        }
         return isMaterial3NavigationBar() ? Option.HEIGHT.get(64) + 2 * Option.OUTER.get(0) : MainTabsHelper.getMainTabsHeightWithMargins();
     }
 
@@ -64,6 +90,7 @@ public final class MainTabsUiHelper {
 
     /** В iOS-стиле капсула на 4dp выше, но таб внутри остаётся 48dp — лишнее уходит в паддинг. */
     public static int getTabsInnerPaddingVertical() {
+        if (MaterialYou.enabled()) return 0;
         boolean m3 = isMaterial3NavigationBar();
         int outer = m3 ? Option.OUTER.get(0) : MainTabsHelper.getMainTabsMargin();
         int inner = Option.INNER.get(m3 ? 0 : isIosNavigationBar() ? 6 : 4);
@@ -72,16 +99,19 @@ public final class MainTabsUiHelper {
     }
 
     public static int getTabsInnerPaddingHorizontal() {
+        if (MaterialYou.enabled()) return 0;
         return AndroidUtilities.dp(isMaterial3NavigationBar() ? Option.OUTER.get(0) + Option.INNER.get(0) : MainTabsHelper.getMainTabsMargin() + Option.INNER.get(4));
     }
 
     /** В M3 подложка без отступа от краёв. */
     public static int getBackgroundInset() {
+        if (MaterialYou.enabled()) return 0;
         return AndroidUtilities.dp(isMaterial3NavigationBar() ? Option.OUTER.get(0) : Math.max(0f, MainTabsHelper.getMainTabsMargin() - 0.334f));
     }
 
     /** В M3 подложка прямоугольная, иначе скругление в половину высоты. */
     public static float getBackgroundRadius() {
+        if (MaterialYou.enabled()) return 0;
         return AndroidUtilities.dp(Option.RADIUS.get(isMaterial3NavigationBar() ? 0 : MainTabsHelper.getMainTabsHeight() / 2));
     }
 
@@ -92,6 +122,7 @@ public final class MainTabsUiHelper {
 
     /** Сдвиг кнопки «написать» над панелью: в M3 всегда 64. */
     public static int getTabsFabOffsetDp() {
+        if (MaterialYou.enabled()) return getTabsViewHeightDp();
         return isMaterial3NavigationBar() ? Option.HEIGHT.get(64) + 2 * Option.OUTER.get(0) : MainTabsHelper.getMainTabsHeight() + MainTabsHelper.getMainTabsMargin();
     }
 
@@ -154,8 +185,8 @@ public final class MainTabsUiHelper {
     }
 
     public static void setMainTabSelectedIndicatorBounds(RectF rectF, float width, int height) {
-        final float w = Math.min(AndroidUtilities.dp(56), Math.max(0, width - AndroidUtilities.dp(4) * 2));
-        final float h = Math.min(AndroidUtilities.dp(32), height);
+        final float w = Math.min(AndroidUtilities.dp(INDICATOR_WIDTH), Math.max(0, width - AndroidUtilities.dp(4) * 2));
+        final float h = Math.min(AndroidUtilities.dp(INDICATOR_HEIGHT), height);
         final float x = (width - w) / 2f;
         final float y = MainTabsHelper.isMainTabsHideTitleStyle()
                 ? (height - h) / 2f
@@ -164,7 +195,7 @@ public final class MainTabsUiHelper {
     }
 
     public static int getMainTabSelectedIndicatorColor(int color, float factor) {
-        return Theme.multAlpha(color, factor * 0.125f);
+        return Theme.multAlpha(color, MaterialYou.enabled() ? factor : factor * 0.125f);
     }
 
     public static float getMaterial3MainTabIconTopDp() {
@@ -193,6 +224,13 @@ public final class MainTabsUiHelper {
     }
 
     public static void applyMaterial3MainTabStyle(TextView textView, BoolAnimator animator) {
+        if (MaterialYou.enabled()) {
+            MaterialYou.Type.LABEL_MEDIUM.apply(textView);
+            textView.setIncludeFontPadding(false);
+            textView.setLayoutParams(LayoutHelper.createFrame(LayoutHelper.MATCH_PARENT, LayoutHelper.WRAP_CONTENT,
+                    android.view.Gravity.TOP | android.view.Gravity.CENTER_HORIZONTAL, 0, LABEL_TOP, 0, 0));
+            return;
+        }
         animator.setDuration(500L);
         animator.setInterpolator(CubicBezierInterpolator.Emphasized);
         textView.setIncludeFontPadding(false);
@@ -212,7 +250,7 @@ public final class MainTabsUiHelper {
         final ShapeDrawable drawable = circle
                 ? Theme.createCircleDrawable(AndroidUtilities.dp(40), color)
                 : Theme.createRoundRectDrawable(AndroidUtilities.dp(28), color);
-        drawable.getPaint().setShadowLayer(AndroidUtilities.dp(6), 0, AndroidUtilities.dp(1), Theme.multAlpha(0xFF000000, 0.15f));
+        if (!MaterialYou.enabled()) drawable.getPaint().setShadowLayer(AndroidUtilities.dp(6), 0, AndroidUtilities.dp(1), Theme.multAlpha(0xFF000000, 0.15f));
         if (!isMaterial3NavigationBar()) {
             return drawable;
         }

@@ -8,6 +8,8 @@
 
 package org.telegram.ui.ActionBar;
 
+import app.nimarkogram.messenger.appearance.MaterialYou;
+
 import app.exteraless.motion.LinkiMotion.Key;
 import app.exteraless.motion.LinkiMotion;
 import app.exteraless.utils.AppUtils;
@@ -1913,6 +1915,7 @@ public class ActionBarLayout extends FrameLayout implements INavigationLayout, F
     }
 
     public boolean onBackStarted(float touchX, float touchY) {
+        if (MaterialYou.enabled() && !MaterialYou.motionEnabled()) return false;
         if (animationInProgress) {
             if (backAnimator != null) {
                 backAnimator.end();
@@ -1949,7 +1952,8 @@ public class ActionBarLayout extends FrameLayout implements INavigationLayout, F
         predictiveInput = true;
         predictiveBackLeft = touchX < AndroidUtilities.displaySize.x / 2f;
         predictiveBackY = touchY;
-        m3PredictiveBack = !isSheet && NaConfig.INSTANCE.getBackAnimationStyle().Int() == BACK_ANIMATION_PREDICTIVE;
+        m3PredictiveBack = !isSheet && (MaterialYou.enabled()
+                || NaConfig.INSTANCE.getBackAnimationStyle().Int() == BACK_ANIMATION_PREDICTIVE);
         if (m3PredictiveBack) {
             predictiveBackAnimation.start(
                     containerView.getMeasuredWidth(),
@@ -1980,7 +1984,7 @@ public class ActionBarLayout extends FrameLayout implements INavigationLayout, F
         // Чувствительность применяется только к живому жесту; докат и откат зовут
         // applyPredictiveBackProgress напрямую, иначе множитель наложился бы дважды
         t = app.exteraless.utils.UtilsConfig.adjustPredictiveBackProgress(t);
-        if (NaConfig.INSTANCE.getBackAnimationStyle().Int() == BACK_ANIMATION_SLIDE) {
+        if (!m3PredictiveBack && NaConfig.INSTANCE.getBackAnimationStyle().Int() == BACK_ANIMATION_SLIDE) {
             final float dx = dp(180) * CubicBezierInterpolator.StandardDecelerate.getInterpolation(t);
             predictiveBackHasProgress = t > 0;
             containerView.setTranslationX(dx);
@@ -2022,6 +2026,11 @@ public class ActionBarLayout extends FrameLayout implements INavigationLayout, F
         final BaseFragment currentFragment = !fragmentsStack.isEmpty() ? fragmentsStack.get(fragmentsStack.size() - 1) : null;
         if (currentFragment == null) return;
 
+        if (MaterialYou.enabled() && !MaterialYou.motionEnabled()) {
+            resetPredictiveBackState();
+            onSlideAnimationEnd(backAnimation);
+            return;
+        }
         if (m3PredictiveBack) {
             if (m3BackTransition()) {
                 animatePredictiveBackEndAnimation(backAnimation);
@@ -2041,7 +2050,9 @@ public class ActionBarLayout extends FrameLayout implements INavigationLayout, F
         if (useRouteSpring()) {
             FloatValueHolder valueHolder = new FloatValueHolder((x / containerView.getMeasuredWidth()) * SPRING_MULTIPLIER);
             currentSpringAnimation = new SpringAnimation(valueHolder)
-                    .setSpring(new SpringForce(backAnimation ? 0f : SPRING_MULTIPLIER)
+                    .setSpring(MaterialYou.enabled()
+                            ? MaterialYou.Spring.DEFAULT_SPATIAL.force(backAnimation ? 0f : SPRING_MULTIPLIER)
+                            : new SpringForce(backAnimation ? 0f : SPRING_MULTIPLIER)
                             .setStiffness(LinkiMotion.stiffness(Key.NAV,SPRING_STIFFNESS))
                             .setDampingRatio(LinkiMotion.ratio(Key.NAV,SpringForce.DAMPING_RATIO_NO_BOUNCY)));
             if (velX != 0) {
@@ -2347,7 +2358,9 @@ public class ActionBarLayout extends FrameLayout implements INavigationLayout, F
             }
             FloatValueHolder valueHolder = new FloatValueHolder(0);
             currentSpringAnimation = new SpringAnimation(valueHolder)
-                    .setSpring(new SpringForce(SPRING_MULTIPLIER)
+                    .setSpring(MaterialYou.enabled()
+                            ? MaterialYou.Spring.DEFAULT_SPATIAL.force(SPRING_MULTIPLIER)
+                            : new SpringForce(SPRING_MULTIPLIER)
                             .setStiffness(LinkiMotion.stiffness(Key.NAV,preview ? open ? SPRING_STIFFNESS_PREVIEW : SPRING_STIFFNESS_PREVIEW_OUT : SPRING_STIFFNESS))
                             .setDampingRatio(LinkiMotion.ratio(Key.NAV,preview ? 0.6f : 1f)));
             currentSpringAnimation.addUpdateListener((animation, value, velocity) -> {
@@ -2628,7 +2641,7 @@ public class ActionBarLayout extends FrameLayout implements INavigationLayout, F
         if (parentActivity.getCurrentFocus() != null && fragment.hideKeyboardOnShow() && !preview) {
             AndroidUtilities.hideKeyboard(parentActivity.getCurrentFocus());
         }
-        boolean needAnimation = preview || !forceWithoutAnimation && MessagesController.getGlobalMainSettings().getBoolean("view_animations", true);
+        boolean needAnimation = preview || !forceWithoutAnimation && (!MaterialYou.enabled() || MaterialYou.motionEnabled()) && MessagesController.getGlobalMainSettings().getBoolean("view_animations", true);
 
         final BaseFragment currentFragment = !fragmentsStack.isEmpty() ? fragmentsStack.get(fragmentsStack.size() - 1) : null;
 
@@ -3243,7 +3256,7 @@ public class ActionBarLayout extends FrameLayout implements INavigationLayout, F
             AndroidUtilities.hideKeyboard(parentActivity.getCurrentFocus());
         }
         setInnerTranslationX(0);
-        boolean needAnimation = !forceNoAnimation && (inPreviewMode || transitionAnimationPreviewMode || animated && MessagesController.getGlobalMainSettings().getBoolean("view_animations", true));
+        boolean needAnimation = !forceNoAnimation && (inPreviewMode || transitionAnimationPreviewMode || animated && (!MaterialYou.enabled() || MaterialYou.motionEnabled()) && MessagesController.getGlobalMainSettings().getBoolean("view_animations", true));
         final BaseFragment currentFragment = fragmentsStack.get(fragmentsStack.size() - 1);
         BaseFragment previousFragment = null;
         if (fragmentsStack.size() > 1) {
@@ -4301,6 +4314,7 @@ public class ActionBarLayout extends FrameLayout implements INavigationLayout, F
     public static final int BACK_ANIMATION_PREDICTIVE = 2;
     public static final int BACK_ANIMATION_SLIDE = 3;
     private static boolean useRouteSpring() {
+        if (MaterialYou.enabled()) return MaterialYou.motionEnabled();
         return USE_SPRING_ANIMATION || LinkiMotion.active(Key.NAV);
     }
 

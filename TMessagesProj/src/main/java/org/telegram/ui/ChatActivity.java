@@ -10,6 +10,8 @@ package org.telegram.ui;
 
 
 
+import app.nimarkogram.messenger.appearance.MaterialYou;
+
 import app.nimarkogram.messenger.automation.RepeatingMessages;
 import app.exteraless.chats.DeletedReplyQuote;
 import app.exteraless.chats.LinkedCustomEmoji;
@@ -4141,7 +4143,7 @@ public class ChatActivity extends BaseFragment implements
         blurredBackgroundColorProvider = new BlurredBackgroundColorProviderThemed(themeDelegate, Theme.key_chat_messagePanelBackground) {
             @Override
             public int getBackgroundColor() {
-                if (!BlurredBackgroundProviderImpl.checkBlurEnabled(currentAccount, themeDelegate)) {
+                if (MaterialYou.enabled() || !BlurredBackgroundProviderImpl.checkBlurEnabled(currentAccount, themeDelegate)) {
                     return ColorUtils.setAlphaComponent(getThemedColor(Theme.key_chat_messagePanelBackground), 255);
                 }
 
@@ -4163,7 +4165,7 @@ public class ChatActivity extends BaseFragment implements
         blurredBackgroundColorProviderWhite = new BlurredBackgroundColorProviderThemed(themeDelegate, Theme.key_windowBackgroundWhite) {
             @Override
             public int getBackgroundColor() {
-                if (!BlurredBackgroundProviderImpl.checkBlurEnabled(currentAccount, themeDelegate)) {
+                if (MaterialYou.enabled() || !BlurredBackgroundProviderImpl.checkBlurEnabled(currentAccount, themeDelegate)) {
                     return ColorUtils.setAlphaComponent(getThemedColor(Theme.key_windowBackgroundWhite), 255);
                 }
 
@@ -34669,8 +34671,8 @@ public class ChatActivity extends BaseFragment implements
             Rect backgroundPaddings = new Rect();
             Drawable shadowDrawable = getParentActivity().getResources().getDrawable(R.drawable.popup_fixed_alert4).mutate();
             shadowDrawable.getPadding(backgroundPaddings);
-            popupLayout.enableChatHolidayGarland();
-            final boolean glassMenu = GlassMenuHelper.isEnabled(currentAccount, themeDelegate);
+            if (!MaterialYou.enabled()) popupLayout.enableChatHolidayGarland();
+            final boolean glassMenu = !MaterialYou.enabled() && GlassMenuHelper.isEnabled(currentAccount, themeDelegate);
             final GlassSourceColor menuBase = new GlassSourceColor();
             menuBase.setColor(getThemedColor(Theme.key_actionBarDefaultSubmenuBackground));
             final GlassSourceWrapped menuBackdrop = new GlassSourceWrapped();

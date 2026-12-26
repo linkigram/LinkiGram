@@ -1,5 +1,7 @@
 package org.telegram.ui.ActionBar;
 
+import app.nimarkogram.messenger.appearance.MaterialYou;
+
 import static org.telegram.messenger.AndroidUtilities.dp;
 import static org.telegram.messenger.AndroidUtilities.lerp;
 
@@ -134,7 +136,8 @@ public class SimpleActionBar extends FrameLayout implements FactorAnimator.Targe
             }
             onItemClick(-1);
         });
-        addView(backButton, LayoutHelper.createFrame(46, 46, Gravity.TOP | Gravity.LEFT));
+        int backSize = MaterialYou.enabled() ? 48 : 46;
+        addView(backButton, LayoutHelper.createFrame(backSize, backSize, Gravity.TOP | Gravity.LEFT));
     }
 
     /* Glass */
@@ -349,6 +352,14 @@ public class SimpleActionBar extends FrameLayout implements FactorAnimator.Targe
     @Override
     protected void dispatchDraw(@NonNull Canvas canvas) {
         animationsAllowed = attached;
+        if (MaterialYou.enabled()) {
+            if (buttonsGlassColorProvider == null && buttonsGlassFactory == null) {
+                canvas.drawRect(0, 0, getWidth(), getRowTop() + ActionBar.getCurrentActionBarHeight(),
+                        Theme.fillingPaint(Theme.getColor(Theme.key_actionBarDefault, resourcesProvider)));
+            }
+            super.dispatchDraw(canvas);
+            return;
+        }
 
         final int p = dp(6);
 
@@ -564,7 +575,8 @@ public class SimpleActionBar extends FrameLayout implements FactorAnimator.Targe
         final boolean hasBack = hasBackButton();
 
         final int buttonTop = rowTop + (rowHeight - dp(46)) / 2;
-        setMargins(backButton, dp(6), buttonTop, 0);
+        setMargins(backButton, MaterialYou.enabled() ? dp(4) : dp(6),
+                MaterialYou.enabled() ? rowTop + (rowHeight - dp(48)) / 2 : buttonTop, 0);
 
         final float menuWidth = menu != null && menu.getVisibility() != GONE ? menu.getTargetPillWidth() : 0;
         final float doneSpace = getDoneButtonSpace(true);
@@ -1213,7 +1225,8 @@ public class SimpleActionBar extends FrameLayout implements FactorAnimator.Targe
         searchLayout.addView(searchFieldLayout, LayoutHelper.createFrame(LayoutHelper.MATCH_PARENT, LayoutHelper.MATCH_PARENT, Gravity.LEFT | Gravity.TOP, 18, 0, 42, 0));
 
         searchCaptionView = new TextView(context);
-        searchCaptionView.setTextSize(TypedValue.COMPLEX_UNIT_DIP, 17);
+        if (MaterialYou.enabled()) MaterialYou.Type.BODY_LARGE.apply(searchCaptionView);
+        else searchCaptionView.setTextSize(TypedValue.COMPLEX_UNIT_DIP, 17);
         searchCaptionView.setSingleLine(true);
         searchCaptionView.setEllipsize(TextUtils.TruncateAt.END);
         searchCaptionView.setGravity(Gravity.LEFT | Gravity.CENTER_VERTICAL);
@@ -1231,7 +1244,8 @@ public class SimpleActionBar extends FrameLayout implements FactorAnimator.Targe
                 return super.onKeyDown(keyCode, event);
             }
         };
-        searchField.setTextSize(TypedValue.COMPLEX_UNIT_DIP, 17);
+        if (MaterialYou.enabled()) MaterialYou.Type.BODY_LARGE.apply(searchField);
+        else searchField.setTextSize(TypedValue.COMPLEX_UNIT_DIP, 17);
         searchField.setSingleLine(true);
         searchField.setBackground(null);
         searchField.setPadding(0, 0, 0, 0);
@@ -1610,8 +1624,9 @@ public class SimpleActionBar extends FrameLayout implements FactorAnimator.Targe
             }
             final SimpleTextView view = new SimpleTextView(getContext());
             view.setGravity(Gravity.CENTER);
-            view.setTypeface(AndroidUtilities.bold());
-            view.setTextSize(17);
+            view.setTypeface(MaterialYou.enabled() ? AndroidUtilities.regular() : AndroidUtilities.bold());
+            if (MaterialYou.enabled()) view.setTextSizePx(Math.round(MaterialYou.Type.TITLE_LARGE.sizePx()));
+            else view.setTextSize(17);
             view.setTextColor(titleColor);
             view.setEmojiColor(titleColor);
             view.setDrawablePadding(dp(4));
@@ -1658,7 +1673,8 @@ public class SimpleActionBar extends FrameLayout implements FactorAnimator.Targe
         private SimpleTextView createSubtitleView() {
             final SimpleTextView view = new SimpleTextView(getContext());
             view.setGravity(Gravity.CENTER);
-            view.setTextSize(14);
+            if (MaterialYou.enabled()) MaterialYou.Type.LABEL_MEDIUM.apply(view);
+            else view.setTextSize(14);
             view.setTextColor(subtitleColor);
             addView(view, LayoutHelper.createFrame(LayoutHelper.WRAP_CONTENT, LayoutHelper.WRAP_CONTENT, Gravity.LEFT | Gravity.TOP));
             return view;
@@ -1743,7 +1759,7 @@ public class SimpleActionBar extends FrameLayout implements FactorAnimator.Targe
             for (SimpleTextView view : titleViews) {
                 if (view != null && view.getVisibility() != GONE) {
                     view.measure(MeasureSpec.makeMeasureSpec(available, MeasureSpec.AT_MOST),
-                        MeasureSpec.makeMeasureSpec(dp(24) + view.getPaddingTop() + view.getPaddingBottom(), MeasureSpec.AT_MOST));
+                        MeasureSpec.makeMeasureSpec((MaterialYou.enabled() ? height : dp(24)) + view.getPaddingTop() + view.getPaddingBottom(), MeasureSpec.AT_MOST));
                 }
             }
             if (hasSubtitle()) {

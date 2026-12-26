@@ -1,5 +1,6 @@
 package org.telegram.ui.Stories;
 
+import app.nimarkogram.messenger.appearance.MaterialYou;
 import static org.telegram.messenger.AndroidUtilities.dp;
 import static org.telegram.messenger.AndroidUtilities.lerp;
 import static org.telegram.messenger.LocaleController.getString;
@@ -2577,14 +2578,20 @@ public class PeerStoriesView extends SizeNotifierFrameLayout implements Notifica
                 headerView.setTypeface(AndroidUtilities.bold());
                 headerView.setGravity(Gravity.CENTER);
                 ThemeBind.textColor(headerView, Theme.key_dialogTextBlack, resourcesProvider);
-                headerView.setTextSize(TypedValue.COMPLEX_UNIT_DIP, 20);
+                if (MaterialYou.enabled()) MaterialYou.Type.TITLE_LARGE.apply(headerView);
+                else {
+                    headerView.setTextSize(TypedValue.COMPLEX_UNIT_DIP, 20);
+                }
                 headerView.setText(getString(R.string.StoryQualityPremium));
                 layout.addView(headerView, LayoutHelper.createLinear(LayoutHelper.MATCH_PARENT, LayoutHelper.WRAP_CONTENT, Gravity.CENTER_HORIZONTAL, 12, 0, 12, 0));
 
                 TextView descriptionView = new TextView(getContext());
                 descriptionView.setGravity(Gravity.CENTER);
                 ThemeBind.textColor(descriptionView, Theme.key_dialogTextGray3, resourcesProvider);
-                descriptionView.setTextSize(TypedValue.COMPLEX_UNIT_DIP, 14);
+                if (MaterialYou.enabled()) MaterialYou.Type.BODY_MEDIUM.apply(descriptionView);
+                else {
+                    descriptionView.setTextSize(TypedValue.COMPLEX_UNIT_DIP, 14);
+                }
                 descriptionView.setText(AndroidUtilities.replaceTags(getString(R.string.StoryQualityPremiumText)));
                 layout.addView(descriptionView, LayoutHelper.createLinear(LayoutHelper.MATCH_PARENT, LayoutHelper.WRAP_CONTENT, Gravity.CENTER_HORIZONTAL, 32, 9, 32, 19));
 
@@ -4465,7 +4472,10 @@ public class PeerStoriesView extends SizeNotifierFrameLayout implements Notifica
         buttonTextView.setPadding(AndroidUtilities.dp(16), AndroidUtilities.dp(12), AndroidUtilities.dp(16), AndroidUtilities.dp(12));
         buttonTextView.setGravity(Gravity.CENTER);
         buttonTextView.setTypeface(AndroidUtilities.bold());
-        buttonTextView.setTextSize(TypedValue.COMPLEX_UNIT_DIP, 15);
+        if (MaterialYou.enabled()) MaterialYou.Type.LABEL_LARGE.apply(buttonTextView);
+        else {
+            buttonTextView.setTextSize(TypedValue.COMPLEX_UNIT_DIP, 15);
+        }
         ThemeBind.selectorBackground(buttonTextView, Theme.createSimpleSelectorRoundRectDrawable(dp(8),
                 Theme.getColor(Theme.key_featuredStickers_addButton, resourcesProvider),
                 ColorUtils.setAlphaComponent(Theme.getColor(Theme.key_featuredStickers_buttonText, resourcesProvider), 30)), ThemeBind.of(Theme.key_featuredStickers_addButton), ThemeBind.alpha(Theme.key_featuredStickers_buttonText, 30), resourcesProvider);
@@ -4657,7 +4667,10 @@ public class PeerStoriesView extends SizeNotifierFrameLayout implements Notifica
         selfView.addView(selfAvatarsView, LayoutHelper.createFrame(LayoutHelper.MATCH_PARENT, 28, 0, 13, 13, 0, 0));
 
         selfStatusView = new TextView(getContext());
-        selfStatusView.setTextSize(TypedValue.COMPLEX_UNIT_DIP, 14);
+        if (MaterialYou.enabled()) MaterialYou.Type.LABEL_LARGE.apply(selfStatusView);
+        else {
+            selfStatusView.setTextSize(TypedValue.COMPLEX_UNIT_DIP, 14);
+        }
         selfStatusView.setTextColor(Color.WHITE);
         selfView.addView(selfStatusView, LayoutHelper.createFrame(LayoutHelper.WRAP_CONTENT, LayoutHelper.WRAP_CONTENT, 0, 0, 16, 0, 9));
 
@@ -5785,7 +5798,10 @@ public class PeerStoriesView extends SizeNotifierFrameLayout implements Notifica
                 super.setTranslationY(translationY);
             }
         };
-        replyDisabledTextView.setTextSize(TypedValue.COMPLEX_UNIT_DIP, 14);
+        if (MaterialYou.enabled()) MaterialYou.Type.BODY_MEDIUM.apply(replyDisabledTextView);
+        else {
+            replyDisabledTextView.setTextSize(TypedValue.COMPLEX_UNIT_DIP, 14);
+        }
         replyDisabledTextView.setTextColor(ColorUtils.blendARGB(Color.BLACK, Color.WHITE, 0.5f));
         replyDisabledTextView.setGravity(Gravity.LEFT | Gravity.CENTER_VERTICAL);
         replyDisabledTextView.setText(getString(R.string.StoryReplyDisabled));

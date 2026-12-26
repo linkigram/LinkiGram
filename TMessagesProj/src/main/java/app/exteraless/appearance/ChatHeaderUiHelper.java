@@ -1,5 +1,7 @@
 package app.exteraless.appearance;
 
+import app.nimarkogram.messenger.appearance.MaterialYou;
+
 import org.telegram.messenger.AndroidUtilities;
 import org.telegram.ui.ActionBar.ActionBar;
 import org.telegram.ui.ActionBar.Theme;
@@ -7,28 +9,20 @@ import org.telegram.ui.Components.ChatActivityTopPanelLayout;
 import org.telegram.ui.Components.ChatAvatarContainer;
 import org.telegram.ui.Components.chat.layouts.ChatActivityFadeView;
 
-/**
- * Material 3 для шапки чата.
- * exteraGram: com/exteragram/messenger/utils/ui/ChatHeaderUiHelper.java (233 строки).
- *
- * Перенесены только те методы, у которых в нашем дереве есть на что опереться;
- * ProfileTransitionState опущен — см. notes.
- */
 public final class ChatHeaderUiHelper {
 
     private ChatHeaderUiHelper() {
     }
 
     public static boolean isMaterial3ChatHeaderStyle() {
-        return AppearanceConfig.newChatHeaderStyle();
+        return MaterialYou.enabled();
     }
 
-    /** Назад ? 4 : (m3 ? 57 : 52). */
     public static int getAvatarContainerLeftMargin(boolean withBackButton) {
         if (withBackButton) {
             return 4;
         }
-        return isMaterial3ChatHeaderStyle() ? 57 : 52;
+        return isMaterial3ChatHeaderStyle() ? 56 : 52;
     }
 
     /** M3 ? 0 : 1 пиксель отступа вокруг аватарки. */
@@ -40,9 +34,8 @@ public final class ChatHeaderUiHelper {
         return AndroidUtilities.dp(sizeDp) - getAvatarInsetPx() * 2;
     }
 
-    /** M3 ? 46 : 42. */
     public static int getChatAvatarSizeDp() {
-        return isMaterial3ChatHeaderStyle() ? 46 : 42;
+        return isMaterial3ChatHeaderStyle() ? 40 : 42;
     }
 
     /**

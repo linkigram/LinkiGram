@@ -1,5 +1,6 @@
 package app.exteraless.player;
 
+import app.nimarkogram.messenger.appearance.MaterialYou;
 import static org.telegram.messenger.AndroidUtilities.dp;
 
 import android.content.Context;
@@ -147,19 +148,28 @@ public class LyricsView extends FrameLayout {
         progress.setSize(dp(36));
         empty.addView(progress, LayoutHelper.createLinear(48, 48, Gravity.CENTER_HORIZONTAL));
         emptyTitle = new TextView(context);
-        emptyTitle.setTextSize(TypedValue.COMPLEX_UNIT_DIP, 18);
-        emptyTitle.setTypeface(AndroidUtilities.bold());
+        if (MaterialYou.enabled()) MaterialYou.Type.TITLE_LARGE.apply(emptyTitle);
+        else {
+            emptyTitle.setTextSize(TypedValue.COMPLEX_UNIT_DIP, 18);
+            emptyTitle.setTypeface(AndroidUtilities.bold());
+        }
         emptyTitle.setGravity(Gravity.CENTER);
         empty.addView(emptyTitle, LayoutHelper.createLinear(LayoutHelper.WRAP_CONTENT, LayoutHelper.WRAP_CONTENT, Gravity.CENTER_HORIZONTAL, 0, 12, 0, 0));
         emptyText = new TextView(context);
-        emptyText.setTextSize(TypedValue.COMPLEX_UNIT_DIP, 14);
+        if (MaterialYou.enabled()) MaterialYou.Type.BODY_MEDIUM.apply(emptyText);
+        else {
+            emptyText.setTextSize(TypedValue.COMPLEX_UNIT_DIP, 14);
+        }
         emptyText.setLineSpacing(0, 1.2f);
         emptyText.setGravity(Gravity.CENTER);
         emptyText.setMaxWidth(dp(260));
         empty.addView(emptyText, LayoutHelper.createLinear(LayoutHelper.WRAP_CONTENT, LayoutHelper.WRAP_CONTENT, Gravity.CENTER_HORIZONTAL, 0, 12, 0, 0));
         actionButton = new TextView(context);
-        actionButton.setTextSize(TypedValue.COMPLEX_UNIT_DIP, 15);
-        actionButton.setTypeface(AndroidUtilities.bold());
+        if (MaterialYou.enabled()) MaterialYou.Type.LABEL_LARGE.apply(actionButton);
+        else {
+            actionButton.setTextSize(TypedValue.COMPLEX_UNIT_DIP, 15);
+            actionButton.setTypeface(AndroidUtilities.bold());
+        }
         actionButton.setGravity(Gravity.CENTER);
         actionButton.setPadding(dp(20), 0, dp(20), 0);
         buttonBg.setCornerRadius(dp(22));

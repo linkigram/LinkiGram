@@ -1,5 +1,9 @@
 package org.telegram.ui.ActionBar;
 
+import app.nimarkogram.messenger.appearance.MaterialSymbols;
+
+import app.nimarkogram.messenger.appearance.MaterialYou;
+
 import org.telegram.messenger.AndroidUtilities;
 import static org.telegram.messenger.AndroidUtilities.dp;
 
@@ -111,7 +115,8 @@ public class ActionBarMenuSubItem extends FrameLayout implements Theme.Colorable
         textView.setGravity(Gravity.LEFT);
         textView.setEllipsize(TextUtils.TruncateAt.END);
         textView.setTextColor(textColor);
-        textView.setTextSize(TypedValue.COMPLEX_UNIT_DIP, 16);
+        if (MaterialYou.enabled()) MaterialYou.Type.BODY_LARGE.apply(textView);
+        else textView.setTextSize(TypedValue.COMPLEX_UNIT_DIP, 16);
         addView(textView, LayoutHelper.createFrame(LayoutHelper.WRAP_CONTENT, LayoutHelper.WRAP_CONTENT, (LocaleController.isRTL ? Gravity.RIGHT : Gravity.LEFT) | Gravity.CENTER_VERTICAL));
 
         checkViewLeft = LocaleController.isRTL;
@@ -199,7 +204,7 @@ public class ActionBarMenuSubItem extends FrameLayout implements Theme.Colorable
             rightIcon.setVisibility(View.GONE);
         } else {
             rightIcon.setVisibility(View.VISIBLE);
-            rightIcon.setImageResource(icon);
+            rightIcon.setImageResource(MaterialSymbols.resolve(icon));
             if (listener != null) {
                 rightIcon.getLayoutParams().width = dp(40);
                 rightIcon.setOnClickListener(listener);
@@ -237,7 +242,7 @@ public class ActionBarMenuSubItem extends FrameLayout implements Theme.Colorable
                 imageView.setImageDrawable(iconDrawable);
             } else {
                 iconResId = icon;
-                imageView.setImageResource(icon);
+                imageView.setImageResource(MaterialSymbols.resolve(icon));
             }
             imageView.setVisibility(VISIBLE);
             textView.setPadding(checkViewLeft ? (checkView != null ? dp(43) : 0) : dp(icon != 0 || iconDrawable != null ? 43 : 0), 0, checkViewLeft ? dp(icon != 0 || iconDrawable != null ? 43 : 0) : (checkView != null ? dp(43) : 0), 0);
@@ -361,7 +366,8 @@ public class ActionBarMenuSubItem extends FrameLayout implements Theme.Colorable
     }
 
     public void setIcon(int resId) {
-        imageView.setImageResource(iconResId = resId);
+        iconResId = resId;
+        imageView.setImageResource(MaterialSymbols.resolve(resId));
     }
 
     public void setIcon(Drawable drawable) {
@@ -405,7 +411,8 @@ public class ActionBarMenuSubItem extends FrameLayout implements Theme.Colorable
             subtextView.setEllipsize(TextUtils.TruncateAt.END);
             ThemeBind.textColor(subtextView, Theme.key_groupcreate_sectionText, resourcesProvider);
             subtextView.setVisibility(GONE);
-            subtextView.setTextSize(TypedValue.COMPLEX_UNIT_DIP, 13);
+            if (MaterialYou.enabled()) MaterialYou.Type.BODY_MEDIUM.apply(subtextView);
+            else subtextView.setTextSize(TypedValue.COMPLEX_UNIT_DIP, 13);
             subtextView.setPadding(LocaleController.isRTL ? 0 : dp(43), 0, LocaleController.isRTL ? dp(43) : 0, 0);
             addView(subtextView, LayoutHelper.createFrame(LayoutHelper.WRAP_CONTENT, LayoutHelper.WRAP_CONTENT, (LocaleController.isRTL ? Gravity.RIGHT : Gravity.LEFT) | Gravity.CENTER_VERTICAL, 0, 10, 0, 0));
         }

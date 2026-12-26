@@ -151,7 +151,7 @@ object AppearanceConfig {
     @JvmStatic
     fun gooeyAvatarAnimation(): Boolean {
         ensureLoaded()
-        return gooeyAvatarAnimation.Bool()
+        return ClientTheme.mode() != ClientTheme.Mode.YOU && gooeyAvatarAnimation.Bool()
     }
 
     /**
@@ -212,13 +212,13 @@ object AppearanceConfig {
     @JvmStatic
     fun liquidSlidersEnabled(): Boolean {
         ensureLoaded()
-        return liquidSliders.Bool()
+        return ClientTheme.mode() != ClientTheme.Mode.YOU && liquidSliders.Bool()
     }
 
     @JvmStatic
     fun glassMessageMenu(): Boolean {
         ensureLoaded()
-        return glassMessageMenu.Bool()
+        return ClientTheme.mode() != ClientTheme.Mode.YOU && glassMessageMenu.Bool()
     }
 
     @JvmField
@@ -257,58 +257,37 @@ object AppearanceConfig {
         addConfig("OEAppearanceM3ListItems", ConfigItem.configTypeBool, true)
 
     @JvmStatic
-    fun m3ListItems(): Boolean {
-        ensureLoaded()
-        return m3ListItems.Bool()
-    }
+    fun m3ListItems(): Boolean = ClientTheme.mode() == ClientTheme.Mode.YOU
 
     @JvmStatic
-    fun newLoadingStyle(): Boolean {
-        ensureLoaded()
-        return newLoadingStyle.Bool()
-    }
+    fun newLoadingStyle(): Boolean = ClientTheme.mode() == ClientTheme.Mode.YOU
 
     @JvmStatic
-    fun newChatHeaderStyle(): Boolean {
-        ensureLoaded()
-        return newChatHeaderStyle.Bool()
-    }
+    fun newChatHeaderStyle(): Boolean = ClientTheme.mode() == ClientTheme.Mode.YOU
 
     @JvmStatic
-    fun newNavigationBarStyle(): Boolean {
-        ensureLoaded()
-        return newNavigationBarStyle.Bool()
-    }
+    fun newNavigationBarStyle(): Boolean = ClientTheme.mode() == ClientTheme.Mode.YOU
 
     @JvmField
     val md3Player =
         addConfig("OEAppearanceMd3Player", ConfigItem.configTypeBool, true)
 
     @JvmStatic
-    fun md3Player(): Boolean {
-        ensureLoaded()
-        return md3Player.Bool()
-    }
+    fun md3Player(): Boolean = ClientTheme.mode() == ClientTheme.Mode.YOU
 
     @JvmField
     val md3MiniPlayer =
         addConfig("OEAppearanceMd3MiniPlayer", ConfigItem.configTypeBool, true)
 
     @JvmStatic
-    fun md3MiniPlayer(): Boolean {
-        ensureLoaded()
-        return md3MiniPlayer.Bool()
-    }
+    fun md3MiniPlayer(): Boolean = ClientTheme.mode() == ClientTheme.Mode.YOU
 
     @JvmField
     val md3QrScanner =
         addConfig("OEAppearanceMd3QrScanner", ConfigItem.configTypeBool, true)
 
     @JvmStatic
-    fun md3QrScanner(): Boolean {
-        ensureLoaded()
-        return md3QrScanner.Bool()
-    }
+    fun md3QrScanner(): Boolean = ClientTheme.mode() == ClientTheme.Mode.YOU
 
     @JvmField
     val lrclibAllowed =
@@ -441,7 +420,7 @@ object AppearanceConfig {
     @JvmStatic
     fun iosNavigationBarStyle(): Boolean {
         ensureLoaded()
-        return iosNavigationBarStyle.Bool()
+        return ClientTheme.mode() != ClientTheme.Mode.YOU && iosNavigationBarStyle.Bool()
     }
 
     @JvmField
@@ -461,7 +440,7 @@ object AppearanceConfig {
     @JvmStatic
     fun iosChatHeader(): Boolean {
         ensureLoaded()
-        return iosChatHeader.Bool()
+        return ClientTheme.mode() != ClientTheme.Mode.YOU && iosChatHeader.Bool()
     }
 
     // ---- AI-функции Telegram ----

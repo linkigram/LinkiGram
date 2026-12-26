@@ -8,6 +8,7 @@
 
 package org.telegram.ui;
 
+import app.nimarkogram.messenger.appearance.MaterialYou;
 import app.exteraless.motion.LinkiMotion.Key;
 import app.exteraless.motion.LinkiMotion;
 import static org.telegram.messenger.AndroidUtilities.dp;
@@ -6596,8 +6597,11 @@ public class PhotoViewer implements NotificationCenter.NotificationCenterDelegat
         containerView.addView(pickerView, LayoutHelper.createFrame(LayoutHelper.MATCH_PARENT, LayoutHelper.WRAP_CONTENT, Gravity.BOTTOM | Gravity.LEFT));
 
         docNameTextView = new TextView(containerView.getContext());
-        docNameTextView.setTextSize(TypedValue.COMPLEX_UNIT_DIP, 15);
-        docNameTextView.setTypeface(AndroidUtilities.bold());
+        if (MaterialYou.enabled()) MaterialYou.Type.TITLE_MEDIUM.apply(docNameTextView);
+        else {
+            docNameTextView.setTextSize(TypedValue.COMPLEX_UNIT_DIP, 15);
+            docNameTextView.setTypeface(AndroidUtilities.bold());
+        }
         docNameTextView.setSingleLine(true);
         docNameTextView.setMaxLines(1);
         docNameTextView.setEllipsize(TextUtils.TruncateAt.END);
@@ -6606,7 +6610,10 @@ public class PhotoViewer implements NotificationCenter.NotificationCenterDelegat
         pickerView.addView(docNameTextView, LayoutHelper.createFrame(LayoutHelper.MATCH_PARENT, LayoutHelper.WRAP_CONTENT, Gravity.TOP | Gravity.LEFT, 20, 23, 84, 0));
 
         docInfoTextView = new TextView(containerView.getContext());
-        docInfoTextView.setTextSize(TypedValue.COMPLEX_UNIT_DIP, 14);
+        if (MaterialYou.enabled()) MaterialYou.Type.BODY_MEDIUM.apply(docInfoTextView);
+        else {
+            docInfoTextView.setTextSize(TypedValue.COMPLEX_UNIT_DIP, 14);
+        }
         docInfoTextView.setSingleLine(true);
         docInfoTextView.setMaxLines(1);
         docInfoTextView.setEllipsize(TextUtils.TruncateAt.END);
@@ -6623,8 +6630,11 @@ public class PhotoViewer implements NotificationCenter.NotificationCenterDelegat
         doneButtonFullWidth.setLines(1);
         doneButtonFullWidth.setSingleLine(true);
         doneButtonFullWidth.setText(getString("SetAsMyPhoto", R.string.SetAsMyPhoto));
-        doneButtonFullWidth.setTextSize(TypedValue.COMPLEX_UNIT_DIP, 15);
-        doneButtonFullWidth.setTypeface(AndroidUtilities.bold());
+        if (MaterialYou.enabled()) MaterialYou.Type.LABEL_LARGE.apply(doneButtonFullWidth);
+        else {
+            doneButtonFullWidth.setTextSize(TypedValue.COMPLEX_UNIT_DIP, 15);
+            doneButtonFullWidth.setTypeface(AndroidUtilities.bold());
+        }
         doneButtonFullWidth.setOnClickListener(v -> sendPressed(false, 0, 0));
         doneButtonFullWidth.setVisibility(View.GONE);
         pickerView.addView(doneButtonFullWidth, LayoutHelper.createFrame(LayoutHelper.MATCH_PARENT, 48, Gravity.TOP | Gravity.LEFT, 20, 0, 20, 48 + 16));
@@ -7674,7 +7684,10 @@ public class PhotoViewer implements NotificationCenter.NotificationCenterDelegat
         videoAvatarTooltip.setVisibility(View.GONE);
         videoAvatarTooltip.setText(getString("ChooseCover", R.string.ChooseCover));
         videoAvatarTooltip.setGravity(Gravity.CENTER_HORIZONTAL);
-        videoAvatarTooltip.setTextSize(TypedValue.COMPLEX_UNIT_DIP, 14);
+        if (MaterialYou.enabled()) MaterialYou.Type.BODY_SMALL.apply(videoAvatarTooltip);
+        else {
+            videoAvatarTooltip.setTextSize(TypedValue.COMPLEX_UNIT_DIP, 14);
+        }
         videoAvatarTooltip.setTextColor(0xff8c8c8c);
         containerView.addView(videoAvatarTooltip, LayoutHelper.createFrame(LayoutHelper.MATCH_PARENT, LayoutHelper.WRAP_CONTENT, Gravity.LEFT | Gravity.BOTTOM, 0, 8, 0, 0));
 
@@ -8098,7 +8111,10 @@ public class PhotoViewer implements NotificationCenter.NotificationCenterDelegat
         resetButton = new TextView(activityContext);
         resetButton.setClickable(false);
         resetButton.setVisibility(View.GONE);
-        resetButton.setTextSize(TypedValue.COMPLEX_UNIT_DIP, 14);
+        if (MaterialYou.enabled()) MaterialYou.Type.LABEL_LARGE.apply(resetButton);
+        else {
+            resetButton.setTextSize(TypedValue.COMPLEX_UNIT_DIP, 14);
+        }
         resetButton.setTextColor(0xffffffff);
         resetButton.setGravity(Gravity.CENTER);
         resetButton.setBackgroundDrawable(Theme.createSelectorDrawable(Theme.ACTION_BAR_PICKER_SELECTOR_COLOR, 0));

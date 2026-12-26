@@ -138,7 +138,12 @@ def main():
         "org/telegram/ui/ActionBar/Theme.java": """
             package org.telegram.ui.ActionBar;
             public class Theme {
-                public static Object getActiveTheme() { return new Object(); }
+                public static class ThemeInfo {
+                    public String name = "Default";
+                    public boolean isMonetAmoled() { return name.equals("Monet AMOLED"); }
+                }
+                private static final ThemeInfo active = new ThemeInfo();
+                public static ThemeInfo getActiveTheme() { return active; }
                 public static boolean isCurrentThemeDark() { return false; }
                 public static int multAlpha(int c, float a) { return (c & 0xffffff) | (Math.round((c >>> 24)*a) << 24); }
         """ + fields(keys) + "}",
@@ -267,6 +272,14 @@ def main():
                     check(LinkiGramYouTheme.contrastRatio(resolve(Theme.key_chat_messageTextOut, dark),
                             resolve(Theme.key_chat_outBubble, dark)) >= 4.5, "space bubble contrast");
                 }
+                for (String theme : new String[]{"AMOLED", "Monet AMOLED"}) {
+                    Theme.getActiveTheme().name = theme;
+                    ClientTheme.invalidatePalette();
+                    check(resolve(Theme.key_windowBackgroundGray, true) == 0xff000000, "AMOLED background");
+                    check(resolve(Theme.key_windowBackgroundGray, false) != 0xff000000, "light palette isolated");
+                }
+                Theme.getActiveTheme().name = "Default";
+                ClientTheme.invalidatePalette();
                 ClientTheme.toggleSpace();
                 check(resolve(Theme.key_windowBackgroundWhite, true) == winter, "restore preset");
                 check(ClientTheme.isSpaceUnlocked() && !ClientTheme.isSpace(), "space stays in the gallery");

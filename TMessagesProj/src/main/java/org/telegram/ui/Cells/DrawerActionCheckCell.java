@@ -1,5 +1,7 @@
 package org.telegram.ui.Cells;
 
+import app.nimarkogram.messenger.appearance.MaterialSymbols;
+
 import android.animation.Animator;
 import android.animation.AnimatorListenerAdapter;
 import android.animation.ObjectAnimator;
@@ -130,7 +132,7 @@ public class DrawerActionCheckCell extends FrameLayout {
 
     public void setTextAndValueAndCheck(String text, int resId, String value, boolean checked, boolean multiline, boolean divider) {
         textView.setText(text);
-        imageView.setImageResource(resId);
+        imageView.setImageResource(MaterialSymbols.resolve(resId));
         checkBox.setChecked(checked, false);
         setWillNotDraw(!divider);
     }

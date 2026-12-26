@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="LinkiClientMaterialDescription">Material colors, rounded shapes and controls throughout LinkiGram. On Android 12 and newer, the palette adapts to your wallpaper.</string>
+    <string name="LinkiClientMaterialDescription">Use Material 3 Expressive across LinkiGram. On Android 12 and newer, colors can follow your wallpaper.</string>
     <string name="LinkiYouAccent">Accent color</string>
     <string name="LinkiYouColors">Colors</string>
     <string name="LinkiYouColorsInfo">The accent generates a Material You palette for light and dark themes.</string>

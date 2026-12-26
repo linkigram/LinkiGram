@@ -8,6 +8,7 @@
 
 package org.telegram.ui.Components;
 
+import app.nimarkogram.messenger.appearance.MaterialYou;
 import static org.telegram.messenger.AndroidUtilities.dp;
 
 import android.Manifest;
@@ -658,14 +659,20 @@ public class ChatAttachAlertLocationLayout extends ChatAttachAlert.AttachAlertLa
         ThemeBind.textColor(emptyTitleTextView, Theme.key_dialogEmptyText, resourcesProvider);
         emptyTitleTextView.setGravity(Gravity.CENTER);
         emptyTitleTextView.setTypeface(AndroidUtilities.bold());
-        emptyTitleTextView.setTextSize(TypedValue.COMPLEX_UNIT_DIP, 17);
+        if (MaterialYou.enabled()) MaterialYou.Type.TITLE_MEDIUM.apply(emptyTitleTextView);
+        else {
+            emptyTitleTextView.setTextSize(TypedValue.COMPLEX_UNIT_DIP, 17);
+        }
         emptyTitleTextView.setText(LocaleController.getString(R.string.NoPlacesFound));
         emptyView.addView(emptyTitleTextView, LayoutHelper.createLinear(LayoutHelper.WRAP_CONTENT, LayoutHelper.WRAP_CONTENT, Gravity.CENTER, 0, 11, 0, 0));
 
         emptySubtitleTextView = new TextView(context);
         ThemeBind.textColor(emptySubtitleTextView, Theme.key_dialogEmptyText, resourcesProvider);
         emptySubtitleTextView.setGravity(Gravity.CENTER);
-        emptySubtitleTextView.setTextSize(TypedValue.COMPLEX_UNIT_DIP, 15);
+        if (MaterialYou.enabled()) MaterialYou.Type.BODY_MEDIUM.apply(emptySubtitleTextView);
+        else {
+            emptySubtitleTextView.setTextSize(TypedValue.COMPLEX_UNIT_DIP, 15);
+        }
         emptySubtitleTextView.setPadding(AndroidUtilities.dp(40), 0, AndroidUtilities.dp(40), 0);
         emptyView.addView(emptySubtitleTextView, LayoutHelper.createLinear(LayoutHelper.WRAP_CONTENT, LayoutHelper.WRAP_CONTENT, Gravity.CENTER, 0, 6, 0, 0));
 

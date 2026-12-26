@@ -1,5 +1,7 @@
 package app.exteraless.drawer;
 
+import app.nimarkogram.messenger.appearance.MaterialYou;
+
 import android.content.Context;
 import android.graphics.PorterDuff;
 import android.graphics.PorterDuffColorFilter;
@@ -172,8 +174,12 @@ public class DrawerHeaderView extends FrameLayout {
         });
 
         nameView = new SimpleTextView(context);
-        nameView.setTextSize(15);
-        nameView.setTypeface(AndroidUtilities.bold());
+        if (MaterialYou.enabled()) {
+            MaterialYou.Type.TITLE_SMALL.apply(nameView);
+        } else {
+            nameView.setTextSize(15);
+            nameView.setTypeface(AndroidUtilities.bold());
+        }
         nameView.setTextColor(Theme.getColor(COLOR_KEY_TEXT));
         nameView.setGravity(Gravity.LEFT | Gravity.CENTER_VERTICAL);
         nameView.setEllipsizeByGradient(true);
@@ -192,7 +198,8 @@ public class DrawerHeaderView extends FrameLayout {
         });
 
         subtitleView = new SimpleTextView(context);
-        subtitleView.setTextSize(12);
+        if (MaterialYou.enabled()) MaterialYou.Type.BODY_SMALL.apply(subtitleView);
+        else subtitleView.setTextSize(12);
         subtitleView.setTextColor(Theme.getColor(COLOR_KEY_SUBTITLE));
         subtitleView.setMaxLines(1);
         subtitleView.setClickable(false);

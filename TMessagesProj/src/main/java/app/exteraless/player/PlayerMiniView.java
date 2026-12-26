@@ -1,5 +1,6 @@
 package app.exteraless.player;
 
+import app.nimarkogram.messenger.appearance.MaterialYou;
 import app.exteraless.motion.LinkiMotion.Key;
 import app.exteraless.motion.LinkiMotion;
 import static org.telegram.messenger.AndroidUtilities.dp;
@@ -182,13 +183,19 @@ public class PlayerMiniView extends FrameLayout implements NotificationCenter.No
         texts = new LinearLayout(context);
         texts.setOrientation(LinearLayout.VERTICAL);
         titleView = new TextView(context);
-        titleView.setTextSize(TypedValue.COMPLEX_UNIT_DIP, 15);
-        titleView.setTypeface(AndroidUtilities.bold());
+        if (MaterialYou.enabled()) MaterialYou.Type.TITLE_MEDIUM.apply(titleView);
+        else {
+            titleView.setTextSize(TypedValue.COMPLEX_UNIT_DIP, 15);
+            titleView.setTypeface(AndroidUtilities.bold());
+        }
         titleView.setSingleLine(true);
         titleView.setEllipsize(TextUtils.TruncateAt.END);
         texts.addView(titleView, LayoutHelper.createLinear(LayoutHelper.MATCH_PARENT, LayoutHelper.WRAP_CONTENT));
         artistView = new TextView(context);
-        artistView.setTextSize(TypedValue.COMPLEX_UNIT_DIP, 13);
+        if (MaterialYou.enabled()) MaterialYou.Type.BODY_MEDIUM.apply(artistView);
+        else {
+            artistView.setTextSize(TypedValue.COMPLEX_UNIT_DIP, 13);
+        }
         artistView.setSingleLine(true);
         artistView.setEllipsize(TextUtils.TruncateAt.END);
         artistView.setAlpha(0.8f);
@@ -322,7 +329,8 @@ public class PlayerMiniView extends FrameLayout implements NotificationCenter.No
             texts.setLayoutParams(textParams);
         }
 
-        titleView.setTextSize(TypedValue.COMPLEX_UNIT_DIP, compact ? 14 : 15);
+        if (MaterialYou.enabled()) (compact ? MaterialYou.Type.TITLE_SMALL : MaterialYou.Type.TITLE_MEDIUM).apply(titleView);
+        else titleView.setTextSize(TypedValue.COMPLEX_UNIT_DIP, compact ? 14 : 15);
         bindTexts();
         prevButton.setVisibility(PlayerStyle.miniPrevious() ? VISIBLE : GONE);
         nextButton.setVisibility(PlayerStyle.miniNext() ? VISIBLE : GONE);

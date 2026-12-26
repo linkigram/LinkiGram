@@ -8,6 +8,7 @@
 
 package org.telegram.ui.ActionBar;
 
+import app.nimarkogram.messenger.appearance.MaterialYou;
 import app.exteraless.motion.LinkiMotion.Key;
 import app.exteraless.motion.LinkiMotion;
 import static org.telegram.messenger.AndroidUtilities.dp;
@@ -169,7 +170,7 @@ public class ActionBarPopupWindow extends PopupWindow {
             this.resourcesProvider = resourcesProvider;
 
             if (resId != 0) {
-                enableChatHolidayGarland();
+                if (!MaterialYou.enabled()) enableChatHolidayGarland();
                 backgroundDrawable = getResources().getDrawable(resId).mutate();
                 if (resId == R.drawable.popup_fixed_alert2) {
                     backgroundDrawable = ClientTheme.shapeBackground(backgroundDrawable, true);
@@ -635,7 +636,8 @@ public class ActionBarPopupWindow extends PopupWindow {
             int count = linearLayout.getChildCount();
             for (int a = 0; a < count; a++) {
                 View child = linearLayout.getChildAt(a);
-                child.setBackground(Theme.createRadSelectorDrawable(color, a == 0 ? 6 : 0, a == count - 1 ? 6 : 0));
+                int corner = MaterialYou.enabled() ? ClientTheme.popupRadius(MaterialYou.CORNER_L) : 6;
+                child.setBackground(Theme.createRadSelectorDrawable(color, a == 0 ? corner : 0, a == count - 1 ? corner : 0));
             }
         }
 

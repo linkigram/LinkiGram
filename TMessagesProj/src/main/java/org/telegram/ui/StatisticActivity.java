@@ -1,5 +1,6 @@
 package org.telegram.ui;
 
+import app.nimarkogram.messenger.appearance.MaterialYou;
 import static android.view.ViewGroup.LayoutParams.MATCH_PARENT;
 import static android.view.ViewGroup.LayoutParams.WRAP_CONTENT;
 
@@ -799,15 +800,21 @@ public class StatisticActivity extends BaseFragment implements NotificationCente
         imageView.playAnimation();
 
         TextView loadingTitle = new TextView(context);
-        loadingTitle.setTextSize(TypedValue.COMPLEX_UNIT_DIP, 20);
-        loadingTitle.setTypeface(AndroidUtilities.bold());
+        if (MaterialYou.enabled()) MaterialYou.Type.TITLE_LARGE.apply(loadingTitle);
+        else {
+            loadingTitle.setTextSize(TypedValue.COMPLEX_UNIT_DIP, 20);
+            loadingTitle.setTypeface(AndroidUtilities.bold());
+        }
         ThemeBind.textColor(loadingTitle, Theme.key_player_actionBarTitle);
         loadingTitle.setTag(Theme.key_player_actionBarTitle);
         loadingTitle.setText(getString(R.string.LoadingStats));
         loadingTitle.setGravity(Gravity.CENTER_HORIZONTAL);
 
         TextView loadingSubtitle = new TextView(context);
-        loadingSubtitle.setTextSize(TypedValue.COMPLEX_UNIT_DIP, 15);
+        if (MaterialYou.enabled()) MaterialYou.Type.BODY_MEDIUM.apply(loadingSubtitle);
+        else {
+            loadingSubtitle.setTextSize(TypedValue.COMPLEX_UNIT_DIP, 15);
+        }
         ThemeBind.textColor(loadingSubtitle, Theme.key_player_actionBarSubtitle);
         loadingSubtitle.setTag(Theme.key_player_actionBarSubtitle);
         loadingSubtitle.setText(getString(R.string.LoadingStatsDescription));
@@ -1838,7 +1845,10 @@ public class StatisticActivity extends BaseFragment implements NotificationCente
             frameLayout.addView(progressView, LayoutHelper.createFrame(44, 44, Gravity.CENTER, 0, 0, 0, 60));
 
             errorTextView = new TextView(context);
-            errorTextView.setTextSize(TypedValue.COMPLEX_UNIT_DIP, 15);
+            if (MaterialYou.enabled()) MaterialYou.Type.BODY_LARGE.apply(errorTextView);
+            else {
+                errorTextView.setTextSize(TypedValue.COMPLEX_UNIT_DIP, 15);
+            }
             frameLayout.addView(errorTextView, LayoutHelper.createFrame(LayoutHelper.WRAP_CONTENT, LayoutHelper.WRAP_CONTENT, Gravity.CENTER, 0, 0, 0, 30));
             progressView.setVisibility(View.GONE);
 

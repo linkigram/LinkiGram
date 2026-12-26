@@ -8,6 +8,7 @@
 
 package org.telegram.ui;
 
+import app.nimarkogram.messenger.appearance.MaterialYou;
 import static org.telegram.messenger.AndroidUtilities.dp;
 import static org.telegram.messenger.AndroidUtilities.replaceArrows;
 import static org.telegram.messenger.AndroidUtilities.replaceSingleTag;
@@ -800,7 +801,10 @@ public class LoginActivity extends BaseFragment implements NotificationCenter.No
         if (emailChangeSkipCallback != null && !emailChangeNonSkippable && emailChangeIsSuggestion) {
             emailChangeSkipButton = new TextView(context);
             emailChangeSkipButton.setGravity(Gravity.CENTER | Gravity.LEFT);
-            emailChangeSkipButton.setTextSize(TypedValue.COMPLEX_UNIT_DIP, 15);
+            if (MaterialYou.enabled()) MaterialYou.Type.LABEL_LARGE.apply(emailChangeSkipButton);
+            else {
+                emailChangeSkipButton.setTextSize(TypedValue.COMPLEX_UNIT_DIP, 15);
+            }
             emailChangeSkipButton.setLineSpacing(AndroidUtilities.dp(2), 1.0f);
             emailChangeSkipButton.setPadding(AndroidUtilities.dp(16), 0, AndroidUtilities.dp(16), 0);
             emailChangeSkipButton.setText(getString(R.string.YourEmailSkip));
@@ -2120,8 +2124,11 @@ public class LoginActivity extends BaseFragment implements NotificationCenter.No
             setGravity(Gravity.CENTER);
 
             titleView = new TextView(context);
-            titleView.setTextSize(TypedValue.COMPLEX_UNIT_DIP, 18);
-            titleView.setTypeface(AndroidUtilities.bold());
+            if (MaterialYou.enabled()) MaterialYou.Type.TITLE_LARGE.apply(titleView);
+            else {
+                titleView.setTextSize(TypedValue.COMPLEX_UNIT_DIP, 18);
+                titleView.setTypeface(AndroidUtilities.bold());
+            }
             titleView.setText(getString(activityMode == MODE_CHANGE_PHONE_NUMBER ? R.string.ChangePhoneNewNumber : R.string.YourNumber));
             titleView.setGravity(Gravity.CENTER);
             titleView.setLineSpacing(dp(2), 1.0f);
@@ -2150,7 +2157,10 @@ public class LoginActivity extends BaseFragment implements NotificationCenter.No
 
             subtitleView = new LinkSpanDrawable.LinksTextView(context);
             subtitleView.setText(getString(activityMode == MODE_CHANGE_PHONE_NUMBER ? R.string.ChangePhoneHelp : R.string.StartText));
-            subtitleView.setTextSize(TypedValue.COMPLEX_UNIT_DIP, 14);
+            if (MaterialYou.enabled()) MaterialYou.Type.BODY_MEDIUM.apply(subtitleView);
+            else {
+                subtitleView.setTextSize(TypedValue.COMPLEX_UNIT_DIP, 14);
+            }
             subtitleView.setGravity(Gravity.CENTER);
             subtitleView.setLineSpacing(dp(2), 1.0f);
             addView(subtitleView, LayoutHelper.createLinear(LayoutHelper.MATCH_PARENT, LayoutHelper.WRAP_CONTENT, Gravity.CENTER_HORIZONTAL, 32, 8, 32, 0));
@@ -2230,7 +2240,10 @@ public class LoginActivity extends BaseFragment implements NotificationCenter.No
             codeField.setCursorSize(AndroidUtilities.dp(20));
             codeField.setCursorWidth(1.5f);
             codeField.setPadding(AndroidUtilities.dp(10), 0, 0, 0);
-            codeField.setTextSize(TypedValue.COMPLEX_UNIT_DIP, 16);
+            if (MaterialYou.enabled()) MaterialYou.Type.BODY_LARGE.apply(codeField);
+            else {
+                codeField.setTextSize(TypedValue.COMPLEX_UNIT_DIP, 16);
+            }
             codeField.setMaxLines(1);
             codeField.setGravity(Gravity.LEFT | Gravity.CENTER_VERTICAL);
             codeField.setImeOptions(EditorInfo.IME_ACTION_NEXT | EditorInfo.IME_FLAG_NO_EXTRACT_UI);
@@ -2423,7 +2436,10 @@ public class LoginActivity extends BaseFragment implements NotificationCenter.No
             phoneField.setPadding(0, 0, 0, 0);
             phoneField.setCursorSize(AndroidUtilities.dp(20));
             phoneField.setCursorWidth(1.5f);
-            phoneField.setTextSize(TypedValue.COMPLEX_UNIT_DIP, 16);
+            if (MaterialYou.enabled()) MaterialYou.Type.BODY_LARGE.apply(phoneField);
+            else {
+                phoneField.setTextSize(TypedValue.COMPLEX_UNIT_DIP, 16);
+            }
             phoneField.setMaxLines(1);
             phoneField.setGravity(Gravity.LEFT | Gravity.CENTER_VERTICAL);
             phoneField.setImeOptions(EditorInfo.IME_ACTION_NEXT | EditorInfo.IME_FLAG_NO_EXTRACT_UI);
@@ -3966,12 +3982,18 @@ public class LoginActivity extends BaseFragment implements NotificationCenter.No
             setOrientation(VERTICAL);
 
             confirmTextView = new TextView(context);
-            confirmTextView.setTextSize(TypedValue.COMPLEX_UNIT_DIP, 14);
+            if (MaterialYou.enabled()) MaterialYou.Type.BODY_MEDIUM.apply(confirmTextView);
+            else {
+                confirmTextView.setTextSize(TypedValue.COMPLEX_UNIT_DIP, 14);
+            }
             confirmTextView.setLineSpacing(AndroidUtilities.dp(2), 1.0f);
 
             titleTextView = new TextView(context);
-            titleTextView.setTextSize(TypedValue.COMPLEX_UNIT_DIP, 18);
-            titleTextView.setTypeface(AndroidUtilities.bold());
+            if (MaterialYou.enabled()) MaterialYou.Type.TITLE_LARGE.apply(titleTextView);
+            else {
+                titleTextView.setTextSize(TypedValue.COMPLEX_UNIT_DIP, 18);
+                titleTextView.setTypeface(AndroidUtilities.bold());
+            }
             titleTextView.setGravity(LocaleController.isRTL ? Gravity.RIGHT : Gravity.LEFT);
             titleTextView.setLineSpacing(AndroidUtilities.dp(2), 1.0f);
             titleTextView.setGravity(Gravity.TOP | Gravity.CENTER_HORIZONTAL);
@@ -5733,15 +5755,21 @@ public class LoginActivity extends BaseFragment implements NotificationCenter.No
             addView(lockFrameLayout, LayoutHelper.createFrame(LayoutHelper.MATCH_PARENT, LayoutHelper.WRAP_CONTENT, Gravity.CENTER_HORIZONTAL));
 
             titleView = new TextView(context);
-            titleView.setTextSize(TypedValue.COMPLEX_UNIT_DIP, 18);
-            titleView.setTypeface(AndroidUtilities.bold());
+            if (MaterialYou.enabled()) MaterialYou.Type.TITLE_LARGE.apply(titleView);
+            else {
+                titleView.setTextSize(TypedValue.COMPLEX_UNIT_DIP, 18);
+                titleView.setTypeface(AndroidUtilities.bold());
+            }
             titleView.setText(getString(R.string.YourPasswordHeader));
             titleView.setGravity(Gravity.CENTER);
             titleView.setLineSpacing(AndroidUtilities.dp(2), 1.0f);
             addView(titleView, LayoutHelper.createFrame(LayoutHelper.MATCH_PARENT, LayoutHelper.WRAP_CONTENT, Gravity.CENTER_HORIZONTAL, 32, 16, 32, 0));
 
             confirmTextView = new TextView(context);
-            confirmTextView.setTextSize(TypedValue.COMPLEX_UNIT_DIP, 14);
+            if (MaterialYou.enabled()) MaterialYou.Type.BODY_MEDIUM.apply(confirmTextView);
+            else {
+                confirmTextView.setTextSize(TypedValue.COMPLEX_UNIT_DIP, 14);
+            }
             confirmTextView.setGravity(Gravity.CENTER_HORIZONTAL);
             confirmTextView.setLineSpacing(AndroidUtilities.dp(2), 1.0f);
             confirmTextView.setText(getString(R.string.LoginPasswordTextShort));
@@ -5754,7 +5782,10 @@ public class LoginActivity extends BaseFragment implements NotificationCenter.No
             codeField.setCursorWidth(1.5f);
             codeField.setBackground(null);
             codeField.setImeOptions(EditorInfo.IME_ACTION_NEXT | EditorInfo.IME_FLAG_NO_EXTRACT_UI);
-            codeField.setTextSize(TypedValue.COMPLEX_UNIT_DIP, 18);
+            if (MaterialYou.enabled()) MaterialYou.Type.BODY_LARGE.apply(codeField);
+            else {
+                codeField.setTextSize(TypedValue.COMPLEX_UNIT_DIP, 18);
+            }
             codeField.setMaxLines(1);
             int padding = AndroidUtilities.dp(16);
             codeField.setPadding(padding, padding, padding, padding);
@@ -6087,15 +6118,21 @@ public class LoginActivity extends BaseFragment implements NotificationCenter.No
             innerLinearLayout.addView(waitFrameLayout, LayoutHelper.createFrame(LayoutHelper.MATCH_PARENT, LayoutHelper.WRAP_CONTENT, Gravity.CENTER_HORIZONTAL));
 
             titleView = new TextView(context);
-            titleView.setTextSize(TypedValue.COMPLEX_UNIT_DIP, 18);
-            titleView.setTypeface(AndroidUtilities.bold());
+            if (MaterialYou.enabled()) MaterialYou.Type.TITLE_LARGE.apply(titleView);
+            else {
+                titleView.setTextSize(TypedValue.COMPLEX_UNIT_DIP, 18);
+                titleView.setTypeface(AndroidUtilities.bold());
+            }
             titleView.setText(getString(R.string.ResetAccount));
             titleView.setGravity(Gravity.CENTER);
             titleView.setLineSpacing(AndroidUtilities.dp(2), 1.0f);
             innerLinearLayout.addView(titleView, LayoutHelper.createFrame(LayoutHelper.MATCH_PARENT, LayoutHelper.WRAP_CONTENT, Gravity.CENTER_HORIZONTAL, 32, 16, 32, 0));
 
             confirmTextView = new TextView(context);
-            confirmTextView.setTextSize(TypedValue.COMPLEX_UNIT_DIP, 14);
+            if (MaterialYou.enabled()) MaterialYou.Type.BODY_MEDIUM.apply(confirmTextView);
+            else {
+                confirmTextView.setTextSize(TypedValue.COMPLEX_UNIT_DIP, 14);
+            }
             confirmTextView.setGravity(Gravity.CENTER_HORIZONTAL);
             confirmTextView.setLineSpacing(AndroidUtilities.dp(2), 1.0f);
             innerLinearLayout.addView(confirmTextView, LayoutHelper.createLinear(LayoutHelper.WRAP_CONTENT, LayoutHelper.WRAP_CONTENT, Gravity.CENTER_HORIZONTAL, 12, 8, 12, 0));
@@ -6306,15 +6343,21 @@ public class LoginActivity extends BaseFragment implements NotificationCenter.No
             addView(inboxFrameLayout, LayoutHelper.createFrame(LayoutHelper.MATCH_PARENT, LayoutHelper.WRAP_CONTENT, Gravity.CENTER_HORIZONTAL));
 
             titleView = new TextView(context);
-            titleView.setTextSize(TypedValue.COMPLEX_UNIT_DIP, 18);
-            titleView.setTypeface(AndroidUtilities.bold());
+            if (MaterialYou.enabled()) MaterialYou.Type.TITLE_LARGE.apply(titleView);
+            else {
+                titleView.setTextSize(TypedValue.COMPLEX_UNIT_DIP, 18);
+                titleView.setTypeface(AndroidUtilities.bold());
+            }
             titleView.setText(getString(activityMode == MODE_CHANGE_LOGIN_EMAIL ? R.string.EnterNewEmail : R.string.AddEmailTitle));
             titleView.setGravity(Gravity.CENTER);
             titleView.setLineSpacing(AndroidUtilities.dp(2), 1.0f);
             addView(titleView, LayoutHelper.createFrame(LayoutHelper.MATCH_PARENT, LayoutHelper.WRAP_CONTENT, Gravity.CENTER_HORIZONTAL, 32, 16, 32, 0));
 
             subtitleView = new LinkSpanDrawable.LinksTextView(context);
-            subtitleView.setTextSize(TypedValue.COMPLEX_UNIT_DIP, 14);
+            if (MaterialYou.enabled()) MaterialYou.Type.BODY_MEDIUM.apply(subtitleView);
+            else {
+                subtitleView.setTextSize(TypedValue.COMPLEX_UNIT_DIP, 14);
+            }
             subtitleView.setGravity(Gravity.CENTER);
             subtitleView.setLineSpacing(AndroidUtilities.dp(2), 1.0f);
             subtitleView.setText(getString(R.string.AddEmailSubtitle));
@@ -6671,15 +6714,21 @@ public class LoginActivity extends BaseFragment implements NotificationCenter.No
             addView(inboxFrameLayout, LayoutHelper.createFrame(LayoutHelper.MATCH_PARENT, LayoutHelper.WRAP_CONTENT, Gravity.CENTER_HORIZONTAL));
 
             titleView = new TextView(context);
-            titleView.setTextSize(TypedValue.COMPLEX_UNIT_DIP, 18);
-            titleView.setTypeface(AndroidUtilities.bold());
+            if (MaterialYou.enabled()) MaterialYou.Type.TITLE_LARGE.apply(titleView);
+            else {
+                titleView.setTextSize(TypedValue.COMPLEX_UNIT_DIP, 18);
+                titleView.setTypeface(AndroidUtilities.bold());
+            }
             titleView.setText(getString(activityMode == MODE_CHANGE_LOGIN_EMAIL ? R.string.CheckYourNewEmail : setup ? R.string.VerificationCode : R.string.CheckYourEmail));
             titleView.setGravity(Gravity.CENTER);
             titleView.setLineSpacing(AndroidUtilities.dp(2), 1.0f);
             addView(titleView, LayoutHelper.createFrame(LayoutHelper.MATCH_PARENT, LayoutHelper.WRAP_CONTENT, Gravity.CENTER_HORIZONTAL, 32, 16, 32, 0));
 
             confirmTextView = new SpoilersTextView(context, false);
-            confirmTextView.setTextSize(TypedValue.COMPLEX_UNIT_DIP, 14);
+            if (MaterialYou.enabled()) MaterialYou.Type.BODY_MEDIUM.apply(confirmTextView);
+            else {
+                confirmTextView.setTextSize(TypedValue.COMPLEX_UNIT_DIP, 14);
+            }
             confirmTextView.setGravity(Gravity.CENTER);
             confirmTextView.setLineSpacing(AndroidUtilities.dp(2), 1.0f);
             addView(confirmTextView, LayoutHelper.createLinear(LayoutHelper.WRAP_CONTENT, LayoutHelper.WRAP_CONTENT, Gravity.CENTER_HORIZONTAL, 24, 8, 24, 0));
@@ -7475,15 +7524,21 @@ public class LoginActivity extends BaseFragment implements NotificationCenter.No
             addView(inboxFrameLayout, LayoutHelper.createFrame(LayoutHelper.MATCH_PARENT, LayoutHelper.WRAP_CONTENT, Gravity.CENTER_HORIZONTAL));
 
             titleView = new TextView(context);
-            titleView.setTextSize(TypedValue.COMPLEX_UNIT_DIP, 18);
-            titleView.setTypeface(AndroidUtilities.bold());
+            if (MaterialYou.enabled()) MaterialYou.Type.TITLE_LARGE.apply(titleView);
+            else {
+                titleView.setTextSize(TypedValue.COMPLEX_UNIT_DIP, 18);
+                titleView.setTypeface(AndroidUtilities.bold());
+            }
             titleView.setText(getString(R.string.EnterCode));
             titleView.setGravity(Gravity.CENTER);
             titleView.setLineSpacing(AndroidUtilities.dp(2), 1.0f);
             addView(titleView, LayoutHelper.createFrame(LayoutHelper.MATCH_PARENT, LayoutHelper.WRAP_CONTENT, Gravity.CENTER_HORIZONTAL, 32, 16, 32, 0));
 
             confirmTextView = new TextView(context);
-            confirmTextView.setTextSize(TypedValue.COMPLEX_UNIT_DIP, 14);
+            if (MaterialYou.enabled()) MaterialYou.Type.BODY_MEDIUM.apply(confirmTextView);
+            else {
+                confirmTextView.setTextSize(TypedValue.COMPLEX_UNIT_DIP, 14);
+            }
             confirmTextView.setGravity(Gravity.CENTER);
             confirmTextView.setLineSpacing(AndroidUtilities.dp(2), 1.0f);
             confirmTextView.setText(getString(R.string.RestoreEmailSentInfo));
@@ -7764,15 +7819,21 @@ public class LoginActivity extends BaseFragment implements NotificationCenter.No
             outlineFields = new OutlineTextContainerView[codeField.length];
 
             titleTextView = new TextView(context);
-            titleTextView.setTextSize(TypedValue.COMPLEX_UNIT_DIP, 18);
-            titleTextView.setTypeface(AndroidUtilities.bold());
+            if (MaterialYou.enabled()) MaterialYou.Type.TITLE_LARGE.apply(titleTextView);
+            else {
+                titleTextView.setTextSize(TypedValue.COMPLEX_UNIT_DIP, 18);
+                titleTextView.setTypeface(AndroidUtilities.bold());
+            }
             titleTextView.setLineSpacing(AndroidUtilities.dp(2), 1.0f);
             titleTextView.setGravity(Gravity.TOP | Gravity.CENTER_HORIZONTAL);
             titleTextView.setText(getString(R.string.SetNewPassword));
             addView(titleTextView, LayoutHelper.createLinear(LayoutHelper.WRAP_CONTENT, LayoutHelper.WRAP_CONTENT, Gravity.CENTER_HORIZONTAL, 8, AndroidUtilities.isSmallScreen() ? 16 : 72, 8, 0));
 
             confirmTextView = new TextView(context);
-            confirmTextView.setTextSize(TypedValue.COMPLEX_UNIT_DIP, 16);
+            if (MaterialYou.enabled()) MaterialYou.Type.BODY_MEDIUM.apply(confirmTextView);
+            else {
+                confirmTextView.setTextSize(TypedValue.COMPLEX_UNIT_DIP, 16);
+            }
             confirmTextView.setGravity(Gravity.CENTER_HORIZONTAL);
             confirmTextView.setLineSpacing(AndroidUtilities.dp(2), 1.0f);
             addView(confirmTextView, LayoutHelper.createLinear(LayoutHelper.WRAP_CONTENT, LayoutHelper.WRAP_CONTENT, Gravity.CENTER_HORIZONTAL, 8, 6, 8, 16));
@@ -8339,8 +8400,11 @@ public class LoginActivity extends BaseFragment implements NotificationCenter.No
 
             titleTextView = new TextView(context);
             titleTextView.setText(getString(R.string.RegistrationProfileInfo));
-            titleTextView.setTextSize(TypedValue.COMPLEX_UNIT_DIP, 18);
-            titleTextView.setTypeface(AndroidUtilities.bold());
+            if (MaterialYou.enabled()) MaterialYou.Type.TITLE_LARGE.apply(titleTextView);
+            else {
+                titleTextView.setTextSize(TypedValue.COMPLEX_UNIT_DIP, 18);
+                titleTextView.setTypeface(AndroidUtilities.bold());
+            }
             titleTextView.setLineSpacing(AndroidUtilities.dp(2), 1.0f);
             titleTextView.setGravity(Gravity.CENTER_HORIZONTAL);
             addView(titleTextView, LayoutHelper.createLinear(LayoutHelper.WRAP_CONTENT, LayoutHelper.WRAP_CONTENT, Gravity.CENTER_HORIZONTAL, 8, 12, 8, 0));
@@ -8771,15 +8835,21 @@ public class LoginActivity extends BaseFragment implements NotificationCenter.No
             setGravity(Gravity.CENTER);
 
             titleView = new TextView(context);
-            titleView.setTextSize(TypedValue.COMPLEX_UNIT_DIP, 18);
-            titleView.setTypeface(AndroidUtilities.getTypeface("fonts/rmedium.ttf"));
+            if (MaterialYou.enabled()) MaterialYou.Type.TITLE_LARGE.apply(titleView);
+            else {
+                titleView.setTextSize(TypedValue.COMPLEX_UNIT_DIP, 18);
+                titleView.setTypeface(AndroidUtilities.getTypeface("fonts/rmedium.ttf"));
+            }
             titleView.setText(LocaleController.getString(R.string.ImportLogin));
             titleView.setGravity(Gravity.CENTER);
             titleView.setLineSpacing(AndroidUtilities.dp(2), 1.0f);
             addView(titleView, LayoutHelper.createFrame(LayoutHelper.MATCH_PARENT, LayoutHelper.WRAP_CONTENT, Gravity.CENTER_HORIZONTAL, 32, 16, 32, 0));
 
             confirmTextView = new LinkSpanDrawable.LinksTextView(context);
-            confirmTextView.setTextSize(TypedValue.COMPLEX_UNIT_DIP, 14);
+            if (MaterialYou.enabled()) MaterialYou.Type.BODY_MEDIUM.apply(confirmTextView);
+            else {
+                confirmTextView.setTextSize(TypedValue.COMPLEX_UNIT_DIP, 14);
+            }
             confirmTextView.setGravity(Gravity.CENTER_HORIZONTAL);
             confirmTextView.setLineSpacing(AndroidUtilities.dp(2), 1.0f);
             confirmTextView.setText(LocaleController.getString(R.string.QRLoginMessage));
@@ -9256,7 +9326,10 @@ public class LoginActivity extends BaseFragment implements NotificationCenter.No
             confirmTextView = new TextView(context);
             confirmTextView.setText(getString(R.string.CheckPhoneNumberYes));
             confirmTextView.setSingleLine();
-            confirmTextView.setTextSize(TypedValue.COMPLEX_UNIT_DIP, 16);
+            if (MaterialYou.enabled()) MaterialYou.Type.BODY_MEDIUM.apply(confirmTextView);
+            else {
+                confirmTextView.setTextSize(TypedValue.COMPLEX_UNIT_DIP, 16);
+            }
             confirmTextView.setBackground(Theme.getRoundRectSelectorDrawable(AndroidUtilities.dp(6), Theme.getColor(Theme.key_changephoneinfo_image2)));
             confirmTextView.setOnClickListener(v -> callback.onConfirmPressed(this, confirmTextView));
             confirmTextView.setTypeface(Typeface.DEFAULT_BOLD);
@@ -9547,15 +9620,21 @@ public class LoginActivity extends BaseFragment implements NotificationCenter.No
             addView(imageView, LayoutHelper.createLinear(95, 95, Gravity.CENTER_HORIZONTAL, 0, 10, 0, 5));
 
             titleTextView = new TextView(context);
-            titleTextView.setTextSize(TypedValue.COMPLEX_UNIT_DIP, 18);
-            titleTextView.setTypeface(AndroidUtilities.bold());
+            if (MaterialYou.enabled()) MaterialYou.Type.TITLE_LARGE.apply(titleTextView);
+            else {
+                titleTextView.setTextSize(TypedValue.COMPLEX_UNIT_DIP, 18);
+                titleTextView.setTypeface(AndroidUtilities.bold());
+            }
             titleTextView.setLineSpacing(AndroidUtilities.dp(2), 1.0f);
             titleTextView.setGravity(Gravity.TOP | Gravity.CENTER_HORIZONTAL);
             titleTextView.setText(getString(a == 0 ? R.string.SMSWordTitle : R.string.SMSPhraseTitle));
             addView(titleTextView, LayoutHelper.createLinear(LayoutHelper.WRAP_CONTENT, LayoutHelper.WRAP_CONTENT, Gravity.CENTER_HORIZONTAL, 8, hideImage ? 25 : 0, 8, 0));
 
             confirmTextView = new TextView(context);
-            confirmTextView.setTextSize(TypedValue.COMPLEX_UNIT_DIP, 14);
+            if (MaterialYou.enabled()) MaterialYou.Type.BODY_MEDIUM.apply(confirmTextView);
+            else {
+                confirmTextView.setTextSize(TypedValue.COMPLEX_UNIT_DIP, 14);
+            }
             confirmTextView.setGravity(Gravity.CENTER_HORIZONTAL);
             confirmTextView.setLineSpacing(AndroidUtilities.dp(2), 1.0f);
             addView(confirmTextView, LayoutHelper.createLinear(LayoutHelper.WRAP_CONTENT, LayoutHelper.WRAP_CONTENT, Gravity.CENTER_HORIZONTAL, 8, 5, 8, 16));
@@ -9581,7 +9660,10 @@ public class LoginActivity extends BaseFragment implements NotificationCenter.No
             codeField.setCursorSize(AndroidUtilities.dp(20));
             codeField.setCursorWidth(1.5f);
             codeField.setImeOptions(EditorInfo.IME_ACTION_NEXT | EditorInfo.IME_FLAG_NO_EXTRACT_UI);
-            codeField.setTextSize(TypedValue.COMPLEX_UNIT_DIP, 18);
+            if (MaterialYou.enabled()) MaterialYou.Type.BODY_LARGE.apply(codeField);
+            else {
+                codeField.setTextSize(TypedValue.COMPLEX_UNIT_DIP, 18);
+            }
             codeField.setMaxLines(1);
             codeField.setBackground(null);
             codeField.setHint(getString(a == 0 ? R.string.SMSWordHint : R.string.SMSPhraseHint));

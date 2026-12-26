@@ -8,6 +8,7 @@
 
 package org.telegram.ui.Cells;
 
+import app.nimarkogram.messenger.appearance.MaterialYou;
 import org.telegram.messenger.FileLog;
 import android.content.Context;
 import android.graphics.Canvas;
@@ -108,14 +109,20 @@ public class ManageChatUserCell extends FrameLayout implements Theme.Colorable {
 
         nameTextView = new SimpleTextView(context);
         ThemeBind.textColor(nameTextView, Theme.key_windowBackgroundWhiteBlackText, resourcesProvider);
-        nameTextView.setTextSize(17);
-        nameTextView.setTypeface(AndroidUtilities.bold());
+        if (MaterialYou.enabled()) MaterialYou.Type.TITLE_MEDIUM.apply(nameTextView);
+        else {
+            nameTextView.setTextSize(17);
+            nameTextView.setTypeface(AndroidUtilities.bold());
+        }
         nameTextView.setGravity((LocaleController.isRTL ? Gravity.RIGHT : Gravity.LEFT) | Gravity.TOP);
         addView(nameTextView, LayoutHelper.createFrame(LayoutHelper.MATCH_PARENT, 20, (LocaleController.isRTL ? Gravity.RIGHT : Gravity.LEFT) | Gravity.TOP, LocaleController.isRTL ? 28 + 18 : (68 + namePadding), 11.5f, LocaleController.isRTL ? (68 + namePadding) : 28 + 18, 0));
         NotificationCenter.listenEmojiLoading(nameTextView);
 
         statusTextView = new SimpleTextView(context);
-        statusTextView.setTextSize(14);
+        if (MaterialYou.enabled()) MaterialYou.Type.BODY_MEDIUM.apply(statusTextView);
+        else {
+            statusTextView.setTextSize(14);
+        }
         statusTextView.setGravity((LocaleController.isRTL ? Gravity.RIGHT : Gravity.LEFT) | Gravity.TOP);
         addView(statusTextView, LayoutHelper.createFrame(LayoutHelper.MATCH_PARENT, 20, (LocaleController.isRTL ? Gravity.RIGHT : Gravity.LEFT) | Gravity.TOP, LocaleController.isRTL ? 28 : (68 + namePadding), 34.5f, LocaleController.isRTL ? (68 + namePadding) : 28, 0));
 

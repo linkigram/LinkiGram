@@ -1,5 +1,6 @@
 package org.telegram.ui.Components;
 
+import app.nimarkogram.messenger.appearance.MaterialYou;
 import static org.telegram.messenger.AndroidUtilities.dp;
 
 import android.animation.Animator;
@@ -109,14 +110,20 @@ public class StickerEmptyView extends FrameLayout implements NotificationCenter.
         title.setTypeface(AndroidUtilities.bold());
         title.setTag(Theme.key_windowBackgroundWhiteBlackText);
         ThemeBind.textColor(title, Theme.key_windowBackgroundWhiteBlackText, resourcesProvider);
-        title.setTextSize(TypedValue.COMPLEX_UNIT_DIP, 20);
+        if (MaterialYou.enabled()) MaterialYou.Type.TITLE_LARGE.apply(title);
+        else {
+            title.setTextSize(TypedValue.COMPLEX_UNIT_DIP, 20);
+        }
         title.setGravity(Gravity.CENTER);
 
         subtitle = new LinkSpanDrawable.LinksTextView(context);
         subtitle.setTag(Theme.key_windowBackgroundWhiteGrayText);
         ThemeBind.textColor(subtitle, Theme.key_windowBackgroundWhiteGrayText, resourcesProvider);
         ThemeBind.linkTextColor(subtitle, Theme.key_windowBackgroundWhiteLinkText, resourcesProvider);
-        subtitle.setTextSize(TypedValue.COMPLEX_UNIT_DIP, 14);
+        if (MaterialYou.enabled()) MaterialYou.Type.BODY_MEDIUM.apply(subtitle);
+        else {
+            subtitle.setTextSize(TypedValue.COMPLEX_UNIT_DIP, 14);
+        }
         subtitle.setGravity(Gravity.CENTER);
 
         button = new ButtonWithCounterView(context, resourcesProvider).setRound();
@@ -145,7 +152,10 @@ public class StickerEmptyView extends FrameLayout implements NotificationCenter.
         buttonTextView.setPadding(AndroidUtilities.dp(45), AndroidUtilities.dp(12), AndroidUtilities.dp(45), AndroidUtilities.dp(12));
         buttonTextView.setGravity(Gravity.CENTER);
         buttonTextView.setTypeface(AndroidUtilities.bold());
-        buttonTextView.setTextSize(TypedValue.COMPLEX_UNIT_DIP, 15);
+        if (MaterialYou.enabled()) MaterialYou.Type.LABEL_LARGE.apply(buttonTextView);
+        else {
+            buttonTextView.setTextSize(TypedValue.COMPLEX_UNIT_DIP, 15);
+        }
 
         FrameLayout buttonLayout = new FrameLayout(getContext()) {
             @Override

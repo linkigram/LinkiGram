@@ -8,6 +8,8 @@
 
 package org.telegram.ui;
 
+import app.nimarkogram.messenger.appearance.MaterialYou;
+
 import static org.telegram.messenger.AndroidUtilities.dp;
 import static org.telegram.messenger.LocaleController.formatPluralString;
 import static org.telegram.messenger.LocaleController.formatString;
@@ -824,8 +826,11 @@ public class LaunchActivity extends BasePermissionsActivity implements INavigati
                             onBackPressed();
                             return;
                         }
-                        if (!onBackPressed(true))
+                        if (!onBackPressed(true)) {
+                            // A viewer may take over between the start and commit of a gesture.
+                            onBackCancelled();
                             return;
+                        }
                         if (drawerPredictiveBackStarted && drawerLayoutContainer != null && drawerLayoutContainer.getDrawerContainer() != null) {
                             drawerLayoutContainer.getDrawerContainer().commitPredictiveBack();
                             drawerPredictiveBackStarted = false;
@@ -848,6 +853,7 @@ public class LaunchActivity extends BasePermissionsActivity implements INavigati
 
                     private void onBackStartedInternal(BackEvent backEvent) {
                         if (AndroidUtilities.isTablet()) return;
+                        if (MaterialYou.enabled() && !MaterialYou.motionEnabled()) return;
                         if (!onBackPressed(false)) return;
                         if (drawerLayoutContainer != null && drawerLayoutContainer.getDrawerContainer() != null
                                 && drawerLayoutContainer.getDrawerContainer().startPredictiveBack()) {
@@ -865,7 +871,6 @@ public class LaunchActivity extends BasePermissionsActivity implements INavigati
 
                     private static final float LAZY_START = 0.015f;
                     private boolean predictiveBackStarted;
-                    private boolean predictiveBackInvoked;
 
                     @Override
                     public void onBackProgressed(@NonNull BackEvent backEvent) {

@@ -8,8 +8,9 @@
 
 package org.telegram.ui.Components;
 
+import app.nimarkogram.messenger.appearance.MaterialYou;
 import android.content.Context;
-import android.view.ContextThemeWrapper;
+import org.telegram.ui.ActionBar.Theme;
 import android.graphics.Canvas;
 import android.graphics.Color;
 import android.graphics.Paint;
@@ -73,14 +74,14 @@ public class LineProgressView extends FrameLayout {
             return;
         }
         try {
-            Context themed = new ContextThemeWrapper(getContext(),
-                    com.google.android.material.R.style.Theme_Material3_DayNight_NoActionBar);
+            Context themed = MaterialYou.themed(getContext(), Theme.isCurrentThemeDark());
             m3Indicator = new LinearProgressIndicator(themed);
             m3Indicator.setIndeterminate(false);
             m3Indicator.setMax(10000);
             addView(m3Indicator, new LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.MATCH_PARENT));
             applyM3Config();
         } catch (Throwable t) {
+            if (m3Indicator != null) removeView(m3Indicator);
             m3Failed = true;
             m3Indicator = null;
         }
@@ -95,7 +96,7 @@ public class LineProgressView extends FrameLayout {
         m3Indicator.setTrackThickness(thickness);
         m3Indicator.setTrackCornerRadius(thickness / 2);
         // Волна только если тип не переопределён в плоский и высоты хватает на амплитуду
-        final boolean wavy = effectiveType() == 1;
+        final boolean wavy = effectiveType() == 1 && MaterialYou.motionEnabled();
         final int amplitude = wavy ? Math.min(AndroidUtilities.dp(3), Math.max(0, (h - thickness) / 2)) : 0;
         m3Indicator.setWaveAmplitude(amplitude);
         m3Indicator.setWavelength(wavy && amplitude > 0 ? AndroidUtilities.dp(40) : 0);
@@ -176,7 +177,7 @@ public class LineProgressView extends FrameLayout {
 
         lastUpdateTime = System.currentTimeMillis();
         if (m3Indicator != null) {
-            m3Indicator.setProgressCompat((int) (value * 10000), animated);
+            m3Indicator.setProgressCompat((int) (value * 10000), animated && MaterialYou.motionEnabled());
         }
         invalidate();
     }

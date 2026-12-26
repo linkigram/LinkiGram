@@ -23,7 +23,11 @@ public final class ClientTheme {
             CONTAINER = 8, ON_CONTAINER = 9, OUTLINE = 10, TRACK = 11,
             SELECTOR = 12, ERROR = 13, INVERSE = 14, ON_INVERSE = 15,
             SURFACE_SELECTED = 16, CONTAINER_SELECTED = 17, DIVIDER = 18,
-            SURFACE_CONTAINER = 19, ON_SECONDARY_CONTAINER = 20;
+            SURFACE_CONTAINER = 19, ON_SECONDARY_CONTAINER = 20,
+            SECONDARY_ACCENT = 21, ON_SECONDARY = 22, TERTIARY = 23, ON_TERTIARY = 24,
+            TERTIARY_CONTAINER = 25, ON_TERTIARY_CONTAINER = 26, ON_ERROR = 27,
+            ERROR_CONTAINER = 28, ON_ERROR_CONTAINER = 29, SURFACE_LOWEST = 30,
+            SURFACE_BRIGHT = 31, SURFACE_DIM = 32, INVERSE_PRIMARY = 33;
 
     public enum Mode { STANDARD, YOU, COLOR_OS }
 
@@ -244,7 +248,7 @@ public final class ClientTheme {
     }
 
     private static int[] materialRoles(int seed, boolean dark) {
-        int[] roles = new int[ON_SECONDARY_CONTAINER + 1];
+        int[] roles = new int[INVERSE_PRIMARY + 1];
         SchemeTonalSpot scheme = new SchemeTonalSpot(Hct.fromInt(seed), dark, 0);
         roles[BACKGROUND] = scheme.getSurface();
         roles[SURFACE] = scheme.getSurfaceContainerLow();
@@ -265,6 +269,19 @@ public final class ClientTheme {
         roles[DIVIDER] = scheme.getOutlineVariant();
         roles[SURFACE_CONTAINER] = scheme.getSurfaceContainer();
         roles[ON_SECONDARY_CONTAINER] = scheme.getOnSecondaryContainer();
+        roles[SECONDARY_ACCENT] = scheme.getSecondary();
+        roles[ON_SECONDARY] = scheme.getOnSecondary();
+        roles[TERTIARY] = scheme.getTertiary();
+        roles[ON_TERTIARY] = scheme.getOnTertiary();
+        roles[TERTIARY_CONTAINER] = scheme.getTertiaryContainer();
+        roles[ON_TERTIARY_CONTAINER] = scheme.getOnTertiaryContainer();
+        roles[ON_ERROR] = scheme.getOnError();
+        roles[ERROR_CONTAINER] = scheme.getErrorContainer();
+        roles[ON_ERROR_CONTAINER] = scheme.getOnErrorContainer();
+        roles[SURFACE_LOWEST] = scheme.getSurfaceContainerLowest();
+        roles[SURFACE_BRIGHT] = scheme.getSurfaceBright();
+        roles[SURFACE_DIM] = scheme.getSurfaceDim();
+        roles[INVERSE_PRIMARY] = scheme.getInversePrimary();
         roles[SELECTOR] = Theme.multAlpha(roles[PRIMARY], .12f);
         return roles;
     }
@@ -298,11 +315,18 @@ public final class ClientTheme {
                     roles[CONTAINER] = dark ? 0xff211c50 : 0xffd9d4ff;
                     roles[ON_CONTAINER] = dark ? 0xfff4efff : 0xff24134a;
                 }
+                Theme.ThemeInfo activeTheme = Theme.getActiveTheme();
+                if (dark && activeTheme != null && (activeTheme.isMonetAmoled() || "AMOLED".equals(activeTheme.name))) {
+                    roles[SURFACE_LOWEST] = Color.BLACK;
+                    if (!personal || LinkiGramYouTheme.getRoleOverride(BACKGROUND, true) == 0) {
+                        roles[BACKGROUND] = Color.BLACK;
+                    }
+                }
                 messageRoles = personal ? LinkiGramYouTheme.messageRoles(roles, dark) : roles;
                 dialogRow = roles[SURFACE_CONTAINER];
-                pinnedRow = LinkiGramYouTheme.mix(dialogRow, roles[CONTAINER], .64f);
+                pinnedRow = roles[SURFACE_SELECTED];
             } else {
-                roles = new int[ON_SECONDARY_CONTAINER + 1];
+                roles = new int[INVERSE_PRIMARY + 1];
                 messageRoles = roles;
                 for (int role = BACKGROUND; role <= DIVIDER; role++) roles[role] = colorOs(role, dark);
                 dialogRow = pinnedRow = roles[SURFACE];
@@ -323,7 +347,6 @@ public final class ClientTheme {
                 colors.put(Theme.key_chat_unreadMessagesStartBackground, roles[CONTAINER]);
                 colors.put(Theme.key_chat_unreadMessagesStartText, roles[ON_CONTAINER]);
                 colors.put(Theme.key_chat_unreadMessagesStartArrowIcon, roles[ON_CONTAINER]);
-                colors.put(Theme.key_glass_tabSelectedText, roles[ON_CONTAINER]);
                 colors.put(Theme.key_glass_tabUnselected, roles[SECONDARY]);
                 applyMaterialKeys();
                 for (int key : new int[]{Theme.key_chat_inViews, Theme.key_chat_inViewsSelected,
@@ -350,6 +373,19 @@ public final class ClientTheme {
             colors.put(Theme.key_avatar_backgroundArchivedHidden, saved);
             colors.put(Theme.key_avatar_backgroundArchived, LinkiGramYouTheme.ensureContrast(roles[OUTLINE], Color.WHITE, 3f));
             put(SURFACE_HIGH, Theme.key_dialogBackground);
+            put(SURFACE_CONTAINER, Theme.key_glass_targetMainTabs);
+            put(SECONDARY_ACCENT, Theme.key_glass_tabSelectedText);
+            put(CONTAINER, Theme.key_chats_actionBackground, Theme.key_profile_actionBackground,
+                    Theme.key_dialogFloatingButton, Theme.key_chat_inReactionButtonBackground,
+                    Theme.key_chat_outReactionButtonBackground);
+            put(ON_CONTAINER, Theme.key_chats_actionIcon, Theme.key_profile_actionIcon, Theme.key_dialogFloatingIcon);
+            put(ERROR_CONTAINER, Theme.key_chat_msgIvButtonDangerIn, Theme.key_chat_msgIvButtonDangerOut,
+                    Theme.key_chat_msgIvButtonDangerInPressed, Theme.key_chat_msgIvButtonDangerOutPressed);
+            put(ON_ERROR_CONTAINER, Theme.key_chat_msgIvButtonDangerInText, Theme.key_chat_msgIvButtonDangerOutText);
+            put(ON_ERROR, Theme.key_chats_sentErrorIcon);
+            put(INVERSE_PRIMARY, Theme.key_undo_cancelColor);
+            put(SURFACE_SELECTED, Theme.key_buttonNeutral, Theme.key_groupcreate_spanBackground);
+            put(ON_SECONDARY_CONTAINER, Theme.key_buttonNeutralText, Theme.key_groupcreate_spanText);
             put(BACKGROUND, Theme.key_iv_backgroundGray, Theme.key_chat_compact_background,
                     Theme.key_chat_compact_fadeEdge, Theme.key_chat_wallpaper);
             colors.put(Theme.key_chat_compact_fadeMiddle, Theme.multAlpha(roles[BACKGROUND], .64f));

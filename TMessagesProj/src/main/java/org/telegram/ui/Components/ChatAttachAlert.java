@@ -8,6 +8,7 @@
 
 package org.telegram.ui.Components;
 
+import app.nimarkogram.messenger.appearance.MaterialYou;
 import app.exteraless.motion.LinkiMotion.Key;
 import app.exteraless.motion.LinkiMotion;
 import static org.telegram.messenger.AndroidUtilities.dp;
@@ -2521,8 +2522,11 @@ public class ChatAttachAlert extends BottomSheet implements NotificationCenter.N
 
         selectedTextView = new TextView(context);
         ThemeBind.textColor(selectedTextView, Theme.key_dialogTextBlack, resourcesProvider);
-        selectedTextView.setTextSize(TypedValue.COMPLEX_UNIT_DIP, 16);
-        selectedTextView.setTypeface(AndroidUtilities.bold());
+        if (MaterialYou.enabled()) MaterialYou.Type.TITLE_MEDIUM.apply(selectedTextView);
+        else {
+            selectedTextView.setTextSize(TypedValue.COMPLEX_UNIT_DIP, 16);
+            selectedTextView.setTypeface(AndroidUtilities.bold());
+        }
         selectedTextView.setGravity(Gravity.LEFT | Gravity.CENTER_VERTICAL);
         selectedTextView.setMaxLines(1);
         selectedTextView.setEllipsize(TextUtils.TruncateAt.END);
@@ -2550,8 +2554,11 @@ public class ChatAttachAlert extends BottomSheet implements NotificationCenter.N
 
         mediaPreviewTextView = new TextView(context);
         ThemeBind.textColor(mediaPreviewTextView, Theme.key_dialogTextBlack, resourcesProvider);
-        mediaPreviewTextView.setTextSize(TypedValue.COMPLEX_UNIT_DIP, 16);
-        mediaPreviewTextView.setTypeface(AndroidUtilities.bold());
+        if (MaterialYou.enabled()) MaterialYou.Type.BODY_LARGE.apply(mediaPreviewTextView);
+        else {
+            mediaPreviewTextView.setTextSize(TypedValue.COMPLEX_UNIT_DIP, 16);
+            mediaPreviewTextView.setTypeface(AndroidUtilities.bold());
+        }
         mediaPreviewTextView.setGravity(Gravity.LEFT | Gravity.CENTER_VERTICAL);
         mediaPreviewTextView.setText(getString("AttachMediaPreview", R.string.AttachMediaPreview));
         mediaPreviewView.setAlpha(0);

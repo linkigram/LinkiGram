@@ -1,5 +1,6 @@
 package org.telegram.ui;
 
+import app.nimarkogram.messenger.appearance.MaterialYou;
 import static org.telegram.messenger.AndroidUtilities.dp;
 import static org.telegram.messenger.AndroidUtilities.isTablet;
 import static org.telegram.ui.GroupCallActivity.TRANSITION_DURATION;
@@ -954,8 +955,11 @@ public class VoIPFragment implements
 
         emojiRationalTopTextView = new TextView(context);
         emojiRationalTopTextView.setText(LocaleController.getString(R.string.VoipCallEncryptionEndToEnd));
-        emojiRationalTopTextView.setTextSize(TypedValue.COMPLEX_UNIT_DIP, 15);
-        emojiRationalTopTextView.setTypeface(AndroidUtilities.bold());
+        if (MaterialYou.enabled()) MaterialYou.Type.BODY_MEDIUM.apply(emojiRationalTopTextView);
+        else {
+            emojiRationalTopTextView.setTextSize(TypedValue.COMPLEX_UNIT_DIP, 15);
+            emojiRationalTopTextView.setTypeface(AndroidUtilities.bold());
+        }
         emojiRationalTopTextView.setTextColor(Color.WHITE);
         emojiRationalTopTextView.setGravity(Gravity.CENTER);
 
@@ -968,7 +972,10 @@ public class VoIPFragment implements
                 }
             }
         };
-        emojiRationalTextView.setTextSize(TypedValue.COMPLEX_UNIT_DIP, 15);
+        if (MaterialYou.enabled()) MaterialYou.Type.BODY_MEDIUM.apply(emojiRationalTextView);
+        else {
+            emojiRationalTextView.setTextSize(TypedValue.COMPLEX_UNIT_DIP, 15);
+        }
         emojiRationalTextView.setTextColor(Color.WHITE);
         emojiRationalTextView.setGravity(Gravity.CENTER);
         CharSequence ellipsizeName = TextUtils.ellipsize(UserObject.getFirstName(callingUser), emojiRationalTextView.getPaint(), dp(300), TextUtils.TruncateAt.END);
@@ -1021,7 +1028,10 @@ public class VoIPFragment implements
         callingUserPhotoViewMini.setRoundRadius(AndroidUtilities.dp(135) / 2);
 
         callingUserTitle = new TextView(context);
-        callingUserTitle.setTextSize(TypedValue.COMPLEX_UNIT_DIP, 28);
+        if (MaterialYou.enabled()) MaterialYou.Type.HEADLINE_MEDIUM.apply(callingUserTitle);
+        else {
+            callingUserTitle.setTextSize(TypedValue.COMPLEX_UNIT_DIP, 28);
+        }
         CharSequence name = ContactsController.formatName(callingUser.first_name, callingUser.last_name);
         name = Emoji.replaceEmoji(name, callingUserTitle.getPaint().getFontMetricsInt(), false);
         callingUserTitle.setText(name);

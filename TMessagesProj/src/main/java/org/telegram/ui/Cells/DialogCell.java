@@ -8,6 +8,8 @@
 
 package org.telegram.ui.Cells;
 
+import app.nimarkogram.messenger.appearance.MaterialYou;
+
 import static org.telegram.messenger.AndroidUtilities.dp;
 import static org.telegram.messenger.AndroidUtilities.dpf2;
 import static org.telegram.messenger.LocaleController.getString;
@@ -593,6 +595,14 @@ public class DialogCell extends BaseCell implements StoriesListPlaceProvider.Ava
     public boolean useForceThreeLines;
     public boolean useSeparator;
     public boolean fullSeparator;
+    public boolean startsDialogGroup;
+    private final Path rowPath = new Path();
+    private final float[] rowCorners = new float[8];
+
+    public static int baseHeightDp(boolean threeLines) {
+        if (MaterialYou.enabled()) return threeLines ? 88 : MaterialYou.LIST_DOUBLE;
+        return threeLines ? 76 : 70;
+    }
     public boolean fullSeparator2;
 
     private boolean useMeForMyMessages;
@@ -1142,7 +1152,9 @@ public class DialogCell extends BaseCell implements StoriesListPlaceProvider.Ava
     }
 
     private int getCollapsedHeight() {
-        int height = dp(useForceThreeLines || SharedConfig.useThreeLinesLayout ? heightThreeLines : heightDefault);
+        boolean threeLines = useForceThreeLines || SharedConfig.useThreeLinesLayout;
+        int height = dp(isDialogCell && parentFragment != null && !isTopic && MaterialYou.enabled()
+                ? baseHeightDp(threeLines) : threeLines ? heightThreeLines : heightDefault);
         if (useSeparator || true) {
             height += 1;
         }
@@ -1360,6 +1372,13 @@ public class DialogCell extends BaseCell implements StoriesListPlaceProvider.Ava
     private static final float BADGE_DRAWABLE_SIZE = 16;
     private static final float BADGE_DRAWABLE_OFFSET = (BADGE_SIZE - BADGE_DRAWABLE_SIZE) / 2f;
 
+    private void setMaterialAvatarBounds(boolean threeLines) {
+        int size = dp(40);
+        int start = LocaleController.isRTL ? getMeasuredWidth() - dp(16) - size : dp(16);
+        int top = (dp(baseHeightDp(threeLines)) - size) / 2;
+        storyParams.originalAvatarRect.set(start, top, start + size, top + size);
+    }
+
     public void buildLayout() {
         if (isTransitionSupport) {
             return;
@@ -1371,30 +1390,18 @@ public class DialogCell extends BaseCell implements StoriesListPlaceProvider.Ava
             }
         }
 
-        if (useForceThreeLines || SharedConfig.useThreeLinesLayout || true) {
-            Theme.dialogs_namePaint[0].setTextSize(dp(17));
-            Theme.dialogs_nameEncryptedPaint[0].setTextSize(dp(17));
-            Theme.dialogs_messagePaint[0].setTextSize(dp(16));
-            Theme.dialogs_messagePrintingPaint[0].setTextSize(dp(16));
-
-            Theme.dialogs_namePaint[1].setTextSize(dp(16));
-            Theme.dialogs_nameEncryptedPaint[1].setTextSize(dp(16));
-            Theme.dialogs_messagePaint[1].setTextSize(dp(15));
-            Theme.dialogs_messagePrintingPaint[1].setTextSize(dp(15));
-
-            Theme.dialogs_messagePaint[1].setColor(Theme.dialogs_messagePaint[1].linkColor = Theme.getColor(Theme.key_chats_message_threeLines, resourcesProvider));
-            paintIndex = 1;
-            thumbSize = 18;
-        } else {
-            Theme.dialogs_namePaint[0].setTextSize(dp(17));
-            Theme.dialogs_nameEncryptedPaint[0].setTextSize(dp(17));
-            Theme.dialogs_messagePaint[0].setTextSize(dp(16));
-            Theme.dialogs_messagePrintingPaint[0].setTextSize(dp(16));
-
-            Theme.dialogs_messagePaint[0].setColor(Theme.dialogs_messagePaint[0].linkColor = Theme.getColor(Theme.key_chats_message, resourcesProvider));
-            paintIndex = 0;
-            thumbSize = 19;
+        boolean material = MaterialYou.enabled();
+        for (int index = 0; index < 2; index++) {
+            float titleSize = material ? MaterialYou.Type.BODY_LARGE.sizePx() : dp(index == 0 ? 17 : 16);
+            float messageSize = material ? MaterialYou.Type.BODY_MEDIUM.sizePx() : dp(index == 0 ? 16 : 15);
+            Theme.dialogs_namePaint[index].setTextSize(titleSize);
+            Theme.dialogs_nameEncryptedPaint[index].setTextSize(titleSize);
+            Theme.dialogs_messagePaint[index].setTextSize(messageSize);
+            Theme.dialogs_messagePrintingPaint[index].setTextSize(messageSize);
         }
+        Theme.dialogs_messagePaint[1].setColor(Theme.dialogs_messagePaint[1].linkColor = Theme.getColor(Theme.key_chats_message_threeLines, resourcesProvider));
+        paintIndex = 1;
+        thumbSize = 18;
 
         currentDialogFolderDialogsCount = 0;
         CharSequence nameString = "";
@@ -2560,6 +2567,7 @@ public class DialogCell extends BaseCell implements StoriesListPlaceProvider.Ava
         int avatarLeft;
         int avatarTop;
         int thumbLeft;
+        boolean materialAvatar = material && isDialogCell && parentFragment != null && !isTopic;
         if (useForceThreeLines || SharedConfig.useThreeLinesLayout) {
             avatarTop = dp(11);
             messageNameTop = dp(32);
@@ -2579,7 +2587,11 @@ public class DialogCell extends BaseCell implements StoriesListPlaceProvider.Ava
                 avatarLeft = dp(avatarStart);
                 thumbLeft = avatarLeft + dp(56 + 13);
             }
-            storyParams.originalAvatarRect.set(avatarLeft, avatarTop, avatarLeft + dp(56), avatarTop + dp(56));
+            if (materialAvatar) {
+                setMaterialAvatarBounds(true);
+            } else {
+                storyParams.originalAvatarRect.set(avatarLeft, avatarTop, avatarLeft + dp(56), avatarTop + dp(56));
+            }
             for (int i = 0; i < thumbImage.length; ++i) {
                 thumbImage[i].setImageCoords(thumbLeft + (thumbSize + 2) * i, avatarTop + dp(31) + (twoLinesForName ? dp(20) : 0) - (!(useForceThreeLines || SharedConfig.useThreeLinesLayout) && tags != null && !tags.isEmpty() ? dp(9) : 0), dp(18), dp(18));
             }
@@ -2602,7 +2614,11 @@ public class DialogCell extends BaseCell implements StoriesListPlaceProvider.Ava
                 avatarLeft = dp(avatarStart);
                 thumbLeft = avatarLeft + dp(56 + 11);
             }
-            storyParams.originalAvatarRect.set(avatarLeft, avatarTop, avatarLeft + dp(52), avatarTop + dp(52));
+            if (materialAvatar) {
+                setMaterialAvatarBounds(false);
+            } else {
+                storyParams.originalAvatarRect.set(avatarLeft, avatarTop, avatarLeft + dp(52), avatarTop + dp(52));
+            }
             for (int i = 0; i < thumbImage.length; ++i) {
                 thumbImage[i].setImageCoords(thumbLeft + (thumbSize + 2) * i, avatarTop + dp(30) + (twoLinesForName ? dp(20) : 0) - (!(useForceThreeLines || SharedConfig.useThreeLinesLayout) && tags != null && !tags.isEmpty() ? dp(9) : 0), dp(thumbSize), dp(thumbSize));
             }
@@ -3924,7 +3940,8 @@ public class DialogCell extends BaseCell implements StoriesListPlaceProvider.Ava
             }
             drawMonoforumAvatar = !isFolderCell() && chat != null && chat.monoforum;
 
-            final int avatarSize = dp(useForceThreeLines || SharedConfig.useThreeLinesLayout ? 56 : 52);
+            final int avatarSize = dp(isDialogCell && parentFragment != null && !isTopic && MaterialYou.enabled()
+                    ? 40 : useForceThreeLines || SharedConfig.useThreeLinesLayout ? 56 : 52);
             final int avatarRadius;
             if (drawMonoforumAvatar) {
                 avatarRadius = 1;
@@ -4257,17 +4274,26 @@ public class DialogCell extends BaseCell implements StoriesListPlaceProvider.Ava
                 && ClientTheme.mode() == ClientTheme.Mode.YOU;
         if (materialRow) {
             boolean dark = resourcesProvider == null ? Theme.isCurrentThemeDark() : resourcesProvider.isDark();
-            int fill = ClientTheme.dialogRowColor(getIsPinned() || drawPinBackground, dark);
-            if (isSelected) {
-                fill = Theme.getColor(Theme.key_chats_tabletSelectedOverlay, resourcesProvider);
-            } else if (isPressed()) {
-                fill = ColorUtils.compositeColors(Theme.getColor(Theme.key_listSelector, resourcesProvider), fill);
+            ClientTheme.Palette palette = ClientTheme.materialPalette(dark);
+            float selection = isSelected ? 1f : checkBox == null ? 0f : checkBox.getProgress();
+            int fill = ColorUtils.blendARGB(palette.color(ClientTheme.SURFACE_CONTAINER),
+                    palette.color(ClientTheme.SURFACE_SELECTED), selection);
+            if (isPressed() || isFocused()) {
+                fill = ColorUtils.compositeColors(Theme.multAlpha(palette.color(ClientTheme.ON_SURFACE), .10f), fill);
             }
-            rowPaint.setColor(Theme.multAlpha(fill, .88f * (1f - rightFragmentOpenedProgress)));
-            float inset = dp(5);
-            rect.set(inset, dp(2), getMeasuredWidth() - inset, getMeasuredHeight() - dp(2));
+            rowPaint.setColor(Theme.multAlpha(fill, 1f - rightFragmentOpenedProgress));
+            // Adjacent rows share their short corners, while a selected item expands independently.
+            float outer = dp(MaterialYou.CORNER_L);
+            float inner = AndroidUtilities.lerp(dp(MaterialYou.CORNER_XS), outer, selection);
+            float topRadius = startsDialogGroup ? outer : inner;
+            float bottomRadius = !useSeparator || fullSeparator ? outer : inner;
+            for (int i = 0; i < 8; i++) rowCorners[i] = i < 4 ? topRadius : bottomRadius;
+            int inset = dp(1);
+            rect.set(0, inset, getMeasuredWidth(), getMeasuredHeight() - inset);
             rect.offset(0, -translateY + collapseOffset);
-            canvas.drawRoundRect(rect, dp(18), dp(18), rowPaint);
+            rowPath.rewind();
+            rowPath.addRoundRect(rect, rowCorners, Path.Direction.CW);
+            canvas.drawPath(rowPath, rowPaint);
         } else if (isSelected) {
             rect.set(0, 0, getMeasuredWidth(), AndroidUtilities.lerp(getMeasuredHeight(), getCollapsedHeight(), rightFragmentOpenedProgress));
             rect.offset(0, -translateY + collapseOffset);
@@ -5069,16 +5095,7 @@ public class DialogCell extends BaseCell implements StoriesListPlaceProvider.Ava
             canvas.restore();
         }
 
-        if (useSeparator && materialRow) {
-            int start = fullSeparator ? dp(16) : dp(messagePaddingStart);
-            int end = dp(16);
-            float y = getMeasuredHeight() - 1 - rightFragmentOffset * rightFragmentOpenedProgress;
-            int color = Theme.getColor(fullSeparator ? Theme.key_windowBackgroundWhiteBlueText4 : Theme.key_divider, resourcesProvider);
-            rowPaint.setColor(Theme.multAlpha(color, (fullSeparator ? .65f : .48f) * (1f - rightFragmentOpenedProgress)));
-            rowPaint.setStrokeWidth(dp(1));
-            canvas.drawLine(LocaleController.isRTL ? end : start, y,
-                    getMeasuredWidth() - (LocaleController.isRTL ? start : end), y, rowPaint);
-        } else if (useSeparator) {
+        if (useSeparator && !materialRow) {
             int left;
             if (fullSeparator || currentDialogFolderId != 0 && archiveHidden && !fullSeparator2 || fullSeparator2 && !archiveHidden) {
                 left = 0;

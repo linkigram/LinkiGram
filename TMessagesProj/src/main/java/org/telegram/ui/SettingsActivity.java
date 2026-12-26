@@ -1,5 +1,7 @@
 package org.telegram.ui;
 
+import app.nimarkogram.messenger.appearance.MaterialSymbols;
+import app.nimarkogram.messenger.appearance.MaterialYou;
 import tw.nekomimi.nekogram.utils.ShareUtil;
 import app.exteraless.debug.EnergyProfiler;
 import app.exteraless.debug.JankProfiler;
@@ -1469,6 +1471,11 @@ public class SettingsActivity extends BaseFragment implements NotificationCenter
 
             valueView = new TextView(context);
             valueView.setTextSize(TypedValue.COMPLEX_UNIT_DIP, 16);
+            if (MaterialYou.enabled()) {
+                MaterialYou.Type.BODY_LARGE.apply(titleView);
+                MaterialYou.Type.BODY_MEDIUM.apply(subtitleView);
+                MaterialYou.Type.BODY_MEDIUM.apply(valueView);
+            }
             if (LocaleController.isRTL) {
                 addView(valueView, LayoutHelper.createLinear(LayoutHelper.WRAP_CONTENT, LayoutHelper.WRAP_CONTENT, Gravity.CENTER_VERTICAL, 20, 0, 0, 0));
                 addView(textLayout, LayoutHelper.createLinear(0, LayoutHelper.WRAP_CONTENT, 1, Gravity.CENTER_VERTICAL | Gravity.FILL_HORIZONTAL, 20, 0, mini ? 12 : 18, 0));
@@ -1497,9 +1504,12 @@ public class SettingsActivity extends BaseFragment implements NotificationCenter
             boolean you = ClientTheme.mode() == ClientTheme.Mode.YOU;
             iconBackground.setCircle(you || app.exteraless.appearance.M3ListItems.enabled());
             if (you && SettingsIconColors.mode() == SettingsIconColors.NEUTRAL) {
-                int surface = Theme.getColor(Theme.key_windowBackgroundWhite, resourcesProvider);
-                iconBackground.setMonetColor(androidx.core.graphics.ColorUtils.blendARGB(surface,
-                        dark ? 0xff000000 : 0xffffffff, .52f));
+                ClientTheme.Palette material = ClientTheme.materialPalette(dark);
+                iconBackground.setMonetColor(material.color(ClientTheme.SURFACE_SELECTED));
+                iconView.setColorFilter(material.color(ClientTheme.ON_SECONDARY_CONTAINER), PorterDuff.Mode.SRC_IN);
+                iconBackground.setDrawBorder(false);
+                iconBackground.invalidateSelf();
+                return;
             } else if (palette.top == palette.bottom) iconBackground.setMonetColor(palette.top);
             else iconBackground.setColor(palette.top, palette.bottom);
             iconBackground.setDrawBorder(dark && !you);
@@ -1530,7 +1540,7 @@ public class SettingsActivity extends BaseFragment implements NotificationCenter
             titleView.setTranslationX(icon == 0 ? dp(2) : 0);
             subtitleView.setTranslationX(icon == 0 ? dp(2) : 0);
 
-            iconView.setImageResource(icon);
+            iconView.setImageResource(MaterialSymbols.resolve(icon));
             updateColors();
             final int iconSize = dp(iconBackground.isCircle() && !mini ? 36 : 28);
             final ViewGroup.LayoutParams iconParams = iconLayout.getLayoutParams();
@@ -1556,7 +1566,7 @@ public class SettingsActivity extends BaseFragment implements NotificationCenter
             final boolean m3 = app.exteraless.appearance.M3ListItems.enabled();
             iconBackground.setCircle(m3);
             ClientTheme.Palette palette = ClientTheme.materialPalette(dark);
-            if (palette != null && ClientTheme.hasPreset()) {
+            if (palette != null) {
                 iconBackground.setMonetColor(palette.color(ClientTheme.CONTAINER));
                 iconView.setColorFilter(palette.color(ClientTheme.ON_CONTAINER), PorterDuff.Mode.SRC_IN);
             } else if (m3) {
@@ -1579,10 +1589,17 @@ public class SettingsActivity extends BaseFragment implements NotificationCenter
 
         @Override
         protected void onMeasure(int widthMeasureSpec, int heightMeasureSpec) {
-            super.onMeasure(
-                MeasureSpec.makeMeasureSpec(MeasureSpec.getSize(widthMeasureSpec), MeasureSpec.EXACTLY),
-                MeasureSpec.makeMeasureSpec(dp(mini ? 44 : ClientTheme.mode() == ClientTheme.Mode.YOU ? 64 : twoLines ? (iconBackground.isCircle() ? 64 : 60) : (iconBackground.isCircle() ? 52 : 50)), MeasureSpec.EXACTLY)
-            );
+            int height = mini ? 44 : twoLines ? (iconBackground.isCircle() ? 64 : 60) : (iconBackground.isCircle() ? 52 : 50);
+            if (MaterialYou.enabled()) {
+                int lines = MaterialYou.Type.BODY_LARGE.linePx();
+                if (twoLines) lines += MaterialYou.Type.BODY_MEDIUM.linePx() + dp(4);
+                height = mini ? MaterialYou.TOUCH_TARGET : twoLines ? MaterialYou.LIST_DOUBLE : MaterialYou.LIST_SINGLE;
+                setMinimumHeight(Math.max(dp(height), lines + dp(24)));
+                super.onMeasure(widthMeasureSpec, MeasureSpec.makeMeasureSpec(0, MeasureSpec.UNSPECIFIED));
+                return;
+            }
+            super.onMeasure(MeasureSpec.makeMeasureSpec(MeasureSpec.getSize(widthMeasureSpec), MeasureSpec.EXACTLY),
+                    MeasureSpec.makeMeasureSpec(dp(height), MeasureSpec.EXACTLY));
         }
 
         public static class Background extends Drawable implements GlassOutlineStyle.Listener {

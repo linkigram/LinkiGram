@@ -1,9 +1,12 @@
 package org.telegram.ui.Components.chat;
 
+import app.nimarkogram.messenger.appearance.MaterialYou;
+
 import static org.telegram.messenger.AndroidUtilities.dp;
 
 import android.content.Context;
 import android.graphics.Canvas;
+import android.graphics.Paint;
 import android.graphics.Path;
 import android.graphics.Rect;
 import android.graphics.RectF;
@@ -56,7 +59,7 @@ public class ChatInputViewsContainer extends FrameLayout implements Theme.Colora
         fadeView = new View(context) {
             @Override
             protected void dispatchDraw(@NonNull Canvas canvas) {
-                if (backgroundWithFadeDrawable != null) {
+                if (!MaterialYou.enabled() && backgroundWithFadeDrawable != null) {
                     backgroundWithFadeDrawable.draw(canvas);
                 }
                 super.dispatchDraw(canvas);
@@ -156,7 +159,8 @@ public class ChatInputViewsContainer extends FrameLayout implements Theme.Colora
             final int r = dp(INPUT_KEYBOARD_RADIUS);
             tmpRectF.set(0, getMeasuredHeight() - imeBottomInset, getMeasuredWidth(), getMeasuredHeight());
             underKeyboardPath.rewind();
-            underKeyboardPath.addRoundRect(tmpRectF, new float[] {r, r, r, r, 0, 0, 0, 0}, Path.Direction.CW);
+            keyboardRadii[0] = keyboardRadii[1] = keyboardRadii[2] = keyboardRadii[3] = r;
+            underKeyboardPath.addRoundRect(tmpRectF, keyboardRadii, Path.Direction.CW);
             underKeyboardPath.close();
             invalidate();
         }
@@ -260,8 +264,10 @@ public class ChatInputViewsContainer extends FrameLayout implements Theme.Colora
 
     /* Render */
 
+    private final Paint inputSurface = new Paint(Paint.ANTI_ALIAS_FLAG);
     private final Rect tmpRect = new Rect();
     private final RectF tmpRectF = new RectF();
+    private final float[] keyboardRadii = new float[8];
 
     @Override
     protected void dispatchDraw(@NonNull Canvas canvas) {
@@ -284,12 +290,23 @@ public class ChatInputViewsContainer extends FrameLayout implements Theme.Colora
         tmpRect.offset(0, blurTop + (int) bubbleInputTranlationY);
 
         blurredBackgroundDrawable.setBounds(tmpRect);
-        if (drawInputBackground)
-            blurredBackgroundDrawable.draw(canvas);
-        if (dictationDrawer != null && drawInputBackground) { // [DICTATION] glow above the island's glass, under its content
+        boolean material = MaterialYou.enabled();
+        if (drawInputBackground) {
+            if (material) {
+                tmpRectF.set(blurredBackgroundDrawable.getPaddedBounds());
+                var colors = blurredBackgroundDrawable.getColorProvider();
+                inputSurface.setColor(colors == null ? Theme.getColor(Theme.key_chat_messagePanelBackground) : colors.getBackgroundColor());
+                inputSurface.setAlpha(blurredBackgroundDrawable.getAlpha());
+                float radius = Math.min(tmpRectF.height() / 2f, dp(MaterialYou.CORNER_XL));
+                canvas.drawRoundRect(tmpRectF, radius, radius, inputSurface);
+            } else {
+                blurredBackgroundDrawable.draw(canvas);
+            }
+        }
+        if (!material && dictationDrawer != null && drawInputBackground) { // [DICTATION] glow above the island's glass, under its content
             dictationDrawer.draw(canvas, blurredBackgroundDrawable.getPaddedBounds());
         }
-        if (aiGlowDrawer != null && drawInputBackground) { // [AI-ALWAYS]
+        if (!material && aiGlowDrawer != null && drawInputBackground) { // [AI-ALWAYS]
             aiGlowDrawer.draw(canvas, blurredBackgroundDrawable.getPaddedBounds());
         }
 

@@ -1,5 +1,10 @@
 package org.telegram.ui.Components.glass;
 
+import app.nimarkogram.messenger.appearance.MaterialYou;
+import app.nimarkogram.messenger.appearance.ClientTheme;
+import androidx.dynamicanimation.animation.FloatValueHolder;
+import androidx.dynamicanimation.animation.SpringAnimation;
+
 import app.exteraless.motion.LinkiMotion.Key;
 import app.exteraless.motion.LinkiMotion;
 import app.exteraless.appearance.TabStyle;
@@ -144,13 +149,18 @@ public class GlassTabView extends FrameLayout implements MainTabsLayout.Tab, Fac
     private float gestureSelectedOverride;
     private boolean skipDrawSelector;
     private boolean mainTabMaterial3;
+    private float materialSelection;
+    private SpringAnimation selectionSpring;
+    private ClientTheme.Palette materialPalette;
+    private int lastMaterialTint;
+    private int pressedTint;
     private boolean navigation;
 
     public void applyNavigationStyle(boolean compact) {
         navigation = true;
         isSelectedAnimator.setDuration(LinkiMotion.time(Key.GLASS,Option.DURATION.get(mainTabMaterial3 ? 500 : 320)));
         setMainTabsCompact(compact);
-        if (Option.ICON.get(-1) < 0 && Option.LABEL.get(-1) < 0 && Option.OFFSET.get(-100) == -100
+        if (mainTabMaterial3 || Option.ICON.get(-1) < 0 && Option.LABEL.get(-1) < 0 && Option.OFFSET.get(-100) == -100
                 && Option.HEIGHT.get(-1) < 0 && Option.INNER.get(-1) < 0) {
             applyColors();
             invalidate();
@@ -179,6 +189,19 @@ public class GlassTabView extends FrameLayout implements MainTabsLayout.Tab, Fac
 
     private void applyMainTabsMaterial3() {
         mainTabMaterial3 = true;
+        if (MaterialYou.enabled()) {
+            setFocusable(true);
+            setImportantForAccessibility(IMPORTANT_FOR_ACCESSIBILITY_YES);
+            setContentDescription(textView.getText());
+            selectionSpring = new SpringAnimation(new FloatValueHolder(0f))
+                    .setSpring(MaterialYou.Spring.FAST_SPATIAL.force(0f))
+                    .setMinimumVisibleChange(1f / 256f);
+            selectionSpring.addUpdateListener((animation, value, velocity) -> {
+                materialSelection = value;
+                applyColors();
+                invalidate();
+            });
+        }
         MainTabsUiHelper.applyMaterial3MainTabStyle(textView, isSelectedAnimator);
         if (backupImageView != null) {
             backupImageView.setLayoutParams(LayoutHelper.createFrame(22, 22,
@@ -205,10 +228,12 @@ public class GlassTabView extends FrameLayout implements MainTabsLayout.Tab, Fac
     @Override
     protected void dispatchDraw(@NonNull Canvas canvas) {
         final float viewWidth = hasVisualWidth ? visualWidth : getWidth();
-        final float selectedFactor = hasGestureSelectedOverride ? gestureSelectedOverride : isSelectedAnimator.getFloatValue();
+        final float selectedFactor = selectionSpring != null ? materialSelection
+                : hasGestureSelectedOverride ? gestureSelectedOverride : isSelectedAnimator.getFloatValue();
         if (selectedFactor > 0 && !skipDrawSelector) {
             int colorSelected = navigation ? Option.ACTIVE.get(this.colorSelected) : this.colorSelected;
-            final float alpha = mainTabMaterial3
+            if (materialPalette != null) colorSelected = materialPalette.color(ClientTheme.SURFACE_SELECTED);
+            final float alpha = selectionSpring != null ? Math.min(1f, selectedFactor) : mainTabMaterial3
                     ? selectedIndicatorAlphaAnimator.getFloatValue()
                     : AnimatorUtils.DECELERATE_INTERPOLATOR.getInterpolation(selectedFactor);
 
@@ -228,9 +253,15 @@ public class GlassTabView extends FrameLayout implements MainTabsLayout.Tab, Fac
                     MainTabsUiHelper.getSelectedBackgroundScaleX(mainTabMaterial3, selectedFactor) * scale,
                     MainTabsUiHelper.getSelectedBackgroundScaleY(mainTabMaterial3, selectedFactor) * scale,
                     tmpRectF.centerX(), tmpRectF.centerY());
-            float corner = navigation ? TabStyle.shape(tmpRectF) : r;
+            float corner = navigation && !mainTabMaterial3 ? TabStyle.shape(tmpRectF) : r;
             canvas.drawRoundRect(tmpRectF, corner, corner, paintCounterBackground);
             canvas.restore();
+        }
+
+        if (materialPalette != null && isEnabled() && (isPressed() || isFocused() || isHovered())) {
+            MainTabsUiHelper.setMainTabSelectedIndicatorBounds(tmpRectF, viewWidth, getHeight());
+            paintCounterBackground.setColor(Theme.multAlpha(pressedTint, isPressed() || isFocused() ? .10f : .08f));
+            canvas.drawRoundRect(tmpRectF, tmpRectF.height() / 2f, tmpRectF.height() / 2f, paintCounterBackground);
         }
 
         final float hasCounter = (usePremiumCounter ? 1f : isHasCounterAnimator.getFloatValue()) * attachScale;
@@ -274,7 +305,8 @@ public class GlassTabView extends FrameLayout implements MainTabsLayout.Tab, Fac
                 premiumStarDrawable.setBounds(x, y, x + dp(14), y + dp(14));
                 premiumStarDrawable.draw(canvas);
             } else {
-                paintCounterBackground.setColor(ColorUtils.blendARGB(Theme.getColor(Theme.key_telegram_color), Theme.getColor(Theme.key_fill_RedNormal), isHasCounterErrorAnimator.getFloatValue()));
+                paintCounterBackground.setColor(materialPalette != null ? materialPalette.color(ClientTheme.ERROR)
+                        : ColorUtils.blendARGB(Theme.getColor(Theme.key_telegram_color), Theme.getColor(Theme.key_fill_RedNormal), isHasCounterErrorAnimator.getFloatValue()));
                 canvas.drawRoundRect(tmpRectF, rInner, rInner, paintCounterBackground);
                 counter.setBounds(tmpRectF);
                 counter.draw(canvas);
@@ -301,6 +333,21 @@ public class GlassTabView extends FrameLayout implements MainTabsLayout.Tab, Fac
 
     public void setSelected(boolean selected, boolean animated) {
         if (navigation && Option.MOTION.get(1) == 0) animated = false;
+        if (selectionSpring != null) {
+            animated &= MaterialYou.motionEnabled() && isAttachedToWindow();
+            isSelectedAnimator.setValue(selected, false);
+            super.setSelected(selected);
+            if (animated) {
+                selectionSpring.animateToFinalPosition(selected ? 1f : 0f);
+            } else {
+                selectionSpring.cancel();
+                materialSelection = selected ? 1f : 0f;
+                applyColors();
+                invalidate();
+            }
+            checkPlayAnimation(animated);
+            return;
+        }
         if (mainTabMaterial3) {
             MainTabsUiHelper.setMaterial3MainTabSelected(isSelectedAnimator, selectedIndicatorAlphaAnimator, selected, animated);
         } else {
@@ -311,6 +358,16 @@ public class GlassTabView extends FrameLayout implements MainTabsLayout.Tab, Fac
         textView.setTypeface(!selected || mainTabMaterial3
                 ? AndroidUtilities.bold()
                 : AndroidUtilities.getTypeface(AndroidUtilities.TYPEFACE_ROBOTO_EXTRA_BOLD));
+    }
+
+    @Override
+    protected void onDetachedFromWindow() {
+        if (selectionSpring != null) {
+            selectionSpring.cancel();
+            materialSelection = isTabSelected() ? 1f : 0f;
+            applyColors();
+        }
+        super.onDetachedFromWindow();
     }
 
     public boolean isTabSelected() {
@@ -328,6 +385,25 @@ public class GlassTabView extends FrameLayout implements MainTabsLayout.Tab, Fac
     private boolean needUpdateBackupViewColor;
 
     private void applyColors() {
+        if (selectionSpring != null) {
+            ClientTheme.Palette palette = MainTabsUiHelper.palette(resourcesProvider);
+            if (palette != null) {
+                if (palette != materialPalette) {
+                    materialPalette = palette;
+                    pressedTint = palette.color(ClientTheme.ON_SECONDARY_CONTAINER);
+                    counter.setTextColor(palette.color(ClientTheme.ON_ERROR));
+                }
+                final float amount = MathUtils.clamp(materialSelection, 0f, 1f);
+                int idle = palette.color(ClientTheme.SECONDARY);
+                int icon = ColorUtils.blendARGB(idle, pressedTint, amount);
+                if (lastMaterialTint != icon) {
+                    imageView.setColorFilter(icon, PorterDuff.Mode.SRC_IN);
+                    lastMaterialTint = icon;
+                }
+                textView.setTextColor(ColorUtils.blendARGB(idle, palette.color(ClientTheme.SECONDARY_ACCENT), amount));
+                return;
+            }
+        }
         int idle = navigation ? Option.INACTIVE.get(colorDefault) : colorDefault;
         int active = navigation ? Option.ACTIVE.get(colorSelected) : colorSelected;
         int activeText = navigation ? Option.ACTIVE.get(colorSelectedText) : colorSelectedText;
@@ -346,7 +422,8 @@ public class GlassTabView extends FrameLayout implements MainTabsLayout.Tab, Fac
     @Override
     public void updateColors() {
         // every theme frame: applyColors allocates a color filter, so only when a color changed
-        if (colorDefault != Theme.getColor(Theme.key_glass_tabUnselected, resourcesProvider) ||
+        if (selectionSpring != null && materialPalette != MainTabsUiHelper.palette(resourcesProvider) ||
+            colorDefault != Theme.getColor(Theme.key_glass_tabUnselected, resourcesProvider) ||
             colorSelected != Theme.getColor(Theme.key_glass_tabSelected, resourcesProvider) ||
             colorSelectedText != Theme.getColor(Theme.key_glass_tabSelectedText, resourcesProvider)) {
             updateColorsLottie();
@@ -524,6 +601,7 @@ public class GlassTabView extends FrameLayout implements MainTabsLayout.Tab, Fac
 
     public static GlassTabView createAvatar(Context context, Theme.ResourcesProvider resourcesProvider, int currentAccount, @StringRes int stringRes) {
         GlassTabView tab = new GlassTabView(context);
+        tab.resourcesProvider = resourcesProvider;
         tab.textView.setText(LocaleController.getString(stringRes));
         tab.imageView.setVisibility(GONE);
 
@@ -639,6 +717,7 @@ public class GlassTabView extends FrameLayout implements MainTabsLayout.Tab, Fac
     @Override
     public float measureTextWidth(float textSizeDp) {
         if (navigation && textView.getVisibility() != VISIBLE) return 0;
+        if (mainTabMaterial3) return textView.getPaint().measureText(textView.getText().toString());
         if (scaledTextPaint == null) {
             scaledTextPaint = new TextPaint(defaultTextPaint);
         }
@@ -648,6 +727,7 @@ public class GlassTabView extends FrameLayout implements MainTabsLayout.Tab, Fac
 
     @Override
     public void setTextSizeDp(float textSizeDp) {
+        if (mainTabMaterial3) return;
         final float px = dp(textSizeDp);
         if (textView.getTextSize() != px) {
             textView.setTextSize(TypedValue.COMPLEX_UNIT_DIP, textSizeDp);

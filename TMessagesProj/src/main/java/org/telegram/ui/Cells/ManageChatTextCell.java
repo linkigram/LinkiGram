@@ -8,6 +8,8 @@
 
 package org.telegram.ui.Cells;
 
+import app.nimarkogram.messenger.appearance.MaterialSymbols;
+import app.nimarkogram.messenger.appearance.MaterialYou;
 import android.content.Context;
 import android.graphics.Canvas;
 import android.graphics.PorterDuff;
@@ -36,13 +38,19 @@ public class ManageChatTextCell extends FrameLayout {
 
         textView = new SimpleTextView(context);
         ThemeBind.textColor(textView, Theme.key_windowBackgroundWhiteBlackText);
-        textView.setTextSize(16);
+        if (MaterialYou.enabled()) MaterialYou.Type.BODY_LARGE.apply(textView);
+        else {
+            textView.setTextSize(16);
+        }
         textView.setGravity(LocaleController.isRTL ? Gravity.RIGHT : Gravity.LEFT);
         addView(textView);
 
         valueTextView = new SimpleTextView(context);
         ThemeBind.textColor(valueTextView, Theme.key_windowBackgroundWhiteValueText);
-        valueTextView.setTextSize(16);
+        if (MaterialYou.enabled()) MaterialYou.Type.BODY_MEDIUM.apply(valueTextView);
+        else {
+            valueTextView.setTextSize(16);
+        }
         valueTextView.setGravity(LocaleController.isRTL ? Gravity.LEFT : Gravity.RIGHT);
         addView(valueTextView);
 
@@ -127,7 +135,7 @@ public class ManageChatTextCell extends FrameLayout {
             valueTextView.setVisibility(INVISIBLE);
         }
         imageView.setPadding(0, AndroidUtilities.dp(paddingTop), 0, 0);
-        imageView.setImageResource(resId);
+        imageView.setImageResource(MaterialSymbols.resolve(resId));
         divider = needDivider;
         setWillNotDraw(!divider);
     }

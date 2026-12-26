@@ -8,6 +8,7 @@
 
 package org.telegram.ui.Components;
 
+import app.nimarkogram.messenger.appearance.MaterialYou;
 import app.exteraless.math.InlineMathController;
 import app.nimarkogram.messenger.appearance.TextAnimation;
 import static org.telegram.messenger.AndroidUtilities.dp;
@@ -343,7 +344,7 @@ public class EditTextBoldCursor extends EditTextEffects {
         linePaint = new Paint();
         activeLinePaint = new Paint();
         errorPaint = new TextPaint(Paint.ANTI_ALIAS_FLAG);
-        errorPaint.setTextSize(dp(11));
+        errorPaint.setTextSize(MaterialYou.enabled() ? MaterialYou.Type.BODY_SMALL.sizePx() : dp(11));
         if (Build.VERSION.SDK_INT >= 26) {
             setImportantForAutofill(View.IMPORTANT_FOR_AUTOFILL_NO);
         }
@@ -540,8 +541,14 @@ public class EditTextBoldCursor extends EditTextEffects {
     private Rect padding = new Rect();
     public void setLineColors(int color, int active, int error) {
         lineVisible = true;
-        getContext().getResources().getDrawable(R.drawable.search_dark).getPadding(padding);
-        setPadding(padding.left, padding.top, padding.right, padding.bottom);
+        if (MaterialYou.enabled()) {
+            MaterialYou.Type.BODY_LARGE.apply(this);
+            setMinHeight(dp(56));
+            setPadding(dp(16), dp(8), dp(16), dp(8));
+        } else {
+            getContext().getResources().getDrawable(R.drawable.search_dark).getPadding(padding);
+            setPadding(padding.left, padding.top, padding.right, padding.bottom);
+        }
         lineColor = color;
         activeLineColor = active;
         activeLinePaint.setColor(activeLineColor);
@@ -592,13 +599,13 @@ public class EditTextBoldCursor extends EditTextEffects {
 
     @Override
     public void setTextSize(int unit, float size) {
+        super.setTextSize(unit, size);
         if (hintAnimatedDrawable != null) {
-            hintAnimatedDrawable.setTextSize(dp(size));
+            hintAnimatedDrawable.setTextSize(getTextSize());
         }
         if (hintAnimatedDrawable2 != null) {
-            hintAnimatedDrawable2.setTextSize(dp(size));
+            hintAnimatedDrawable2.setTextSize(getTextSize());
         }
-        super.setTextSize(unit, size);
     }
 
     public void setNextSetTextAnimated(boolean value) {
@@ -1117,6 +1124,7 @@ public class EditTextBoldCursor extends EditTextEffects {
                 lineWidth = dp(2);
                 lineActive = false;
             } else if (isFocused()) {
+                linePaint.setColor(lineColor);
                 lineActive = true;
             } else {
                 linePaint.setColor(lineColor);
@@ -1126,7 +1134,8 @@ public class EditTextBoldCursor extends EditTextEffects {
                 lineLastUpdateTime = SystemClock.elapsedRealtime();
                 lastLineActiveness = lineActiveness;
             }
-            float t = (SystemClock.elapsedRealtime() - lineLastUpdateTime) / 150.0f;
+            float t = MaterialYou.enabled() && !MaterialYou.motionEnabled() ? 1f
+                    : (SystemClock.elapsedRealtime() - lineLastUpdateTime) / 150.0f;
             if (t < 1f || lineActive && lineActiveness != 1.0f || !lineActive && lineActiveness != 0.0f) {
                 lineActiveness = AndroidUtilities.lerp(lastLineActiveness, lineActive ? 1 : 0, Math.max(0, Math.min(1, t)));
                 if (t < 1f) {

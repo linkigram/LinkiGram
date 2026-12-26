@@ -6321,6 +6321,7 @@ public class Theme {
 
     public static void refreshThemeColors(boolean bg, boolean messages) {
         ClientTheme.invalidatePalette();
+        org.telegram.utils.glass.GlassEngine.getCurrentGlassSettings();
         // build the new table aside and publish it at once: getColor() never sees a half-filled table, and the live
         // SparseIntArray is never mutated while it is being read (a concurrent put corrupts its key order)
         final SparseIntArray colors = currentColorsNoAccent.clone();
@@ -9890,12 +9891,10 @@ public class Theme {
             settings.isWallpaperMotion = currentTheme.isMotion;
             settings.isPatternWallpaper = currentTheme.patternBgColor != 0;
         }
-        if (!overrideTheme && currentTheme == Theme.currentTheme && !hasPreviousTheme && ClientTheme.hasPreset()) {
+        if (!overrideTheme && currentTheme == Theme.currentTheme && !hasPreviousTheme) {
             ClientTheme.Palette palette = ClientTheme.materialPalette(currentTheme.isDark());
             if (palette != null) {
-                settings.wallpaper = new MotionBackgroundDrawable(palette.color(ClientTheme.BACKGROUND),
-                        palette.color(ClientTheme.SURFACE_HIGH), palette.color(ClientTheme.CONTAINER),
-                        palette.color(ClientTheme.SURFACE), false);
+                settings.wallpaper = new ColorDrawable(palette.color(ClientTheme.BACKGROUND));
                 settings.isPatternWallpaper = false;
                 settings.isWallpaperMotion = false;
                 settings.isCustomTheme = true;

@@ -8,11 +8,15 @@
 
 package org.telegram.ui.Components;
 
+import app.nimarkogram.messenger.appearance.MaterialYou;
 import android.animation.ObjectAnimator;
 import android.content.Context;
 import android.graphics.Bitmap;
 import android.graphics.Canvas;
 import android.graphics.Color;
+import android.graphics.Paint;
+import android.graphics.Path;
+import androidx.core.graphics.ColorUtils;
 import android.graphics.RectF;
 import android.view.View;
 
@@ -30,11 +34,14 @@ public class CheckBoxSquare extends View {
 
     private float progress;
     private ObjectAnimator checkAnimator;
+    private MaterialCheckAnimation materialAnimation;
 
     private boolean attachedToWindow;
     private boolean isChecked;
     private boolean isDisabled;
-    private boolean isAlert;
+    private final boolean isAlert;
+    private final Paint indicator = new Paint(Paint.ANTI_ALIAS_FLAG);
+    private final Path mark = new Path();
 
     private final static float progressBounceDiff = 0.2f;
 
@@ -54,14 +61,13 @@ public class CheckBoxSquare extends View {
             Theme.createCommonResources(context);
         }
 
+        isAlert = alert;
         key1 = isAlert ? Theme.key_dialogCheckboxSquareUnchecked : Theme.key_checkboxSquareUnchecked;
         key2 = isAlert ? Theme.key_dialogCheckboxSquareBackground : Theme.key_checkboxSquareBackground;
         key3 = isAlert ? Theme.key_dialogCheckboxSquareCheck : Theme.key_checkboxSquareCheck;
 
         rectF = new RectF();
-        drawBitmap = Bitmap.createBitmap(AndroidUtilities.dp(18), AndroidUtilities.dp(18), Bitmap.Config.ARGB_4444);
-        drawCanvas = new Canvas(drawBitmap);
-        isAlert = alert;
+        if (!MaterialYou.enabled()) prepareBitmap();
     }
 
     public void setColors(int unchecked, int checked, int check) {
@@ -86,6 +92,7 @@ public class CheckBoxSquare extends View {
     }
 
     private void cancelCheckAnimator() {
+        if (materialAnimation != null) materialAnimation.cancel();
         if (checkAnimator != null) {
             checkAnimator.cancel();
         }
@@ -107,6 +114,8 @@ public class CheckBoxSquare extends View {
     protected void onDetachedFromWindow() {
         super.onDetachedFromWindow();
         attachedToWindow = false;
+        cancelCheckAnimator();
+        setProgress(isChecked ? 1f : 0f);
     }
 
     @Override
@@ -119,7 +128,11 @@ public class CheckBoxSquare extends View {
             return;
         }
         isChecked = checked;
-        if (attachedToWindow && animated) {
+        if (attachedToWindow && animated && MaterialYou.motionEnabled()) {
+            if (materialAnimation == null) materialAnimation = new MaterialCheckAnimation(this::setProgress);
+            materialAnimation.start(progress, checked ? 1f : 0f);
+        } else if (attachedToWindow && animated && !MaterialYou.enabled()) {
+            cancelCheckAnimator();
             animateToCheckedState(checked);
         } else {
             cancelCheckAnimator();
@@ -136,12 +149,53 @@ public class CheckBoxSquare extends View {
         return isChecked;
     }
 
+    private void prepareBitmap() {
+        int side = AndroidUtilities.dp(18);
+        drawBitmap = Bitmap.createBitmap(side, side, Bitmap.Config.ARGB_8888);
+        drawCanvas = new Canvas(drawBitmap);
+    }
+
+    private void drawMaterialCheck(Canvas canvas) {
+        float scale = Math.min(AndroidUtilities.density, Math.min(getWidth(), getHeight()) / 18f);
+        canvas.save();
+        canvas.translate(getWidth() / 2f - 9 * scale, getHeight() / 2f - 9 * scale);
+        canvas.scale(scale, scale);
+        int color = ColorUtils.blendARGB(getThemedColor(key1), getThemedColor(key2), progress);
+        if (isDisabled || !isEnabled()) color = Theme.multAlpha(getThemedColor(Theme.key_windowBackgroundWhiteBlackText), .38f);
+        indicator.setColor(color);
+        indicator.setStyle(Paint.Style.STROKE);
+        indicator.setStrokeWidth(2f);
+        canvas.drawRoundRect(1, 1, 17, 17, 1, 1, indicator);
+        if (progress > 0) {
+            indicator.setStyle(Paint.Style.FILL);
+            indicator.setColor(Theme.multAlpha(color, progress));
+            canvas.drawRect(2, 2, 16, 16, indicator);
+            indicator.setColor(getThemedColor(key3));
+            indicator.setStyle(Paint.Style.STROKE);
+            mark.rewind();
+            mark.moveTo(3.5f, 9);
+            float first = Math.min(progress * 3f, 1f);
+            mark.lineTo(3.5f + 3.5f * first, 9 + 3.5f * first);
+            if (first == 1f) {
+                float second = (progress * 3f - 1f) / 2f;
+                mark.lineTo(7 + 7.5f * second, 12.5f - 7.5f * second);
+            }
+            canvas.drawPath(mark, indicator);
+        }
+        canvas.restore();
+    }
+
     @Override
     protected void onDraw(Canvas canvas) {
         if (getVisibility() != VISIBLE) {
             return;
         }
 
+        if (MaterialYou.enabled()) {
+            drawMaterialCheck(canvas);
+            return;
+        }
+        if (drawBitmap == null) prepareBitmap();
         float checkProgress;
         float bounceProgress;
         int uncheckedColor = getThemedColor(key1);

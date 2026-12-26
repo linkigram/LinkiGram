@@ -8,6 +8,7 @@
 
 package org.telegram.ui.Cells;
 
+import app.nimarkogram.messenger.appearance.MaterialYou;
 import static org.telegram.messenger.AndroidUtilities.dp;
 
 import android.content.Context;
@@ -56,8 +57,11 @@ public class GraySectionCell extends FrameLayout implements Theme.Colorable {
         ThemeBind.backgroundColor(this, Theme.key_graySection, resourcesProvider);
 
         textView = new AnimatedEmojiSpan.TextViewEmojis(getContext());
-        textView.setTextSize(TypedValue.COMPLEX_UNIT_DIP, 14);
-        textView.setTypeface(AndroidUtilities.bold());
+        if (MaterialYou.enabled()) MaterialYou.Type.TITLE_SMALL.apply(textView);
+        else {
+            textView.setTextSize(TypedValue.COMPLEX_UNIT_DIP, 14);
+            textView.setTypeface(AndroidUtilities.bold());
+        }
         ThemeBind.textColor(textView, Theme.key_graySectionText, resourcesProvider);
         textView.setGravity((LocaleController.isRTL ? Gravity.RIGHT : Gravity.LEFT) | Gravity.CENTER_VERTICAL);
         addView(textView, LayoutHelper.createFrame(LayoutHelper.MATCH_PARENT, LayoutHelper.MATCH_PARENT, (LocaleController.isRTL ? Gravity.RIGHT : Gravity.LEFT) | Gravity.TOP, padding, 0, padding, 0));
@@ -70,7 +74,10 @@ public class GraySectionCell extends FrameLayout implements Theme.Colorable {
         };
         rightTextView.setPadding(dp(2), 0, dp(2), 0);
         rightTextView.setAnimationProperties(.9f, 0, 420, CubicBezierInterpolator.EASE_OUT_QUINT);
-        rightTextView.setTextSize(dp(14));
+        if (MaterialYou.enabled()) MaterialYou.Type.LABEL_LARGE.apply(rightTextView);
+        else {
+            rightTextView.setTextSize(dp(14));
+        }
         ThemeBind.textColor(rightTextView, Theme.key_graySectionText, resourcesProvider);
         rightTextView.setGravity(LocaleController.isRTL ? Gravity.LEFT : Gravity.RIGHT);
         addView(rightTextView, rightTextViewLayoutParams = LayoutHelper.createFrame(LayoutHelper.WRAP_CONTENT, LayoutHelper.MATCH_PARENT, (LocaleController.isRTL ? Gravity.LEFT : Gravity.RIGHT) | Gravity.TOP, padding, 0, padding, 0));

@@ -8,6 +8,7 @@
 
 package org.telegram.ui.Components;
 
+import app.nimarkogram.messenger.appearance.MaterialYou;
 import static org.telegram.messenger.AndroidUtilities.dp;
 import static org.telegram.messenger.AndroidUtilities.lerp;
 import static org.telegram.messenger.LocaleController.formatString;
@@ -702,7 +703,10 @@ public class AudioPlayerAlert extends BottomSheet implements NotificationCenter.
         playerLayout.addView(timeTextView, LayoutHelper.createFrame(100, LayoutHelper.WRAP_CONTENT, Gravity.TOP | Gravity.LEFT, 20, 98, 0, 0));
 
         durationTextView = new TextView(context);
-        durationTextView.setTextSize(TypedValue.COMPLEX_UNIT_DIP, 12);
+        if (MaterialYou.enabled()) MaterialYou.Type.LABEL_MEDIUM.apply(durationTextView);
+        else {
+            durationTextView.setTextSize(TypedValue.COMPLEX_UNIT_DIP, 12);
+        }
         ThemeBind.textColor(durationTextView, Theme.key_player_time, resourcesProvider);
         durationTextView.setGravity(Gravity.CENTER);
         durationTextView.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);
@@ -832,7 +836,10 @@ public class AudioPlayerAlert extends BottomSheet implements NotificationCenter.
             forwardButton = new TextView(context);
             forwardButton.setText("+" + s + "s");
             forwardButton.setGravity(Gravity.CENTER);
-            forwardButton.setTextSize(TypedValue.COMPLEX_UNIT_DIP, 14);
+            if (MaterialYou.enabled()) MaterialYou.Type.LABEL_LARGE.apply(forwardButton);
+            else {
+                forwardButton.setTextSize(TypedValue.COMPLEX_UNIT_DIP, 14);
+            }
             forwardButton.setTextColor(getThemedColor(Theme.key_player_button));
             forwardButton.setPadding(dp(8), 0, dp(8), 0);
             bottomView.addView(forwardButton, frame);
@@ -840,7 +847,10 @@ public class AudioPlayerAlert extends BottomSheet implements NotificationCenter.
             backwardButton = new TextView(context);
             backwardButton.setText("–" + s + "s");
             backwardButton.setGravity(Gravity.CENTER);
-            backwardButton.setTextSize(TypedValue.COMPLEX_UNIT_DIP, 14);
+            if (MaterialYou.enabled()) MaterialYou.Type.LABEL_LARGE.apply(backwardButton);
+            else {
+                backwardButton.setTextSize(TypedValue.COMPLEX_UNIT_DIP, 14);
+            }
             backwardButton.setTextColor(getThemedColor(Theme.key_player_button));
             backwardButton.setPadding(dp(8), 0, dp(8), 0);
             bottomView.addView(backwardButton, frame);
@@ -1242,14 +1252,20 @@ public class AudioPlayerAlert extends BottomSheet implements NotificationCenter.
         emptyTitleTextView.setGravity(Gravity.CENTER);
         emptyTitleTextView.setText(LocaleController.getString(R.string.NoAudioFound));
         emptyTitleTextView.setTypeface(AndroidUtilities.bold());
-        emptyTitleTextView.setTextSize(TypedValue.COMPLEX_UNIT_DIP, 17);
+        if (MaterialYou.enabled()) MaterialYou.Type.TITLE_MEDIUM.apply(emptyTitleTextView);
+        else {
+            emptyTitleTextView.setTextSize(TypedValue.COMPLEX_UNIT_DIP, 17);
+        }
         emptyTitleTextView.setPadding(dp(40), 0, dp(40), 0);
         emptyView.addView(emptyTitleTextView, LayoutHelper.createLinear(LayoutHelper.WRAP_CONTENT, LayoutHelper.WRAP_CONTENT, Gravity.CENTER, 0, 11, 0, 0));
 
         emptySubtitleTextView = new TextView(context);
         ThemeBind.textColor(emptySubtitleTextView, Theme.key_dialogEmptyText, resourcesProvider);
         emptySubtitleTextView.setGravity(Gravity.CENTER);
-        emptySubtitleTextView.setTextSize(TypedValue.COMPLEX_UNIT_DIP, 15);
+        if (MaterialYou.enabled()) MaterialYou.Type.BODY_MEDIUM.apply(emptySubtitleTextView);
+        else {
+            emptySubtitleTextView.setTextSize(TypedValue.COMPLEX_UNIT_DIP, 15);
+        }
         emptySubtitleTextView.setPadding(dp(40), 0, dp(40), 0);
         emptyView.addView(emptySubtitleTextView, LayoutHelper.createLinear(LayoutHelper.WRAP_CONTENT, LayoutHelper.WRAP_CONTENT, Gravity.CENTER, 0, 6, 0, 0));
 
