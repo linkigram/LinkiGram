@@ -1033,6 +1033,8 @@ public class DialogCell extends BaseCell implements StoriesListPlaceProvider.Ava
     @Override
     protected void onDetachedFromWindow() {
         super.onDetachedFromWindow();
+        if (pressSpring != null) pressSpring.cancel();
+        rowPress = 0f;
         isSliding = false;
         drawRevealBackground = false;
         currentRevealProgress = 0.0f;
@@ -1372,9 +1374,13 @@ public class DialogCell extends BaseCell implements StoriesListPlaceProvider.Ava
     private static final float BADGE_DRAWABLE_SIZE = 16;
     private static final float BADGE_DRAWABLE_OFFSET = (BADGE_SIZE - BADGE_DRAWABLE_SIZE) / 2f;
 
+    private static final int MATERIAL_AVATAR_DP = 56;
+    private float rowPress;
+    private androidx.dynamicanimation.animation.SpringAnimation pressSpring;
+
     private void setMaterialAvatarBounds(boolean threeLines) {
-        int size = dp(40);
-        int start = LocaleController.isRTL ? getMeasuredWidth() - dp(16) - size : dp(16);
+        int size = dp(MATERIAL_AVATAR_DP);
+        int start = LocaleController.isRTL ? getMeasuredWidth() - dp(10) - size : dp(10);
         int top = (dp(baseHeightDp(threeLines)) - size) / 2;
         storyParams.originalAvatarRect.set(start, top, start + size, top + size);
     }
@@ -3941,7 +3947,7 @@ public class DialogCell extends BaseCell implements StoriesListPlaceProvider.Ava
             drawMonoforumAvatar = !isFolderCell() && chat != null && chat.monoforum;
 
             final int avatarSize = dp(isDialogCell && parentFragment != null && !isTopic && MaterialYou.enabled()
-                    ? 40 : useForceThreeLines || SharedConfig.useThreeLinesLayout ? 56 : 52);
+                    ? MATERIAL_AVATAR_DP : useForceThreeLines || SharedConfig.useThreeLinesLayout ? 56 : 52);
             final int avatarRadius;
             if (drawMonoforumAvatar) {
                 avatarRadius = 1;
@@ -4283,13 +4289,14 @@ public class DialogCell extends BaseCell implements StoriesListPlaceProvider.Ava
             }
             rowPaint.setColor(Theme.multAlpha(fill, 1f - rightFragmentOpenedProgress));
             // Adjacent rows share their short corners, while a selected item expands independently.
-            float outer = dp(MaterialYou.CORNER_L);
-            float inner = AndroidUtilities.lerp(dp(MaterialYou.CORNER_XS), outer, selection);
+            float outer = dp(MaterialYou.CORNER_XL);
+            float inner = AndroidUtilities.lerp(dp(MaterialYou.CORNER_XS), outer, Math.max(selection, rowPress));
             float topRadius = startsDialogGroup ? outer : inner;
             float bottomRadius = !useSeparator || fullSeparator ? outer : inner;
             for (int i = 0; i < 8; i++) rowCorners[i] = i < 4 ? topRadius : bottomRadius;
             int inset = dp(1);
-            rect.set(0, inset, getMeasuredWidth(), getMeasuredHeight() - inset);
+            float side = dp(4) * rowPress;
+            rect.set(side, inset, getMeasuredWidth() - side, getMeasuredHeight() - inset);
             rect.offset(0, -translateY + collapseOffset);
             rowPath.rewind();
             rowPath.addRoundRect(rect, rowCorners, Path.Direction.CW);
@@ -6424,6 +6431,26 @@ public class DialogCell extends BaseCell implements StoriesListPlaceProvider.Ava
         boolean changed = pressed != isPressed();
         super.setPressed(pressed);
         if (changed && app.exteraless.motion.AvatarMask.enabled()) invalidate();
+        if (!changed || !MaterialYou.enabled() || !isDialogCell || isTopic) return;
+        float target = pressed ? 1f : 0f;
+        if (!MaterialYou.motionEnabled() || !isAttachedToWindow()) {
+            if (pressSpring != null) pressSpring.cancel();
+            rowPress = target;
+            invalidate();
+            return;
+        }
+        if (pressSpring == null) {
+            pressSpring = new androidx.dynamicanimation.animation.SpringAnimation(
+                    new androidx.dynamicanimation.animation.FloatValueHolder(rowPress));
+            pressSpring.setSpring(MaterialYou.Spring.FAST_SPATIAL.force(target));
+            pressSpring.setMinimumVisibleChange(.001f);
+            pressSpring.addUpdateListener((animation, value, velocity) -> {
+                rowPress = Math.max(0f, Math.min(1f, value));
+                invalidate();
+            });
+        }
+        if (!pressSpring.isRunning()) pressSpring.setStartValue(rowPress);
+        pressSpring.animateToFinalPosition(target);
     }
 
     @Override

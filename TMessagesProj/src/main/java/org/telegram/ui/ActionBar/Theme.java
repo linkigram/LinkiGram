@@ -9385,7 +9385,8 @@ public class Theme {
         if (!ignoreAnimation && animatingColors != null) {
             int index = animatingColors.indexOfKey(key);
             if (index >= 0) {
-                return animatingColors.valueAt(index);
+                return ClientTheme.isSpace() ? ClientTheme.resolveColor(key, animatingColors.valueAt(index))
+                        : animatingColors.valueAt(index);
             }
         }
         if (key_divider == key && !resolvingDividerColor && app.exteraless.appearance.AppearanceConfig.dividerHidden()) {

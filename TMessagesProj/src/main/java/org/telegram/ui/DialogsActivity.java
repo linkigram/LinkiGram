@@ -7371,6 +7371,9 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
     @Override
     public void onResume() {
         super.onResume();
+        if (app.nimarkogram.messenger.appearance.ClientTheme.isSpace()) {
+            Theme.applyDialogsTheme();
+        }
         refreshDialogsMenuButtons();
         if (dialogStoriesCell != null) {
             dialogStoriesCell.onResume();

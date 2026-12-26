@@ -252,7 +252,9 @@ def main():
                     for (int key : new int[]{Theme.key_dialogButton, Theme.key_windowBackgroundWhiteBlueText4,
                             Theme.key_glass_tabSelected, Theme.key_chat_messagePanelSend, Theme.key_progressCircle,
                             Theme.key_telegram_color_dialogsLogo, Theme.key_share_linkText, Theme.key_chat_attachActiveTab,
-                            Theme.key_inappPlayerPlayPause, Theme.key_chat_compact_progress}) {
+                            Theme.key_inappPlayerPlayPause, Theme.key_chat_compact_progress,
+                            Theme.key_chats_sentCheck, Theme.key_chats_sentReadCheck, Theme.key_chats_actionMessage,
+                            Theme.key_windowBackgroundWhiteValueText, Theme.key_chats_attachMessage}) {
                         check(resolve(key, dark) == violet, "cosmic accent for key " + key);
                     }
                     check(LinkiGramYouTheme.contrastRatio(resolve(Theme.key_chat_inAudioProgress, dark),

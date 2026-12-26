@@ -642,6 +642,7 @@ public class SettingsActivity extends BaseFragment implements NotificationCenter
     private int lastNavigationBarColor;
 
     public void updateColors() {
+        if (MaterialYou.enabled()) simpleActionBar.setTitleColor(getThemedColor(Theme.key_windowBackgroundWhiteBlackText));
         titleView.setTextColor(getThemedColor(Theme.key_windowBackgroundWhiteBlackText));
         subtitleView.setTextColor(getThemedColor(Theme.key_windowBackgroundWhiteGrayText));
         searchItem.updateColor();
@@ -713,7 +714,7 @@ public class SettingsActivity extends BaseFragment implements NotificationCenter
     }
 
     private void setActionBarVisibilityFactor(float factor) {
-        simpleActionBar.setTitlesAlpha(factor);
+        simpleActionBar.setTitlesAlpha(MaterialYou.enabled() ? 1f : factor);
         if (actionBarFadeView != null) {
             actionBarFadeView.setAlpha(factor);
         }
@@ -1595,7 +1596,8 @@ public class SettingsActivity extends BaseFragment implements NotificationCenter
                 if (twoLines) lines += MaterialYou.Type.BODY_MEDIUM.linePx() + dp(4);
                 height = mini ? MaterialYou.TOUCH_TARGET : twoLines ? MaterialYou.LIST_DOUBLE : MaterialYou.LIST_SINGLE;
                 setMinimumHeight(Math.max(dp(height), lines + dp(24)));
-                super.onMeasure(widthMeasureSpec, MeasureSpec.makeMeasureSpec(0, MeasureSpec.UNSPECIFIED));
+                super.onMeasure(MeasureSpec.makeMeasureSpec(MeasureSpec.getSize(widthMeasureSpec), MeasureSpec.EXACTLY),
+                        MeasureSpec.makeMeasureSpec(0, MeasureSpec.UNSPECIFIED));
                 return;
             }
             super.onMeasure(MeasureSpec.makeMeasureSpec(MeasureSpec.getSize(widthMeasureSpec), MeasureSpec.EXACTLY),

@@ -372,6 +372,9 @@ public final class ClientTheme {
             colors.put(Theme.key_avatar_background2Saved, savedEnd);
             colors.put(Theme.key_avatar_backgroundArchivedHidden, saved);
             colors.put(Theme.key_avatar_backgroundArchived, LinkiGramYouTheme.ensureContrast(roles[OUTLINE], Color.WHITE, 3f));
+            put(PRIMARY, Theme.key_chats_actionMessage, Theme.key_chats_attachMessage,
+                    Theme.key_chats_sentCheck, Theme.key_chats_sentReadCheck, Theme.key_windowBackgroundWhiteValueText,
+                    Theme.key_telegram_color_text, Theme.key_telegram_color);
             put(SURFACE_HIGH, Theme.key_dialogBackground);
             put(SURFACE_CONTAINER, Theme.key_glass_targetMainTabs);
             put(SECONDARY_ACCENT, Theme.key_glass_tabSelectedText);
@@ -690,6 +693,8 @@ public final class ClientTheme {
         add(SELECTOR, Theme.key_windowBackgroundWhiteLinkSelection, Theme.key_chats_pinnedOverlay, Theme.key_actionBarWhiteSelector,
                 Theme.key_actionBarActionModeDefaultSelector, Theme.key_actionBarDefaultArchivedSelector);
         add(ERROR, Theme.key_dialogSwipeRemove, Theme.key_chats_sentError);
+        // Theme can request a palette while its static resources are being initialized.
+        invalidatePalette();
     }
 
     private static void add(int role, int... keys) {

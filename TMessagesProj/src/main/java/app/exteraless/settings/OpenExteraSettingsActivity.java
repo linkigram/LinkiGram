@@ -467,6 +467,9 @@ public class OpenExteraSettingsActivity extends BaseNekoSettingsActivity {
         if (MaterialYou.enabled()) {
             Chip filter = new Chip(context);
             filter.setCheckable(true);
+            filter.setChipMinHeight(dp(40));
+            filter.setShapeAppearanceModel(filter.getShapeAppearanceModel().toBuilder()
+                    .setAllCornerSizes(dp(selected ? MaterialYou.CORNER_M : 20)).build());
             filter.setCheckedIconVisible(true);
             filter.setCheckedIconTint(ColorStateList.valueOf(colors.onSecondaryContainer));
             filter.setChecked(selected);
@@ -552,7 +555,7 @@ public class OpenExteraSettingsActivity extends BaseNekoSettingsActivity {
             icons[0].mutate().setTint(colors.primary);
             icons[2].mutate().setTint(colors.onSurfaceVariant);
             if (LocaleController.isRTL) icons[2].setAutoMirrored(true);
-            int outer = MaterialYou.enabled() ? MaterialYou.CORNER_L : 24;
+            int outer = MaterialYou.enabled() ? MaterialYou.CORNER_XL : 24;
             int inner = MaterialYou.enabled() ? MaterialYou.CORNER_XS : 5;
             cell.setBackground(ripple(i == 0 ? outer : inner, i == keys.length - 1 ? outer : inner, colors.surfaceContainer));
             animatePress(cell);
