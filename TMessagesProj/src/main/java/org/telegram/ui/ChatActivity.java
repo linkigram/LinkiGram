@@ -34672,7 +34672,7 @@ public class ChatActivity extends BaseFragment implements
             Drawable shadowDrawable = getParentActivity().getResources().getDrawable(R.drawable.popup_fixed_alert4).mutate();
             shadowDrawable.getPadding(backgroundPaddings);
             if (!MaterialYou.enabled()) popupLayout.enableChatHolidayGarland();
-            final boolean glassMenu = !MaterialYou.enabled() && GlassMenuHelper.isEnabled(currentAccount, themeDelegate);
+            final boolean glassMenu = GlassMenuHelper.isEnabled(currentAccount, themeDelegate);
             final GlassSourceColor menuBase = new GlassSourceColor();
             menuBase.setColor(getThemedColor(Theme.key_actionBarDefaultSubmenuBackground));
             final GlassSourceWrapped menuBackdrop = new GlassSourceWrapped();
