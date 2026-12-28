@@ -43,7 +43,7 @@ final class SyncSettings {
 
     private static Object decode(Field field, JsonElement value) {
         if (field.type.equals("blocks")) {
-            if (value.getAsJsonPrimitive().isString() && value.getAsString().matches("|012|0,1,2|0,2,1|1,0,2|1,2,0|2,0,1|2,1,0"))
+            if (value.getAsJsonPrimitive().isString() && value.getAsString().matches("|0,1,2|0,2,1|1,0,2|1,2,0|2,0,1|2,1,0"))
                 return value.getAsString();
             throw new IllegalArgumentException();
         }
@@ -70,8 +70,17 @@ final class SyncSettings {
                 raw = stores.computeIfAbsent(f.store, k -> context.getSharedPreferences(k, 0).getAll()).get(f.key);
             }
             if (raw == null) continue;
+            // Legacy stores can contain obsolete types and out-of-range values.
+            // Skip just that local field. Imported fields are still strictly validated in plan().
+            if (!(raw instanceof Boolean || raw instanceof Integer || raw instanceof String)) continue;
+            JsonElement encoded;
+            try {
+                encoded = gson.toJsonTree(decode(f, gson.toJsonTree(raw)));
+            } catch (IllegalArgumentException | ArithmeticException | JsonParseException | IllegalStateException invalid) {
+                continue;
+            }
             if (!group.has(f.store)) group.add(f.store, new JsonObject());
-            group.getAsJsonObject(f.store).add(f.key, gson.toJsonTree(decode(f, gson.toJsonTree(raw))));
+            group.getAsJsonObject(f.store).add(f.key, encoded);
         }
         return groups;
     }

@@ -30,6 +30,12 @@ public class SyncArchiveTest {
         LinkiSettingsBackup.apply(context, SyncSettings.plan(export, "userconfig2", Set.of("ghost")));
         assert context.getSharedPreferences("userconfig2", 0).getBoolean("linkiHideReads", false);
         assert !context.getSharedPreferences("userconfing", 0).getBoolean("linkiHideReads", false);
+        var local = context.getSharedPreferences("nimarkoconfig", 0);
+        local.edit().putString("dialogsMenuOrder", "[6,5,4,3,2,1]").putInt("settingsIconColorMode", 99).commit();
+        var menu = SyncSettings.snapshot(context, "userconfig1", Set.of("preferences", "appearance"));
+        assert menu.get("preferences").getAsJsonObject("nimarkoconfig").get("dialogsMenuOrder").getAsString().equals("[6,5,4,3,2,1]");
+        assert !menu.toString().contains("settingsIconColorMode");
+        assert SyncSettings.plan(menu, "userconfig2", Set.of("preferences")).size() == 1;
         String device = UUID.randomUUID().toString();
         JsonObject ghost = new JsonObject();
         JsonObject values = new JsonObject();

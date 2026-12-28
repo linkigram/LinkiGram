@@ -26,9 +26,16 @@
     <string name="SyncConflict">Есть более новая копия. Восстановите её или создайте новую с местными настройками.</string>
     <string name="SyncLocked">Введите пароль для продолжения синхронизации.</string>
     <string name="SyncUploading">Загрузка в Избранное…</string>
-    <string name="SyncInvalid">Проверьте пароль, категории, целостность архива и свободное место.</string>
+    <string name="SyncInvalid">Файл повреждён или несовместим с LinkiSync.</string>
     <string name="SyncDone">Копия сохранена</string>
     <string name="SyncRestoring">Восстановление…</string>
     <string name="SyncRestart">Настройки восстановлены. Перезапустите LinkiGram для применения всех изменений.</string>
     <string name="SyncSelect">Выберите хотя бы одну категорию.</string>
+    <string name="LSReadError">Не удалось прочитать локальные настройки.</string>
+    <string name="LSZipError">Не удалось создать или проверить ZIP-архив.</string>
+    <string name="LSWriteError">Не удалось записать копию в кэш приложения. Проверьте свободное место.</string>
+    <string name="LSCryptoError">Шифрование паролем недоступно на этом устройстве.</string>
+    <string name="LSWrongKey">Неверный пароль или повреждённая зашифрованная копия.</string>
+    <string name="LSNoMatch">В копии нет настроек выбранных категорий.</string>
+    <string name="LSRestoreError">Не удалось записать локальную копию или применить настройки.</string>
 </resources>

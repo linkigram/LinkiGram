@@ -245,6 +245,7 @@ public final class LinkiSync implements NotificationCenter.NotificationCenterDel
         char[] secret = password == null ? null : password.clone();
         Set<String> groups = selected();
         worker.execute(() -> {
+            int stage = R.string.LSReadError;
             try {
                 var data = SyncSettings.snapshot(context, store, groups);
                 String digest = SyncArchive.hash(SyncArchive.encode(data));
@@ -253,8 +254,10 @@ public final class LinkiSync implements NotificationCenter.NotificationCenterDel
                     return;
                 }
                 long now = System.currentTimeMillis();
+                stage = R.string.LSZipError;
                 byte[] zip = SyncArchive.create(data, BuildVars.DISPLAY_VERSION, device, binding(), now, secret);
                 SyncArchive.open(zip, binding(), secret);
+                stage = R.string.LSWriteError;
                 File directory = new File(context.getCacheDir(), "sync_" + owner);
                 if (!directory.isDirectory() && !directory.mkdirs()) throw new IOException();
                 File file = new File(directory, "linkisync_" + now + (secret == null ? ".zip" : "_sealed.zip"));
@@ -268,7 +271,8 @@ public final class LinkiSync implements NotificationCenter.NotificationCenterDel
                     send(file);
                 });
             } catch (Exception e) {
-                complete(op, () -> finish(R.string.SyncInvalid));
+                int error = e instanceof java.security.GeneralSecurityException ? R.string.LSCryptoError : stage;
+                complete(op, () -> finish(error));
             } finally { if (secret != null) Arrays.fill(secret, '\0'); }
         });
     }
@@ -349,7 +353,8 @@ public final class LinkiSync implements NotificationCenter.NotificationCenterDel
                     result.accept(new Verified(row, backup));
                 });
             } catch (Exception e) {
-                complete(op, () -> finish(R.string.SyncInvalid));
+                complete(op, () -> finish(e instanceof javax.crypto.AEADBadTagException
+                        ? R.string.LSWrongKey : R.string.SyncInvalid));
             } finally { if (key != null) Arrays.fill(key, '\0'); }
         });
         FileLoader loader = FileLoader.getInstance(account);
@@ -381,7 +386,10 @@ public final class LinkiSync implements NotificationCenter.NotificationCenterDel
         worker.execute(() -> {
             try {
                 var plan = SyncSettings.plan(verified.backup.data(), store, groups);
-                SyncArchive.check(plan.size() > 0);
+                if (plan.size() == 0) {
+                    complete(op, () -> finish(R.string.LSNoMatch));
+                    return;
+                }
                 var before = SyncSettings.snapshot(context, store, groups);
                 byte[] bytes = SyncArchive.create(before, BuildVars.DISPLAY_VERSION, device, binding(),
                         System.currentTimeMillis(), null);
@@ -409,7 +417,7 @@ public final class LinkiSync implements NotificationCenter.NotificationCenterDel
                     });
                 } finally { runOnUIThread(() -> importing = false); }
             } catch (Exception e) {
-                complete(op, () -> finish(R.string.SyncInvalid));
+                complete(op, () -> finish(R.string.LSRestoreError));
             }
         });
     }

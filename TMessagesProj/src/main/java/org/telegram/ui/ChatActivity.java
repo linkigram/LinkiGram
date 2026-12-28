@@ -25256,6 +25256,29 @@ public class ChatActivity extends BaseFragment implements
                 markAsDeletedMessages = localRowIds;
                 channelId = 0;
             }
+            if (!scheduled && !isFeedSearch() && markAsDeletedMessages instanceof MessagesController.ServerDeletedIds server
+                    && NaConfig.INSTANCE.getEnableSaveDeletedMessages().Bool()) {
+                int index = channelId == 0 && ChatObject.isChannel(currentChat) ? 1 : 0;
+                long peer = index == 1 ? mergeDialogId : dialog_id;
+                if (peer != 0 && (channelId == 0 || channelId == -peer)) {
+                    ArrayList<Integer> removed = new ArrayList<>();
+                    boolean changed = false;
+                    for (int messageId : server) {
+                        MessageObject row = messagesDict[index].get(messageId);
+                        if (row != null && row.getDialogId() == peer && (row.isAyuDeleted() || server.retained(peer, messageId))) {
+                            row.messageOwner.ayuDeleted = true;
+                            row.deleted = false;
+                            row.forceUpdate = true;
+                            changed = true;
+                        } else {
+                            removed.add(messageId);
+                        }
+                    }
+                    if (changed) updateVisibleRows();
+                    if (removed.isEmpty()) return;
+                    markAsDeletedMessages = removed;
+                }
+            }
             boolean update = args.length > 2 && (boolean) args[2];
             boolean sent = args.length > 3 && (boolean) args[3];
             int scheduledMessageId = args.length > 5 ? (int) args[5] : 0;

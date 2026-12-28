@@ -233,11 +233,11 @@ public final class LinkiSettingsBackup {
         if ("language".equals(type) && text.matches("[a-z]{2,3}(-[a-z]{2,4})?")) return text;
         if ("order".equals(type) && text.length() <= 64) {
             final JsonArray items = JSON.fromJson(text, JsonArray.class);
-            if (items == null || items.size() > 4) throw new IllegalArgumentException("Invalid menu order");
+            if (items == null || items.size() > 6) throw new IllegalArgumentException("Invalid menu order");
             int slots = 0;
             for (JsonElement entry : items) {
                 final int slot = integer(entry);
-                if (slot < 1 || slot > 4 || (slots & (1 << slot)) != 0) throw new IllegalArgumentException("Invalid menu slot");
+                if (slot < 1 || slot > 6 || (slots & (1 << slot)) != 0) throw new IllegalArgumentException("Invalid menu slot");
                 slots |= 1 << slot;
             }
             return items.toString();

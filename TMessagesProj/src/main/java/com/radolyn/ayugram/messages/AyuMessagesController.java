@@ -209,7 +209,8 @@ public class AyuMessagesController {
     }
 
     // Called only for server deletion updates, on the account storage queue before DELETE.
-    public void archiveRemoved(int account, long owner, long peer, ArrayList<Integer> ids) {
+    public void archiveRemoved(int account, long owner, long peer, ArrayList<Integer> ids,
+                               java.util.Map<Long, java.util.Set<Integer>> retained) {
         if (owner == 0 || UserConfig.getInstance(account).getClientUserId() != owner
                 || !NaConfig.INSTANCE.getEnableSaveDeletedMessages().Bool() || ids.isEmpty()) return;
         var storage = org.telegram.messenger.MessagesStorage.getInstance(account);
@@ -217,6 +218,7 @@ public class AyuMessagesController {
         var dialogs = storage.getDialogIdsToUpdate(peer, ids);
         if (dialogs == null) return;
         for (long dialog : dialogs) {
+            if (controller.isPeerNoForwards(dialog)) continue;
             if (DialogObject.isUserDialog(dialog)) {
                 if (!AyuDeletedDialogs.isEnabledFor(account, dialog)) continue;
             } else {
@@ -242,9 +244,13 @@ public class AyuMessagesController {
                         || AyuSavePreferences.isSaveDeletedSkipped(dialog, prefs.getFromUserId())) continue;
                 var sender = controller.getUser(prefs.getFromUserId());
                 if (sender != null && sender.bot && dialog < 0 && !NaConfig.INSTANCE.getSaveDeletedMessageForBot().Bool()) continue;
-                if (deletedMessageDao.exists(owner, dialog, prefs.getTopicId(), message.id)) continue;
+                if (deletedMessageDao.exists(owner, dialog, prefs.getTopicId(), message.id)) {
+                    retained.computeIfAbsent(dialog, ignored -> new java.util.HashSet<>()).add(message.id);
+                    continue;
+                }
                 long key = deletedMessageDao.insert(buildDeletedMessage(prefs, new ArrayList<>()));
                 if (key < 0) continue;
+                retained.computeIfAbsent(dialog, ignored -> new java.util.HashSet<>()).add(message.id);
                 saved.add(message.id);
                 if (message.reactions != null) processDeletedReactions(key, message.reactions, deletedMessageDao);
             }
@@ -252,9 +258,7 @@ public class AyuMessagesController {
                 if (UserConfig.getInstance(account).getClientUserId() != owner) return;
                 NotificationCenter.getInstance(account).postNotificationName(
                         AyuConstants.MESSAGES_DELETED_NOTIFICATION, dialog, saved);
-                com.radolyn.ayugram.proprietary.AyuHistoryHook.doHookAsync(account,
-                        java.util.Collections.min(saved), java.util.Collections.max(saved), dialog,
-                        Math.min(200, saved.size()), 0, 0, false, 0, false);
+
             });
         }
     }

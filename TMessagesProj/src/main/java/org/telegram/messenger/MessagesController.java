@@ -1284,6 +1284,20 @@ public class MessagesController extends BaseController implements NotificationCe
     public static int PROMO_TYPE_PSA = 1;
     public static int PROMO_TYPE_OTHER = 2;
 
+    // Only server updates carry archive results. Local delete and clear-history use plain lists.
+    public static final class ServerDeletedIds extends ArrayList<Integer> {
+        final java.util.Map<Long, java.util.Set<Integer>> retained = new java.util.HashMap<>();
+
+        ServerDeletedIds(ArrayList<Integer> ids) {
+            super(ids);
+        }
+
+        public boolean retained(long dialogId, int id) {
+            var saved = retained.get(dialogId);
+            return saved != null && saved.contains(id);
+        }
+    }
+
     private static class ReadTask {
         boolean manual;
         public long dialogId;
@@ -22233,7 +22247,7 @@ public class MessagesController extends BaseController implements NotificationCe
                     if (arrayList == null) {
                         continue;
                     }
-                    getNotificationCenter().postNotificationName(NotificationCenter.messagesDeleted, arrayList, -dialogId, false);
+                    // The storage queue posts messagesDeleted after deciding which rows were archived.
                     if (dialogId == 0) {
                         for (int b = 0, size2 = arrayList.size(); b < size2; b++) {
                             Integer id = arrayList.get(b);
@@ -22353,12 +22367,18 @@ public class MessagesController extends BaseController implements NotificationCe
                 ArrayList<Integer> arrayList = deletedMessages.valueAt(a);
                 long owner = getUserConfig().getClientUserId();
                 getMessagesStorage().getStorageQueue().postRunnable(() -> {
+                    ServerDeletedIds result = new ServerDeletedIds(arrayList);
                     try {
                         com.radolyn.ayugram.messages.AyuMessagesController.getInstance()
-                                .archiveRemoved(currentAccount, owner, key, arrayList);
+                                .archiveRemoved(currentAccount, owner, key, arrayList, result.retained);
                     } catch (Exception error) {
                         FileLog.e(error);
                     }
+                    AndroidUtilities.runOnUIThread(() -> {
+                        if (owner == getUserConfig().getClientUserId()) {
+                            getNotificationCenter().postNotificationName(NotificationCenter.messagesDeleted, result, -key, false);
+                        }
+                    });
                     ArrayList<Long> dialogIds = getMessagesStorage().markMessagesAsDeleted(key, arrayList, false, true, 0, 0);
                     getMessagesStorage().updateDialogsWithDeletedMessages(key, -key, arrayList, dialogIds);
                 });

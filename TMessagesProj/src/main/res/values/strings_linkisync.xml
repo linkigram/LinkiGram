@@ -26,9 +26,16 @@
     <string name="SyncConflict">A newer backup exists. Restore it or create a new backup with local settings.</string>
     <string name="SyncLocked">Enter your password to resume sync.</string>
     <string name="SyncUploading">Uploading to Saved Messages…</string>
-    <string name="SyncInvalid">Check the password, selected categories, archive and available storage.</string>
+    <string name="SyncInvalid">Damaged or incompatible LinkiSync file.</string>
     <string name="SyncDone">Backup saved</string>
     <string name="SyncRestoring">Restoring…</string>
     <string name="SyncRestart">Settings restored. Restart LinkiGram to apply all changes.</string>
     <string name="SyncSelect">Select at least one category.</string>
+    <string name="LSReadError">Cannot read local settings.</string>
+    <string name="LSZipError">Cannot create or verify the ZIP file.</string>
+    <string name="LSWriteError">Cannot write the backup to the app cache. Check free space.</string>
+    <string name="LSCryptoError">Password encryption is unavailable on this device.</string>
+    <string name="LSWrongKey">Incorrect password or damaged encrypted backup.</string>
+    <string name="LSNoMatch">No settings found for the selected categories.</string>
+    <string name="LSRestoreError">Could not save the local snapshot or apply settings.</string>
 </resources>
