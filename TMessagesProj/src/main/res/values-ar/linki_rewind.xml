@@ -15,7 +15,7 @@
     <string name="RewindHide">إخفاء القصة</string>
     <string name="RewindHideInfo">يمكنك فتح الملخص وإعادة إظهار القصة من إعدادات LinkiGram.</string>
     <string name="RewindPreparing">جارٍ إعداد الملخص</string>
-    <string name="RewindConsent">هل تريد قراءة ما يصل إلى %2$d رسالة من كل محادثة من آخر %1$d محادثة عبر حساب تيليجرام؟ سيُطلب السجل لهذا الحساب فقط هذه المرة. يجري التحليل على جهازك وقد تظل النتائج ناقصة.</string>
+    <string name="RewindConsent">هل تريد فحص محادثات حساب تيليجرام وأرشيفه لهذا العام؟ يقرأ LinkiRewind السجل المتاح للمحادثات الشخصية والجماعية، بما فيها الرسائل المرسلة من أجهزة وتطبيقات أخرى. يتم التحليل على هذا الجهاز ويمكنك إلغاؤه في أي وقت.</string>
     <string name="RewindWait">طلب تيليجرام الانتظار. حاول بعد %1$d ثانية.</string>
     <string name="RewindPartial">بعض البيانات غير متاحة. لم يُحفظ الملخص.</string>
     <string name="RewindUnsaved">لم يُحفظ الملخص على جهازك.</string>

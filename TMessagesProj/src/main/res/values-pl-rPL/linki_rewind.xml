@@ -15,7 +15,7 @@
     <string name="RewindHide">Ukryj relację</string>
     <string name="RewindHideInfo">Podsumowanie i opcję przywrócenia relacji znajdziesz w ustawieniach LinkiGram.</string>
     <string name="RewindPreparing">Tworzenie podsumowania</string>
-    <string name="RewindConsent">Pobrać do %2$d wiadomości z każdego z %1$d ostatnich czatów za pomocą konta Telegram? Historia zostanie pobrana tylko dla tych obliczeń. Analiza jest lokalna, a wyniki mogą być niepełne.</string>
+    <string name="RewindConsent">Przejrzeć czaty i archiwum konta Telegram z tego roku? LinkiRewind odczyta dostępną historię czatów prywatnych i grup, w tym wiadomości z innych urządzeń i aplikacji. Analiza odbywa się na tym urządzeniu i możesz ją anulować w dowolnym momencie.</string>
     <string name="RewindWait">Telegram wymaga przerwy. Spróbuj za %1$d s.</string>
     <string name="RewindPartial">Brakuje części danych. Nie zapisano podsumowania.</string>
     <string name="RewindUnsaved">Nie zapisano podsumowania na urządzeniu.</string>

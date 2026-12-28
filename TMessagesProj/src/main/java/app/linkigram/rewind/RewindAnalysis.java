@@ -13,9 +13,14 @@ import org.telegram.messenger.MessagesController;
 import org.telegram.messenger.MessagesStorage;
 import org.telegram.messenger.UserObject;
 import org.telegram.tgnet.NativeByteBuffer;
+import org.telegram.tgnet.SerializedData;
+import org.telegram.tgnet.TLObject;
 import org.telegram.tgnet.TLRPC;
 
 import java.util.ArrayList;
+import java.util.Collections;
+import java.util.LinkedHashSet;
+import java.util.Map;
 import java.util.TimeZone;
 
 /** One foreground analysis. The storage queue only reads bounded pages; aggregation runs separately. */
@@ -32,6 +37,8 @@ final class RewindAnalysis {
     private final RewindYear period;
     private final MessagesStorage storage;
     private final ArrayList<Long> dialogs = new ArrayList<>();
+    private Map<Long, RewindHistory.Peer> cloudPeers = Collections.emptyMap();
+    private YearReport legacyReport;
     private volatile Listener listener;
     private volatile RewindHistory history;
     private YearStats stats;
@@ -58,8 +65,11 @@ final class RewindAnalysis {
                 try {
                     YearReport cached = store.read(period.year);
                     if (cached != null) {
-                        deliver(cached, true, true);
-                        return;
+                        if (cached.stickerFormat != 0 || cached.stickerList.isEmpty()) {
+                            deliver(cached, true, true);
+                            return;
+                        }
+                        legacyReport = cached;
                     }
                 } catch (RuntimeException ignored) {
                     // A damaged or incompatible snapshot can be regenerated from Telegram's cache.
@@ -68,9 +78,16 @@ final class RewindAnalysis {
             if (!active()) return;
             if (store.collecting()) store.prefs().edit().putInt(RewindStore.PENDING, period.year).apply();
             stats = new YearStats(period);
-            if (online) history = new RewindHistory(store, period, stats.result);
             progress(Stage.DIALOGS, 4);
-            storage.getStorageQueue().postRunnable(this::dialogs);
+            if (online) {
+                history = new RewindHistory(store, period, stats.result);
+                history.discover(peers -> {
+                    cloudPeers = peers;
+                    storage.getStorageQueue().postRunnable(this::dialogs);
+                });
+            } else {
+                storage.getStorageQueue().postRunnable(this::dialogs);
+            }
         });
     }
 
@@ -95,6 +112,7 @@ final class RewindAnalysis {
 
     private void dialogs() {
         if (!active()) return;
+        LinkedHashSet<Long> candidates = new LinkedHashSet<>(cloudPeers.keySet());
         SQLiteCursor cursor = null;
         try {
             cursor = storage.getDatabase().queryFinalized("SELECT did FROM dialogs WHERE date>=? ORDER BY date DESC, did", period.start);
@@ -102,15 +120,19 @@ final class RewindAnalysis {
                 long id = cursor.longValue(0);
                 if (id == store.owner || DialogObject.isEncryptedDialog(id) || DialogObject.isFolderDialogId(id)) continue;
                 if ((DialogObject.isUserDialog(id) && !UserObject.isService(id)) || DialogObject.isChatDialog(id)) {
-                    dialogs.add(id);
+                    candidates.add(id);
                 }
             }
         } catch (Exception e) {
-            fail();
-            return;
+            if (candidates.isEmpty() && legacyReport == null) {
+                fail();
+                return;
+            }
+            stats.result.localError = true;
         } finally {
             if (cursor != null) cursor.dispose();
         }
+        dialogs.addAll(candidates);
         next();
     }
 
@@ -130,23 +152,24 @@ final class RewindAnalysis {
     private void peer() {
         if (!active()) return;
         did = dialogs.get(index++);
-        TLRPC.InputPeer input = null;
+        RewindHistory.Peer cloud = cloudPeers.get(did);
+        TLRPC.InputPeer input = cloud == null ? null : cloud.input();
         if (did > 0) {
-            TLRPC.User user = storage.getUser(did);
+            TLRPC.User user = cloud != null ? (TLRPC.User) cloud.data() : storage.getUser(did);
             if (user == null || UserObject.isDeleted(user) || UserObject.isBot(user)) {
                 next();
                 return;
             }
             label = ContactsController.formatName(user.first_name, user.last_name);
-            if (history != null && user.access_hash != 0) input = MessagesController.getInputPeer(user);
+            if (input == null && history != null && user.access_hash != 0) input = MessagesController.getInputPeer(user);
         } else {
-            TLRPC.Chat chat = storage.getChat(-did);
+            TLRPC.Chat chat = cloud != null ? (TLRPC.Chat) cloud.data() : storage.getChat(-did);
             if (chat == null || ChatObject.isChannelAndNotMegaGroup(chat) || ChatObject.isMonoForum(chat)) {
                 next();
                 return;
             }
             label = chat.title;
-            if (history != null && (!ChatObject.isChannel(chat) || chat.access_hash != 0)) input = MessagesController.getInputPeer(chat);
+            if (input == null && history != null && (!ChatObject.isChannel(chat) || chat.access_hash != 0)) input = MessagesController.getInputPeer(chat);
         }
         TLRPC.InputPeer peer = input;
         remote = null;
@@ -155,7 +178,10 @@ final class RewindAnalysis {
             progress(Stage.HISTORY, percent());
             history.load(peer, message -> {
                 if (remote.add(message.id) && consume(message)) stats.result.remoteAdded++;
-            }, this::local);
+            }, complete -> {
+                if (complete) endDialog();
+                else local();
+            });
         } else {
             local();
         }
@@ -222,11 +248,16 @@ final class RewindAnalysis {
                 if (again) {
                     readPage(date, id);
                 } else {
-                    stats.endDialog(did, label);
-                    next();
+                    endDialog();
                 }
             });
         });
+    }
+
+    private void endDialog() {
+        stats.endDialog(did, label);
+        remote = null;
+        next();
     }
 
     private boolean consume(TLRPC.Message message) {
@@ -252,14 +283,15 @@ final class RewindAnalysis {
                     result.round++;
                 } else if (MessageObject.isStickerMessage(message) || MessageObject.isAnimatedStickerMessage(message)
                         || MessageObject.isVideoSticker(document)) {
-                    String alt = "";
-                    for (TLRPC.DocumentAttribute attribute : document.attributes) {
-                        if (attribute instanceof TLRPC.TL_documentAttributeSticker) {
-                            alt = attribute.alt;
-                            break;
+                    if (legacyReport != null) {
+                        for (YearReport.Rank sticker : legacyReport.stickerList) {
+                            if (sticker.id == document.id && sticker.stickerDocument == null) {
+                                sticker.stickerDocument = stickerDocument(document);
+                            }
                         }
+                    } else {
+                        stats.sticker(document.id, () -> stickerDocument(document));
                     }
-                    stats.sticker(document.id, alt);
                 } else if (MessageObject.isVideoMessage(message)) {
                     result.videos++;
                 }
@@ -271,11 +303,34 @@ final class RewindAnalysis {
         }
     }
 
+    private static byte[] stickerDocument(TLRPC.Document document) {
+        if (document.getObjectSize() > 32 * 1024) return null;
+        SerializedData data = new SerializedData();
+        try {
+            document.serializeToStream(data);
+            return data.toByteArray();
+        } finally {
+            data.cleanup();
+        }
+    }
+
     private void finish() {
         if (!active()) return;
         progress(Stage.MUSIC, 94);
+        if (legacyReport != null) {
+            YearReport migrated = legacyReport;
+            migrated.stickerFormat = 1;
+            try {
+                store.save(migrated);
+            } catch (RuntimeException ignored) {
+                // Older reports are still usable without media.
+            }
+            deliver(migrated, true, true);
+            return;
+        }
         YearReport result = stats.finish();
         stats = null;
+        cacheRankedPeers(result);
         try {
             store.music(result);
         } catch (RuntimeException e) {
@@ -293,6 +348,31 @@ final class RewindAnalysis {
             }
         }
         deliver(result, false, saved);
+    }
+
+    private void cacheRankedPeers(YearReport result) {
+        if (cloudPeers.isEmpty()) return;
+        LinkedHashSet<Long> ids = new LinkedHashSet<>();
+        for (YearReport.Rank rank : result.contacts) ids.add(rank.id);
+        if (result.group != null) ids.add(result.group.id);
+        if (result.longestDialog != 0) ids.add(result.longestDialog);
+        ArrayList<TLRPC.User> users = new ArrayList<>();
+        ArrayList<TLRPC.Chat> chats = new ArrayList<>();
+        for (long id : ids) {
+            RewindHistory.Peer peer = cloudPeers.get(id);
+            if (peer == null) continue;
+            if (peer.data() instanceof TLRPC.User user) users.add(user);
+            if (peer.data() instanceof TLRPC.Chat chat) chats.add(chat);
+        }
+        if (users.isEmpty() && chats.isEmpty()) return;
+        // Use the ordinary account caches so ranked photos can refresh their file references.
+        storage.putUsersAndChats(users, chats, true, true);
+        AndroidUtilities.runOnUIThread(() -> {
+            if (!store.valid()) return;
+            MessagesController controller = MessagesController.getInstance(store.account);
+            controller.putUsers(users, false);
+            controller.putChats(chats, false);
+        });
     }
 
     private void deliver(YearReport result, boolean cached, boolean saved) {

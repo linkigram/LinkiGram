@@ -15,7 +15,7 @@
     <string name="RewindHide">隐藏故事</string>
     <string name="RewindHideInfo">你可以在 LinkiGram 设置中查看年度回顾并重新显示故事。</string>
     <string name="RewindPreparing">正在准备年度回顾</string>
-    <string name="RewindConsent">通过你的 Telegram 账号从最近 %1$d 个聊天中各读取最多 %2$d 条消息？仅本次统计会请求历史记录。分析在本机完成，结果仍可能不完整。</string>
+    <string name="RewindConsent">扫描你的 Telegram 账号中所选年份的聊天和归档吗？LinkiRewind 会读取可用的私聊和群聊历史记录，包括从其他设备和应用发送的消息。分析在本机完成，你可以随时取消。</string>
     <string name="RewindWait">Telegram 要求暂停，请在 %1$d 秒后重试。</string>
     <string name="RewindPartial">部分数据不可用，未保存此次回顾。</string>
     <string name="RewindUnsaved">此次回顾未保存在本机。</string>

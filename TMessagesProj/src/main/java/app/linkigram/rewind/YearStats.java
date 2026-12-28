@@ -21,6 +21,7 @@ final class YearStats {
     private final Frequency<String> emoji = new Frequency<>(6000);
     private final Frequency<Long> stickers = new Frequency<>(8000);
     private final RewindYear period;
+    private final ArrayList<Rank> topStickers = new ArrayList<>();
     final YearReport result = new YearReport();
     private int exchanged;
     private int outgoing;
@@ -74,9 +75,18 @@ final class YearStats {
         if (!code.isEmpty() && code.length() <= 64) emoji.add(code, 0, code);
     }
 
-    void sticker(long documentId, String alt) {
+    void sticker(long documentId, java.util.function.Supplier<byte[]> media) {
         result.stickers++;
-        if (documentId != 0) stickers.add(documentId, documentId, alt == null ? "" : alt);
+        if (documentId == 0) return;
+        Rank rank = stickers.add(documentId, documentId, "");
+        if (rank == null) {
+            topStickers.clear();
+            return;
+        }
+        topStickers.remove(rank);
+        Rank removed = addTop(topStickers, rank);
+        if (removed != null) removed.stickerDocument = null;
+        if (removed != rank && rank.stickerDocument == null) rank.stickerDocument = media.get();
     }
 
     void endDialog(long id, String label) {
@@ -95,16 +105,17 @@ final class YearStats {
     YearReport finish() {
         result.words = words.top();
         result.emoji = emoji.top();
-        result.stickerList = stickers.top();
+        result.stickerFormat = 1;
+        result.stickerList = topStickers;
         result.generatedAt = System.currentTimeMillis();
         return result;
     }
 
-    private static void addTop(ArrayList<Rank> top, Rank rank) {
-        if (top.size() == 5 && BEST.compare(top.get(4), rank) <= 0) return;
+    private static Rank addTop(ArrayList<Rank> top, Rank rank) {
+        if (top.size() == 5 && BEST.compare(top.get(4), rank) <= 0) return rank;
         top.add(rank);
         top.sort(BEST);
-        if (top.size() > 5) top.remove(5);
+        return top.size() > 5 ? top.remove(5) : null;
     }
 
     private static final class Frequency<T> {
@@ -116,17 +127,19 @@ final class YearStats {
             this.limit = limit;
         }
 
-        void add(T key, long id, String label) {
-            if (!available) return;
+        Rank add(T key, long id, String label) {
+            if (!available) return null;
             Rank rank = counts.get(key);
             if (rank != null) {
                 rank.value++;
             } else if (counts.size() < limit) {
-                counts.put(key, new Rank(id, label, 1));
+                rank = new Rank(id, label, 1);
+                counts.put(key, rank);
             } else {
                 available = false;
                 counts.clear();
             }
+            return rank;
         }
 
         ArrayList<Rank> top() {

@@ -15,7 +15,7 @@
     <string name="RewindHide">Ocultar story</string>
     <string name="RewindHideInfo">Você pode abrir a retrospectiva e reativar o story nas configurações do LinkiGram.</string>
     <string name="RewindPreparing">Preparando retrospectiva</string>
-    <string name="RewindConsent">Carregar até %2$d mensagens de cada uma das %1$d conversas recentes com sua conta do Telegram? O histórico será consultado só para este cálculo. A análise é local e pode ser incompleta.</string>
+    <string name="RewindConsent">Consultar as conversas e o arquivo da sua conta do Telegram para este ano? O LinkiRewind lê o histórico disponível de conversas pessoais e grupos, incluindo mensagens de outros dispositivos e apps. A análise é feita neste dispositivo e pode ser cancelada a qualquer momento.</string>
     <string name="RewindWait">O Telegram pediu uma pausa. Tente em %1$d segundos.</string>
     <string name="RewindPartial">Alguns dados não estão disponíveis. A retrospectiva não foi salva.</string>
     <string name="RewindUnsaved">A retrospectiva não foi salva neste dispositivo.</string>

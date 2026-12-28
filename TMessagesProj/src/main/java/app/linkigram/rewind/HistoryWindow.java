@@ -6,11 +6,24 @@ import java.util.regex.Pattern;
 
 /** Remote IDs are short-lived and scoped to one dialog (message IDs are not globally unique). */
 final class HistoryWindow {
-    static final int CHATS = 20;
-    static final int PAGES = 3;
     static final int PAGE_SIZE = 100;
     private static final Pattern WAIT = Pattern.compile("FLOOD_(?:PREMIUM_)?WAIT_([0-9]+)");
     private final HashSet<Integer> ids = new HashSet<>();
+
+    static final class DialogCursor {
+        private record Position(int date, long peer, int message) {}
+        private final HashSet<Position> visited = new HashSet<>();
+        private int date = Integer.MAX_VALUE;
+
+        boolean advance(int date, long peer, int message) {
+            if (date > this.date) return false;
+            if (date < this.date) {
+                this.date = date;
+                visited.clear();
+            }
+            return visited.add(new Position(date, peer, message));
+        }
+    }
 
     boolean add(int id) {
         return id > 0 && ids.add(id);

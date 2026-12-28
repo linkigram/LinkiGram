@@ -67,7 +67,7 @@ final class RewindExport {
         Context context = activity.getParentActivity();
         RewindDeck.Card card = viewer.card();
         TextCheckCell hide = new TextCheckCell(context);
-        hide.setTextAndCheck(getString(R.string.RewindMask), true, true);
+        hide.setTextAndCheck(getString(R.string.RewindMask), false, true);
         View preview = new View(context) {
             @Override protected void onDraw(Canvas canvas) {
                 viewer.art.draw(canvas, getWidth(), getHeight(), 0, 0, card, 1, 0, hide.isChecked());
@@ -107,7 +107,10 @@ final class RewindExport {
             });
             rows.addView(row, LayoutHelper.createLinear(-1, -2));
         }
-        activity.showDialog(sheet);
+        viewer.art.setPreview(preview);
+        if (activity.showDialog(sheet, dialog -> viewer.art.setPreview(null)) == null) {
+            viewer.art.setPreview(null);
+        }
     }
 
     private void render(RewindViewer viewer, RewindDeck.Card card, boolean hide, Target target) {

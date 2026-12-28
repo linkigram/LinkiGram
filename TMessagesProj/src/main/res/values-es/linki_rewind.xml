@@ -15,7 +15,7 @@
     <string name="RewindHide">Ocultar historia</string>
     <string name="RewindHideInfo">Puedes abrir el resumen y volver a mostrar la historia desde los ajustes de LinkiGram.</string>
     <string name="RewindPreparing">Preparando tu resumen</string>
-    <string name="RewindConsent">¿Cargar hasta %2$d mensajes de cada uno de los %1$d chats recientes con tu cuenta de Telegram? Solo se consultará el historial para este cálculo. El análisis se realiza en tu dispositivo y puede quedar incompleto.</string>
+    <string name="RewindConsent">¿Consultar los chats y el archivo de tu cuenta de Telegram para este año? LinkiRewind lee el historial disponible de chats personales y grupos, incluidos los mensajes de otros dispositivos y apps. El análisis se hace en este dispositivo. Puedes cancelarlo en cualquier momento.</string>
     <string name="RewindWait">Telegram solicita una pausa. Inténtalo en %1$d segundos.</string>
     <string name="RewindPartial">Faltan datos. Este resumen no se ha guardado.</string>
     <string name="RewindUnsaved">Este resumen no se ha guardado en tu dispositivo.</string>

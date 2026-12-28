@@ -15,7 +15,7 @@
     <string name="RewindHide">Ẩn tin</string>
     <string name="RewindHideInfo">Bạn có thể mở tổng kết và hiện lại tin trong cài đặt LinkiGram.</string>
     <string name="RewindPreparing">Đang tổng kết</string>
-    <string name="RewindConsent">Tải tối đa %2$d tin từ mỗi cuộc trò chuyện trong %1$d cuộc gần đây qua tài khoản Telegram? Chỉ truy vấn lịch sử cho lần tính này. Phân tích trên thiết bị và kết quả có thể chưa đầy đủ.</string>
+    <string name="RewindConsent">Quét các cuộc trò chuyện và kho lưu trữ của tài khoản Telegram trong năm này? LinkiRewind đọc lịch sử trò chuyện cá nhân và nhóm hiện có, gồm cả tin từ thiết bị và ứng dụng khác. Phân tích trên thiết bị này. Bạn có thể hủy bất cứ lúc nào.</string>
     <string name="RewindWait">Telegram yêu cầu tạm dừng. Thử lại sau %1$d giây.</string>
     <string name="RewindPartial">Thiếu một số dữ liệu. Chưa lưu tổng kết.</string>
     <string name="RewindUnsaved">Chưa lưu tổng kết trên thiết bị này.</string>

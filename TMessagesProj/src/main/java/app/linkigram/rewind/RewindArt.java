@@ -8,6 +8,7 @@ import android.graphics.RadialGradient;
 import android.graphics.Shader;
 import android.graphics.Typeface;
 import android.graphics.drawable.Drawable;
+import android.util.LongSparseArray;
 import android.text.TextPaint;
 import android.text.TextUtils;
 import android.view.View;
@@ -15,10 +16,17 @@ import android.view.View;
 import androidx.core.content.ContextCompat;
 import androidx.core.graphics.ColorUtils;
 
+import org.telegram.messenger.AndroidUtilities;
+import org.telegram.messenger.FileLoader;
 import org.telegram.messenger.ImageLocation;
 import org.telegram.messenger.ImageReceiver;
 import org.telegram.messenger.MediaDataController;
+import org.telegram.messenger.MessageObject;
+import org.telegram.messenger.MessagesController;
+import org.telegram.messenger.MessagesStorage;
 import org.telegram.messenger.R;
+import org.telegram.tgnet.SerializedData;
+import org.telegram.tgnet.TLObject;
 import org.telegram.tgnet.TLRPC;
 import org.telegram.ui.ActionBar.Theme;
 import org.telegram.ui.Components.AvatarDrawable;
@@ -38,11 +46,14 @@ final class RewindArt {
     private final Paint p = new Paint(Paint.ANTI_ALIAS_FLAG);
     private final TextPaint type = new TextPaint(Paint.ANTI_ALIAS_FLAG | Paint.SUBPIXEL_TEXT_FLAG);
     private final Typeface bold, medium;
-    private final Drawable logo;
+    private final Drawable logo, stickerIcon;
     private final Path path = new Path();
     private final RewindDeck deck;
     private final YearReport r;
     private final ImageReceiver avatar;
+    private final LongSparseArray<ImageReceiver> peers = new LongSparseArray<>();
+    private boolean attached;
+    private View preview;
     private final ImageReceiver[] stickers;
     private final boolean you;
     private final int[] accents;
@@ -79,25 +90,82 @@ final class RewindArt {
         medium = Typeface.create("sans-serif-medium", Typeface.NORMAL);
         type.setTextAlign(Paint.Align.CENTER);
         logo = ContextCompat.getDrawable(host.getContext(), R.drawable.linkigram_brand_mark).mutate();
-        avatar = new ImageReceiver(host);
-        avatar.setCurrentAccount(account);
-        avatar.setInvalidateAll(true);
+        stickerIcon = ContextCompat.getDrawable(host.getContext(), R.drawable.msg_sticker).mutate();
+        avatar = receiver(host, account);
         if (deck.user != null) {
-            AvatarDrawable fallback = new AvatarDrawable();
-            fallback.setInfo(account, deck.user);
-            avatar.setForUserOrChat(deck.user, fallback);
+            setAvatar(avatar, account, deck.user);
         }
+        for (YearReport.Rank contact : r.contacts) addPeer(host, account, contact);
+        if (r.group != null) addPeer(host, account, r.group);
         stickers = new ImageReceiver[r.stickerList.size()];
         for (int i = 0; i < stickers.length; i++) {
-            TLRPC.Document doc = MediaDataController.getInstance(account)
-                    .getStickerByIds(MediaDataController.TYPE_IMAGE).get(r.stickerList.get(i).id);
+            YearReport.Rank rank = r.stickerList.get(i);
+            TLRPC.Document doc = stickerDocument(rank);
+            if (doc == null) {
+                doc = MediaDataController.getInstance(account).getStickerByIds(MediaDataController.TYPE_IMAGE).get(rank.id);
+            }
             if (doc == null) continue;
-            ImageReceiver receiver = stickers[i] = new ImageReceiver(host);
-            receiver.setCurrentAccount(account);
-            receiver.setInvalidateAll(true);
-            receiver.setImage(ImageLocation.getForDocument(doc), "96_96_firstframe", null,
-                    stickerExtension(doc), doc, 1);
+            ImageReceiver receiver = stickers[i] = receiver(host, account);
+            receiver.setAspectFit(true);
+            TLRPC.PhotoSize thumb = FileLoader.getClosestPhotoSizeWithSize(doc.thumbs, 180);
+            ImageLocation thumbnail = thumb == null ? null : ImageLocation.getForDocument(thumb, doc);
+            receiver.setImage(ImageLocation.getForDocument(doc), "192_192_firstframe", thumbnail, "96_96",
+                    null, doc.size, stickerExtension(doc), MessageObject.getInputStickerSet(doc), 1);
         }
+    }
+
+    private static TLRPC.Document stickerDocument(YearReport.Rank rank) {
+        if (rank.stickerDocument == null) return null;
+        SerializedData data = new SerializedData(rank.stickerDocument);
+        try {
+            TLRPC.Document document = TLRPC.Document.TLdeserialize(data, data.readInt32(false), false);
+            return document != null && document.id == rank.id ? document : null;
+        } catch (RuntimeException e) {
+            return null;
+        } finally {
+            data.cleanup();
+        }
+    }
+
+    private ImageReceiver receiver(View host, int account) {
+        ImageReceiver receiver = new ImageReceiver(host);
+        receiver.setCurrentAccount(account);
+        receiver.setInvalidateAll(true);
+        receiver.setAllowLoadingOnAttachedOnly(true);
+        receiver.setDelegate((image, set, thumb, memCache) -> {
+            host.invalidate();
+            if (preview != null) preview.invalidate();
+        });
+        return receiver;
+    }
+
+    private void addPeer(View host, int account, YearReport.Rank rank) {
+        ImageReceiver receiver = receiver(host, account);
+        peers.put(rank.id, receiver);
+        AvatarDrawable fallback = new AvatarDrawable();
+        fallback.setInfo(rank.id, rank.label, null);
+        receiver.setImageBitmap(fallback);
+        MessagesController controller = MessagesController.getInstance(account);
+        TLObject peer = rank.id > 0 ? controller.getUser(rank.id) : controller.getChat(-rank.id);
+        if (peer != null) {
+            setAvatar(receiver, account, peer);
+            return;
+        }
+        MessagesStorage storage = MessagesStorage.getInstance(account);
+        storage.getStorageQueue().postRunnable(() -> {
+            TLObject cached = rank.id > 0 ? storage.getUser(rank.id) : storage.getChat(-rank.id);
+            if (cached != null) AndroidUtilities.runOnUIThread(() -> setAvatar(receiver, account, cached));
+        });
+    }
+
+    private static void setAvatar(ImageReceiver receiver, int account, TLObject peer) {
+        AvatarDrawable fallback = new AvatarDrawable();
+        fallback.setInfo(account, peer);
+        receiver.setForUserOrChat(peer, fallback);
+    }
+
+    void setPreview(View preview) {
+        this.preview = preview;
     }
 
     private static String stickerExtension(TLRPC.Document doc) {
@@ -107,12 +175,18 @@ final class RewindArt {
     }
 
     void attach() {
+        if (attached) return;
+        attached = true;
         avatar.onAttachedToWindow();
+        for (int i = 0; i < peers.size(); i++) peers.valueAt(i).onAttachedToWindow();
         for (ImageReceiver sticker : stickers) if (sticker != null) sticker.onAttachedToWindow();
     }
 
     void detach() {
+        if (!attached) return;
+        attached = false;
         avatar.onDetachedFromWindow();
+        for (int i = 0; i < peers.size(); i++) peers.valueAt(i).onDetachedFromWindow();
         for (ImageReceiver sticker : stickers) if (sticker != null) sticker.onDetachedFromWindow();
     }
 
@@ -201,8 +275,7 @@ final class RewindArt {
                 seal(104, 12, -phase * 9, accent);
                 if (hide || deck.user == null) mark(0, 0, 67);
                 else {
-                    avatar.setImageCoords(-78, -78, 156, 156);
-                    avatar.draw(c);
+                    drawAvatar(avatar, 0, 0, 78);
                 }
                 break;
             case SENT:
@@ -216,9 +289,15 @@ final class RewindArt {
                 break;
             case FRIEND:
                 seal(117, 10, phase * 5, accent);
-                label("01", 0, -4, 112, 145, contrast, true);
+                if (hide) plane(0, 0, 60, contrast);
+                else drawAvatar(peers.get(r.contacts.get(0).id), 0, 0, 86);
                 break;
             case GROUP:
+                if (!hide) {
+                    seal(117, 10, phase * 5, accent);
+                    drawAvatar(peers.get(r.group.id), 0, 0, 86);
+                    break;
+                }
                 for (int i = -1; i <= 1; i++) {
                     float x = i * 87, y = Math.abs(i) * 16;
                     circle(x, y - 28, 29, second);
@@ -298,8 +377,12 @@ final class RewindArt {
             box(19, y - 31, 341, y + 31, radius, soft);
             box(19, y - 31, 19 + 322 * ratio * t, y + 31, radius, mix(soft, accent, .18f));
             if (card.kind == Kind.CONTACTS) {
-                circle(48, y, 18, accent);
-                label(String.valueOf(i + 1), 48, y, 15, 31, contrast, true);
+                if (hide) {
+                    circle(48, y, 18, accent);
+                    label(String.valueOf(i + 1), 48, y, 15, 31, contrast, true);
+                } else {
+                    drawAvatar(peers.get(rank.id), 48, y, 21);
+                }
             } else {
                 label("#", 46, y, 21, 28, accent, true);
             }
@@ -327,12 +410,24 @@ final class RewindArt {
                 float side = size * 1.65f;
                 sticker.setImageCoords(-side / 2, -side / 2, side, side);
                 sticker.draw(c);
+            } else if (card.kind == Kind.STICKERS) {
+                int edge = Math.round(size * .56f);
+                stickerIcon.setBounds(-edge, -edge, edge, edge);
+                stickerIcon.setTint(accent);
+                stickerIcon.draw(c);
             } else {
                 label(card.rank(i, hide), 0, -2, size, size * 1.6f, ink, true);
             }
             c.restore();
             label(deck.numbers.format(card.list.get(i).value), x, y + size + 22, i == 0 ? 24 : 15, i == 0 ? 150 : 72, ink, true);
         }
+    }
+
+    private void drawAvatar(ImageReceiver receiver, float x, float y, int radius) {
+        if (receiver == null) return;
+        receiver.setRoundRadius(radius);
+        receiver.setImageCoords(x - radius, y - radius, radius * 2f, radius * 2f);
+        receiver.draw(c);
     }
 
     private void pair(boolean camera) {

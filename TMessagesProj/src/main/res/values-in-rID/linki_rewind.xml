@@ -15,7 +15,7 @@
     <string name="RewindHide">Sembunyikan cerita</string>
     <string name="RewindHideInfo">Buka rangkuman dan tampilkan lagi cerita melalui pengaturan LinkiGram.</string>
     <string name="RewindPreparing">Menyiapkan rangkuman</string>
-    <string name="RewindConsent">Muat hingga %2$d pesan dari masing-masing %1$d obrolan terbaru lewat akun Telegram Anda? Riwayat hanya diminta untuk penghitungan ini. Analisis tetap di perangkat dan hasilnya mungkin belum lengkap.</string>
+    <string name="RewindConsent">Pindai obrolan dan arsip akun Telegram Anda untuk tahun ini? LinkiRewind membaca riwayat obrolan pribadi dan grup yang tersedia, termasuk pesan dari perangkat dan aplikasi lain. Analisis tetap di perangkat ini. Anda dapat membatalkannya kapan saja.</string>
     <string name="RewindWait">Telegram meminta jeda. Coba lagi dalam %1$d detik.</string>
     <string name="RewindPartial">Sebagian data tidak tersedia. Rangkuman tidak disimpan.</string>
     <string name="RewindUnsaved">Rangkuman tidak disimpan di perangkat ini.</string>

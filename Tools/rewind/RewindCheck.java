@@ -52,9 +52,9 @@ public final class RewindCheck {
         stats.endDialog(-10, "Group");
         stats.emoji("🌈");
         stats.emoji("🌈");
-        stats.sticker(13, "🌈");
-        stats.sticker(14, "🌈");
-        stats.sticker(14, "🌈");
+        stats.sticker(13, () -> new byte[]{13});
+        stats.sticker(14, () -> new byte[]{14});
+        stats.sticker(14, () -> { throw new AssertionError("serialize once"); });
         YearReport r = stats.finish();
         check(r.sent == 29 && r.received == 2 && r.scannedChats == 9, "totals");
         check(r.contacts.size() == 5 && r.contacts.get(0).id == 7 && r.contacts.get(4).id == 3, "rank");
@@ -63,6 +63,8 @@ public final class RewindCheck {
         check(r.words.get(0).label.equals("привет") && r.words.get(0).value == 56, "words");
         check(r.words.stream().noneMatch(w -> w.label.equals("example") || w.label.equals("ignored")), "exclude urls, email and inbound text");
         check(r.emoji.get(0).value == 2 && r.stickerList.size() == 2 && r.stickerList.get(0).value == 2, "emoji vs sticker IDs");
+        check(r.stickerList.get(0).stickerDocument[0] == 14 && r.stickerList.get(0).label.isEmpty(),
+                "top sticker retains its own media reference");
         check(r.longestDialog == -10 && r.longestMessage == 4 && r.longestLength == "Longest 🚀 message here https://example.com/hidden user@example.org".length() - 1, "message length by code point");
         check(r.title() == YearReport.Title.NIGHT, "night title");
         r.stickers = 10;
@@ -113,6 +115,10 @@ public final class RewindCheck {
         check(a.add(1) && !a.add(1) && a.contains(1) && !a.contains(2) && b.add(1), "per-dialog dedup");
         check(HistoryWindow.floodSeconds(420, "FLOOD_WAIT_123") == 123, "flood");
         check(HistoryWindow.floodSeconds(420, "FLOOD_PREMIUM_WAIT_14") == 14, "premium flood");
+        HistoryWindow.DialogCursor cursor = new HistoryWindow.DialogCursor();
+        check(cursor.advance(99, 1, 2) && cursor.advance(99, 2, 2), "same second, different dialog");
+        check(!cursor.advance(99, 1, 2), "no repeated dialog page");
+        check(cursor.advance(98, 1, 2) && !cursor.advance(99, 3, 2), "only paginates backwards");
         check(HistoryWindow.floodSeconds(400, "BAD_REQUEST") == 0, "other error");
     }
 

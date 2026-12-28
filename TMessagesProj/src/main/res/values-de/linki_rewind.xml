@@ -15,7 +15,7 @@
     <string name="RewindHide">Story ausblenden</string>
     <string name="RewindHideInfo">In den LinkiGram-Einstellungen kannst du den Rückblick öffnen und die Story wieder einblenden.</string>
     <string name="RewindPreparing">Rückblick wird erstellt</string>
-    <string name="RewindConsent">Über dein Telegram-Konto bis zu %2$d Nachrichten aus jeweils %1$d kürzlich aktiven Chats abrufen? Der Verlauf wird nur für diese Berechnung geladen. Die Auswertung bleibt auf deinem Gerät. Das Ergebnis kann unvollständig sein.</string>
+    <string name="RewindConsent">Die Chats und das Archiv deines Telegram-Kontos für dieses Jahr durchsuchen? LinkiRewind liest den verfügbaren Verlauf von Einzel- und Gruppenchats, auch Nachrichten von anderen Geräten und Apps. Die Auswertung bleibt auf diesem Gerät. Du kannst sie jederzeit abbrechen.</string>
     <string name="RewindWait">Telegram hat eine Pause angefordert. Versuche es in %1$d Sekunden erneut.</string>
     <string name="RewindPartial">Einige Daten fehlen. Der Rückblick wurde nicht gespeichert.</string>
     <string name="RewindUnsaved">Der Rückblick wurde auf diesem Gerät nicht gespeichert.</string>

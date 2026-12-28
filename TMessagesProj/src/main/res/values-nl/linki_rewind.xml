@@ -15,7 +15,7 @@
     <string name="RewindHide">Verhaal verbergen</string>
     <string name="RewindHideInfo">Je kunt het overzicht openen en het verhaal weer tonen in de LinkiGram-instellingen.</string>
     <string name="RewindPreparing">Overzicht maken</string>
-    <string name="RewindConsent">Via je Telegram-account maximaal %2$d berichten uit elk van %1$d recente chats laden? Alleen voor deze berekening wordt de geschiedenis opgehaald. De analyse blijft op je apparaat en kan onvolledig zijn.</string>
+    <string name="RewindConsent">De chats en het archief van je Telegram-account voor dit jaar bekijken? LinkiRewind leest de beschikbare geschiedenis van privé- en groepschats, ook berichten van andere apparaten en apps. De analyse blijft op dit apparaat. Je kunt op elk moment annuleren.</string>
     <string name="RewindWait">Telegram vraagt om een pauze. Probeer het over %1$d seconden opnieuw.</string>
     <string name="RewindPartial">Sommige gegevens ontbreken. Het overzicht is niet opgeslagen.</string>
     <string name="RewindUnsaved">Het overzicht is niet op je apparaat opgeslagen.</string>

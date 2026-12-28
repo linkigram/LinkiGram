@@ -15,7 +15,7 @@
     <string name="RewindHide">스토리 숨기기</string>
     <string name="RewindHideInfo">LinkiGram 설정에서 결산을 열고 스토리를 다시 표시할 수 있습니다.</string>
     <string name="RewindPreparing">결산 준비 중</string>
-    <string name="RewindConsent">Telegram 계정으로 최근 대화 %1$d개에서 각각 최대 %2$d개의 메시지를 불러올까요? 이번 계산에만 기록을 요청합니다. 분석은 기기에서 진행되며 결과가 불완전할 수 있습니다.</string>
+    <string name="RewindConsent">선택한 연도의 Telegram 계정 대화와 보관함을 확인할까요? LinkiRewind는 다른 기기와 앱에서 보낸 메시지를 포함해 사용 가능한 개인 및 그룹 대화 기록을 읽습니다. 분석은 이 기기에서 진행되며 언제든지 취소할 수 있습니다.</string>
     <string name="RewindWait">Telegram이 대기를 요청했습니다. %1$d초 후 다시 시도하세요.</string>
     <string name="RewindPartial">일부 데이터가 없어 결산을 저장하지 못했습니다.</string>
     <string name="RewindUnsaved">기기에 결산이 저장되지 않았습니다.</string>

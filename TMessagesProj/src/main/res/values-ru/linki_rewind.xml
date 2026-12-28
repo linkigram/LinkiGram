@@ -15,7 +15,7 @@
     <string name="RewindHide">Скрыть историю</string>
     <string name="RewindHideInfo">Итоги можно открыть в настройках LinkiGram и там же вернуть историю.</string>
     <string name="RewindPreparing">Подводим итоги</string>
-    <string name="RewindConsent">Загрузить до %2$d сообщений из каждого из %1$d недавних чатов через ваш аккаунт Telegram? История будет запрошена только для этого пересчёта. Анализ выполняется на устройстве. Итоги могут остаться неполными.</string>
+    <string name="RewindConsent">Проверить чаты и архив вашего аккаунта Telegram за выбранный год? LinkiRewind прочитает доступную историю личных чатов и групп, включая сообщения из других приложений и устройств. Анализ выполняется на этом устройстве. Его можно отменить в любой момент.</string>
     <string name="RewindWait">Telegram запросил паузу. Повторите через %1$d сек.</string>
     <string name="RewindPartial">Часть данных недоступна. Эти итоги не сохранены.</string>
     <string name="RewindUnsaved">Эти итоги не сохранены на устройстве.</string>

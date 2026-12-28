@@ -141,8 +141,7 @@ public final class RewindSettings extends UniversalFragment {
             dialog.setMessage(formatString(R.string.RewindWait, (wait + 999) / 1000))
                     .setPositiveButton(getString(R.string.OK), null);
         } else {
-            dialog.setMessage(formatString(R.string.RewindConsent, HistoryWindow.CHATS,
-                            HistoryWindow.PAGE_SIZE * HistoryWindow.PAGES))
+            dialog.setMessage(getString(R.string.RewindConsent))
                     .setNegativeButton(getString(R.string.Cancel), null)
                     .setPositiveButton(getString(R.string.RewindRefresh), (d, which) -> start.run());
         }

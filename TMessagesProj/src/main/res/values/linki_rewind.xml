@@ -16,7 +16,7 @@
     <string name="RewindHide">Hide story</string>
     <string name="RewindHideInfo">You can reopen the recap in LinkiGram settings and turn the story back on there.</string>
     <string name="RewindPreparing">Preparing your recap</string>
-    <string name="RewindConsent">Read up to %2$d messages per chat in up to %1$d recent chats using your Telegram account? Only this run will use the network for history. Analysis stays on your device. Results may still be incomplete.</string>
+    <string name="RewindConsent">Scan your Telegram account’s chats and archive for this year? LinkiRewind reads personal and group chat history available to your account, including messages sent from other devices or apps. Analysis stays on this device. You can cancel at any time.</string>
     <string name="RewindWait">Telegram requested a pause. Try again in %1$d seconds.</string>
     <string name="RewindPartial">Some data was unavailable. This recap was not saved.</string>
     <string name="RewindUnsaved">This recap was not saved on your device.</string>

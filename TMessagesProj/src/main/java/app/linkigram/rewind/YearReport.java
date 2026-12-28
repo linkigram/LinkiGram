@@ -8,6 +8,7 @@ import java.util.ArrayList;
 @Keep
 final class YearReport {
     int year;
+    int stickerFormat;
     String zone;
     long generatedAt;
     int scannedChats, remoteAdded;
@@ -36,6 +37,7 @@ final class YearReport {
         long id;
         String label;
         long value;
+        byte[] stickerDocument;
 
         Rank(long id, String label, long value) {
             this.id = id;

@@ -15,7 +15,7 @@
     <string name="RewindHide">Nascondi storia</string>
     <string name="RewindHideInfo">Puoi aprire il riepilogo e riattivare la storia nelle impostazioni di LinkiGram.</string>
     <string name="RewindPreparing">Preparazione del riepilogo</string>
-    <string name="RewindConsent">Caricare fino a %2$d messaggi da ciascuna delle %1$d chat recenti tramite il tuo account Telegram? La cronologia sarà richiesta solo per questo calcolo. L’analisi è locale e può restare incompleta.</string>
+    <string name="RewindConsent">Vuoi analizzare le chat e l’archivio del tuo account Telegram per quest’anno? LinkiRewind legge la cronologia disponibile delle chat personali e dei gruppi, anche i messaggi di altri dispositivi e app. L’analisi avviene su questo dispositivo e puoi annullarla in qualsiasi momento.</string>
     <string name="RewindWait">Telegram ha chiesto una pausa. Riprova tra %1$d secondi.</string>
     <string name="RewindPartial">Alcuni dati mancano. Il riepilogo non è stato salvato.</string>
     <string name="RewindUnsaved">Il riepilogo non è stato salvato sul dispositivo.</string>

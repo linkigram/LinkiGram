@@ -15,7 +15,7 @@
     <string name="RewindHide">隱藏限時動態</string>
     <string name="RewindHideInfo">你可以在 LinkiGram 設定中開啟年度回顧並重新顯示限時動態。</string>
     <string name="RewindPreparing">正在準備年度回顧</string>
-    <string name="RewindConsent">要透過你的 Telegram 帳號從最近 %1$d 個對話各讀取最多 %2$d 則訊息嗎？只會為這次統計要求歷史紀錄。分析在本機完成，結果仍可能不完整。</string>
+    <string name="RewindConsent">要掃描 Telegram 帳號中所選年份的對話與封存嗎？LinkiRewind 會讀取可用的私人和群組對話紀錄，包括從其他裝置及應用程式傳送的訊息。分析在本機進行，你可以隨時取消。</string>
     <string name="RewindWait">Telegram 要求暫停，請於 %1$d 秒後再試。</string>
     <string name="RewindPartial">部分資料無法取得，未儲存這次回顧。</string>
     <string name="RewindUnsaved">這次回顧未儲存在本機。</string>

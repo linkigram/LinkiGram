@@ -15,7 +15,7 @@
     <string name="RewindHide">Hikâyeyi gizle</string>
     <string name="RewindHideInfo">LinkiGram ayarlarından özeti açıp hikâyeyi tekrar gösterebilirsin.</string>
     <string name="RewindPreparing">Özet hazırlanıyor</string>
-    <string name="RewindConsent">Telegram hesabından en son %1$d sohbetin her birinden en fazla %2$d mesaj alınsın mı? Geçmiş yalnızca bu hesaplama için istenir. Analiz cihazında yapılır ve eksik kalabilir.</string>
+    <string name="RewindConsent">Telegram hesabının sohbetleri ve arşivi bu yıl için taransın mı? LinkiRewind, diğer cihaz ve uygulamalardan gönderilenler dahil, erişilebilen özel sohbet ve grup geçmişini okur. Analiz bu cihazda yapılır. İstediğin zaman iptal edebilirsin.</string>
     <string name="RewindWait">Telegram beklemeni istiyor. %1$d saniye sonra tekrar dene.</string>
     <string name="RewindPartial">Bazı verilere ulaşılamadı. Özet kaydedilmedi.</string>
     <string name="RewindUnsaved">Özet cihazına kaydedilmedi.</string>

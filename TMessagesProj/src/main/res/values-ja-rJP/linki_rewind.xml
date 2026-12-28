@@ -15,7 +15,7 @@
     <string name="RewindHide">ストーリーを非表示</string>
     <string name="RewindHideInfo">LinkiGramの設定からまとめを開き、ストーリーを再表示できます。</string>
     <string name="RewindPreparing">集計中</string>
-    <string name="RewindConsent">Telegramアカウントで最近の%1$d件のチャットから各最大%2$d件のメッセージを取得しますか？履歴の取得は今回のみです。分析は端末内で行い、結果は一部に限られる場合があります。</string>
+    <string name="RewindConsent">選択した年のTelegramアカウントのチャットとアーカイブを確認しますか？LinkiRewindは、他の端末やアプリから送信したメッセージを含む、利用可能な個人・グループチャットの履歴を読み取ります。分析はこの端末内で行い、いつでもキャンセルできます。</string>
     <string name="RewindWait">Telegramの制限により、%1$d秒後に再試行してください。</string>
     <string name="RewindPartial">一部のデータを利用できず、まとめは保存されませんでした。</string>
     <string name="RewindUnsaved">このまとめは端末に保存されませんでした。</string>
