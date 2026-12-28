@@ -20,6 +20,7 @@ def test_privacy_guards():
                    user.index("            registeredForPush = preferences.getBoolean")]
     clear_start = user.index("    public void clearConfig()")
     reset = user[clear_start:user.index("        sharingMyLocationUntil = 0;", clear_start)]
+    reset = reset.replace("app.linkigram.rewind.RewindPlayback.logout(currentAccount);", "")
     typing = controller[controller.index("        boolean stickerAsTyping ="):
                         controller.index("        final long selfId =", controller.index("        boolean stickerAsTyping ="))]
     guard = archive[archive.index("    private static boolean canArchive("):
@@ -97,11 +98,17 @@ class Privacy {
     public static void main(String[] args) {
         Privacy ghost = new Privacy(), normal = new Privacy();
         ghost.config.setGhostPreferences(UserConfig.PRESENCE_OFFLINE, true);
+        ghost.config.setHiddenReceipts(true, false);
+        assert ghost.config.hidesReads() && !ghost.config.hidesStories();
+        assert !normal.config.hidesReads() && !normal.config.hidesStories();
         UserConfig restarted = new UserConfig();
         restarted.load(ghost.config);
+        assert restarted.hidesReads() && !restarted.hidesStories();
+        restarted.setHiddenReceipts(false, true);
+        assert !restarted.hidesReads() && restarted.hidesStories() && restarted.isTypingHidden();
         assert restarted.getPresenceMode() == UserConfig.PRESENCE_OFFLINE && restarted.isTypingHidden();
         assert normal.sendTyping(0) && !ghost.sendTyping(0);
-        for (int action = 1; action <= 11; action++) assert ghost.sendTyping(action);
+        for (int action = 1; action <= 11; action++) assert !ghost.sendTyping(action) && normal.sendTyping(action);
         NekoConfig.disableChoosingSticker.enabled = true;
         assert !ghost.sendTyping(10) && normal.sendTyping(10);
         ghost.updateSessionPresence(3000);
@@ -207,3 +214,66 @@ def test_archive_ownership():
 if __name__ == "__main__":
     test_privacy_guards()
     test_archive_ownership()
+
+
+def test_ghost_request_filter(tmp_path):
+    """Run the production filter against synthetic request types and two accounts."""
+    import re
+    source = (JAVA / "org/telegram/tgnet/GhostRequests.java").read_text(encoding="utf-8")
+    source = source[source.index("import java.util."):]
+    types = sorted(set(re.findall(r"TLRPC\.(TL_\w+)", source)))
+    declarations = "".join("static class " + name + " extends TLObject {boolean increment;}" for name in types)
+    fixture = tmp_path / "GhostRequests.java"
+    fixture.write_text(source + """
+class TLObject {}
+class TLRPC { """ + declarations + """ }
+class TL_account { static class updateStatus extends TLObject {boolean offline;} }
+class TL_stories {
+    static class TL_stories_readStories extends TLObject {}
+    static class TL_stories_incrementStoryViews extends TLObject {}
+}
+class UserConfig {
+    static final int PRESENCE_OFFLINE = 1;
+    static final UserConfig[] users = {new UserConfig(), new UserConfig()};
+    static UserConfig getInstance(int id) { return users[id]; }
+    boolean typing, stories, reads;
+    int presence;
+    int getPresenceMode() { return presence; }
+    boolean isTypingHidden() { return typing; }
+    boolean hidesStories() { return stories; }
+    boolean hidesReads() { return reads; }
+}
+class Verify {
+    public static void main(String[] args) {
+        UserConfig user = UserConfig.users[1];
+        user.reads = true;
+        for (TLObject req : List.of(new TLRPC.TL_messages_readHistory(),
+                new TLRPC.TL_channels_readHistory(), new TLRPC.TL_messages_readDiscussion(),
+                new TLRPC.TL_messages_readEncryptedHistory(), new TLRPC.TL_messages_readSavedHistory(),
+                new TLRPC.TL_messages_readMessageContents(), new TLRPC.TL_channels_readMessageContents(),
+                new TLRPC.TL_messages_readReactions(), new TLRPC.TL_messages_readMentions())) {
+            assert GhostRequests.block(1, req) && !GhostRequests.block(0, req);
+            assert !GhostRequests.block(1, GhostRequests.read(req, true));
+            assert GhostRequests.block(1, req);
+        }
+        var views = new TLRPC.TL_messages_getMessagesViews();
+        views.increment = true;
+        assert !GhostRequests.block(1, views) && !views.increment;
+        var status = new TL_account.updateStatus();
+        assert !GhostRequests.block(1, status);
+        user.presence = 1;
+        assert GhostRequests.block(1, status);
+        status.offline = true;
+        assert !GhostRequests.block(1, status);
+        assert !GhostRequests.block(1, new TL_stories.TL_stories_readStories());
+        user.stories = true;
+        assert GhostRequests.block(1, new TL_stories.TL_stories_incrementStoryViews());
+        assert !GhostRequests.block(1, new TLRPC.TL_messages_setTyping());
+        user.typing = true;
+        assert GhostRequests.block(1, new TLRPC.TL_messages_setEncryptedTyping());
+        assert !GhostRequests.block(1, new TLObject());
+    }
+}
+""".replace("List.of(", "java.util.List.of("), encoding="utf-8")
+    run(["javac", str(fixture)], check=True, timeout=30)
+    run(["java", "-ea", "-cp", str(tmp_path), "Verify"], check=True, timeout=30)

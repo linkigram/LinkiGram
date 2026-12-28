@@ -16,6 +16,12 @@ import java.util.Set;
 
 public interface SharedPreferences {
     Map<String, ?> getAll();
+    default boolean getBoolean(String key, boolean fallback) {
+        return getAll().containsKey(key) ? (boolean) getAll().get(key) : fallback;
+    }
+    default int getInt(String key, int fallback) {
+        return getAll().containsKey(key) ? (int) getAll().get(key) : fallback;
+    }
     Editor edit();
     interface Editor {
         Editor putBoolean(String key, boolean value);
@@ -216,5 +222,10 @@ def test_portable_linkigram_settings_backup(tmp_path):
 
     root = Path(__file__).resolve().parents[1]
     source = root / "TMessagesProj/src/main/java/app/exteraless/backup/LinkiSettingsBackup.java"
+    sources.extend(str(source.parent / name) for name in ("SyncArchive.java", "SyncSettings.java"))
+    sources.append(str(root / "tests/SyncArchiveTest.java"))
     subprocess.run([javac, "-cp", gson, "-d", str(tmp_path), str(source), *sources], check=True, timeout=30)
     subprocess.run([java, "-cp", os.pathsep.join((str(tmp_path), gson)), "BackupFixture"], check=True, timeout=30)
+
+    subprocess.run([java, "-ea", "-cp", os.pathsep.join((str(tmp_path), gson)),
+                    "app.exteraless.backup.SyncArchiveTest"], check=True, timeout=30)
