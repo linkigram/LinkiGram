@@ -1,11 +1,11 @@
 <div align="center">
   <img src="TMessagesProj/src/main/res/drawable-nodpi/linkigram_about_icon.png" width="160" alt="Значок LinkiGram с котом">
-  <h1>LinkiGram 3.2 (13.3.1)</h1>
+  <h1>LinkiGram 3.3 (13.3.1)</h1>
   <p>Неофициальный клиент Telegram для Android</p>
   <a href="https://t.me/linkirelease">@linkirelease</a> · <a href="#english">English</a>
 </div>
 
-LinkiGram 3.2 (13.3.1) основан на Telegram для Android через exteraless.
+LinkiGram 3.3 (13.3.1) основан на Telegram для Android через exteraless.
 Клиент использует пакет `app.linkigram.messenger` и требует Android 7.0 или новее.
 
 ## Возможности
@@ -21,9 +21,9 @@ LinkiGram 3.2 (13.3.1) основан на Telegram для Android через ex
 
 ## Установка
 
-Подписанная сборка для ARM64 с кодом версии `202612131` доступна в артефакте `linkigram-recode-arm64` в GitHub Actions.
+Подписанная сборка для ARM64 с кодом версии `202612281` доступна в артефакте `linkigram-recode-arm64` в GitHub Actions.
 APK с тем же релизным сертификатом можно установить поверх предыдущего LinkiGram
-с сохранением данных. [Изменения LinkiGram 3.2 (13.3.1)](CHANGELOG-3.2.md)
+с сохранением данных. [Изменения LinkiGram 3.3 (13.3.1)](CHANGELOG-3.3.md)
 
 ## Сборка из исходников
 
@@ -61,7 +61,7 @@ NATIVE_TARGET=arm64-v8a ./gradlew :TMessagesProj:assembleDebug
 
 ## English
 
-LinkiGram 3.2 (13.3.1) is an unofficial Telegram client based on
+LinkiGram 3.3 (13.3.1) is an unofficial Telegram client based on
 Telegram for Android via exteraless. The application ID is `app.linkigram.messenger`.
 The client requires Android 7.0 or later.
 
@@ -70,9 +70,9 @@ a Material 3 music player, and support for `.plugin`, `.elyx`, and `.eaf`.
 Installed plugins have full SDK access. Plugin Guard scans readable code
 locally before installation and startup.
 
-Download the signed ARM64 APK (version code `202612131`) from the `linkigram-recode-arm64` artifact.
+Download the signed ARM64 APK (version code `202612281`) from the `linkigram-recode-arm64` artifact.
 Using the same release certificate allows the APK to update an existing
-LinkiGram installation in place. [LinkiGram 3.2 (13.3.1) changelog](CHANGELOG-3.2.md)
+LinkiGram installation in place. [LinkiGram 3.3 (13.3.1) changelog](CHANGELOG-3.3.md)
 
 For a local build, install JDK 21, Python 3.11 and the Android tools listed
 above, clone the branch with submodules, configure `local.properties`, and
