@@ -165,6 +165,7 @@ public class SecretChatHelper extends BaseController {
     }
 
     public void sendMessagesReadMessage(TLRPC.EncryptedChat encryptedChat, ArrayList<Long> random_ids, TLRPC.Message resendMessage) {
+        if (getUserConfig().hidesReads()) return;
         if (!(encryptedChat instanceof TLRPC.TL_encryptedChat)) {
             return;
         }

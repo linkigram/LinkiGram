@@ -17,7 +17,7 @@ import org.telegram.ui.Cells.TextInfoPrivacyCell;
 import org.telegram.ui.PrivacyControlActivity;
 
 public final class GhostModeActivity extends BaseNekoSettingsActivity {
-    private int offlineRow, onlineRow, typingRow, infoRow, lastSeenRow;
+    private int offlineRow, onlineRow, typingRow, readsRow, storiesRow, infoRow, lastSeenRow;
 
     @Override
     protected void updateRows() {
@@ -25,6 +25,8 @@ public final class GhostModeActivity extends BaseNekoSettingsActivity {
         offlineRow = addRow("LinkiGhostOffline");
         onlineRow = addRow("LinkiGhostOnline");
         typingRow = addRow("LinkiGhostHideTyping");
+        readsRow = addRow("LinkiHideReads");
+        storiesRow = addRow("LinkiHideStories");
         infoRow = addRow();
         lastSeenRow = addRow("PrivacyLastSeen");
     }
@@ -57,6 +59,10 @@ public final class GhostModeActivity extends BaseNekoSettingsActivity {
             PrivacyControlActivity privacy = new PrivacyControlActivity(ContactsController.PRIVACY_RULES_TYPE_LASTSEEN, false);
             privacy.setCurrentAccount(currentAccount);
             presentFragment(privacy);
+        } else if (position == readsRow || position == storiesRow) {
+            config.setHiddenReceipts(config.hidesReads() ^ (position == readsRow),
+                    config.hidesStories() ^ (position == storiesRow));
+            listAdapter.notifyItemChanged(position);
         } else if (position == typingRow) {
             config.setGhostPreferences(config.getPresenceMode(), !config.isTypingHidden());
             ((TextCheckCell) view).setChecked(config.isTypingHidden());
@@ -87,7 +93,11 @@ public final class GhostModeActivity extends BaseNekoSettingsActivity {
                     ((TextCell) holder.itemView).setTextAndIcon(getString(R.string.PrivacyLastSeen), R.drawable.msg_settings, false);
                 } else {
                     TextCheckCell cell = (TextCheckCell) holder.itemView;
-                    if (position == typingRow) {
+                    if (position == readsRow || position == storiesRow) {
+                        boolean reads = position == readsRow;
+                        cell.setTextAndCheck(getString(reads ? R.string.LinkiHideReads : R.string.LinkiHideStories),
+                                reads ? config.hidesReads() : config.hidesStories(), reads);
+                    } else if (position == typingRow) {
                         cell.setTextAndCheck(getString(R.string.LinkiGhostHideTyping), config.isTypingHidden(), false);
                     } else {
                         boolean offline = position == offlineRow;

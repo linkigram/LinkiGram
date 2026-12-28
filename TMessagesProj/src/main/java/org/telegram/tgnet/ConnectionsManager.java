@@ -471,6 +471,16 @@ public class ConnectionsManager extends BaseController {
 
         try {
             final TLObject normalizedObject = FeedRequestNormalizer.normalize(currentAccount, pluginRequest);
+            if (GhostRequests.block(currentAccount, normalizedObject)) {
+                TLRPC.TL_error blocked = new TLRPC.TL_error();
+                blocked.code = -1;
+                blocked.text = "LOCAL_GHOST_MODE";
+                Utilities.stageQueue.postRunnable(() -> {
+                    if (onComplete != null) onComplete.run(null, blocked);
+                    if (onCompleteTimestamp != null) onCompleteTimestamp.run(null, blocked, 0);
+                });
+                return;
+            }
             NativeByteBuffer buffer = new NativeByteBuffer(normalizedObject.getObjectSize());
             normalizedObject.serializeToStream(buffer);
             normalizedObject.freeResources();

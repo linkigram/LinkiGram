@@ -208,6 +208,57 @@ public class AyuMessagesController {
         return sameMedia;
     }
 
+    // Called only for server deletion updates, on the account storage queue before DELETE.
+    public void archiveRemoved(int account, long owner, long peer, ArrayList<Integer> ids) {
+        if (owner == 0 || UserConfig.getInstance(account).getClientUserId() != owner
+                || !NaConfig.INSTANCE.getEnableSaveDeletedMessages().Bool() || ids.isEmpty()) return;
+        var storage = org.telegram.messenger.MessagesStorage.getInstance(account);
+        var controller = MessagesController.getInstance(account);
+        var dialogs = storage.getDialogIdsToUpdate(peer, ids);
+        if (dialogs == null) return;
+        for (long dialog : dialogs) {
+            if (DialogObject.isUserDialog(dialog)) {
+                if (!AyuDeletedDialogs.isEnabledFor(account, dialog)) continue;
+            } else {
+                if (!DialogObject.isChatDialog(dialog)) continue;
+                var chat = controller.getChat(-dialog);
+                if (chat == null || chat.noforwards || !AyuSavePreferences.saveInDialogFolder(account, dialog)) continue;
+                boolean broadcast = org.telegram.messenger.ChatObject.isChannel(chat) && !chat.megagroup;
+                if (!(broadcast ? NaConfig.INSTANCE.getSaveDeletedInChannels()
+                        : NaConfig.INSTANCE.getSaveDeletedInGroups()).Bool()) continue;
+            }
+            var rows = tw.nekomimi.nekogram.helpers.MessageHelper.getInstance(account)
+                    .getMessagesStorageMessages(dialog, ids);
+            if (rows == null) continue;
+            ArrayList<Integer> saved = new ArrayList<>();
+            for (var message : rows) {
+                if (message.out || message.id <= 0 || !canArchive(message)
+                        || !(message instanceof TLRPC.TL_message)) continue;
+                message.dialog_id = dialog;
+                var prefs = new AyuSavePreferences(message, account, dialog,
+                        MessageObject.getTopicId(account, message, controller.isForum(dialog)),
+                        message.id, (int) (System.currentTimeMillis() / 1000));
+                if (prefs.getUserId() != owner || prefs.getFromUserId() == owner
+                        || AyuSavePreferences.isSaveDeletedSkipped(dialog, prefs.getFromUserId())) continue;
+                var sender = controller.getUser(prefs.getFromUserId());
+                if (sender != null && sender.bot && dialog < 0 && !NaConfig.INSTANCE.getSaveDeletedMessageForBot().Bool()) continue;
+                if (deletedMessageDao.exists(owner, dialog, prefs.getTopicId(), message.id)) continue;
+                long key = deletedMessageDao.insert(buildDeletedMessage(prefs, new ArrayList<>()));
+                if (key < 0) continue;
+                saved.add(message.id);
+                if (message.reactions != null) processDeletedReactions(key, message.reactions, deletedMessageDao);
+            }
+            if (!saved.isEmpty()) AndroidUtilities.runOnUIThread(() -> {
+                if (UserConfig.getInstance(account).getClientUserId() != owner) return;
+                NotificationCenter.getInstance(account).postNotificationName(
+                        AyuConstants.MESSAGES_DELETED_NOTIFICATION, dialog, saved);
+                com.radolyn.ayugram.proprietary.AyuHistoryHook.doHookAsync(account,
+                        java.util.Collections.min(saved), java.util.Collections.max(saved), dialog,
+                        Math.min(200, saved.size()), 0, 0, false, 0, false);
+            });
+        }
+    }
+
     public void saveSnapshotMessage(AyuSavePreferences prefs, DeletedMessageDao dao, List<File> snapshotFiles) {
         if (!AyuDeletedDialogs.canKeepLocalCopy(prefs.getAccountId(), prefs.getDialogId())
                 || !canArchive(prefs.getMessage())) {

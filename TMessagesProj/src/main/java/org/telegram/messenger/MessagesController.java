@@ -1285,6 +1285,7 @@ public class MessagesController extends BaseController implements NotificationCe
     public static int PROMO_TYPE_OTHER = 2;
 
     private static class ReadTask {
+        boolean manual;
         public long dialogId;
         public long replyId;
         public long monoForumPeerId;
@@ -11954,7 +11955,7 @@ public class MessagesController extends BaseController implements NotificationCe
         // Filter before allocating per-thread state, including secret chats. Choosing a
         // sticker can also be mapped to a text typing action by the existing preference.
         boolean stickerAsTyping = action == 10 && NekoConfig.disableChoosingSticker.Bool();
-        if ((action == 0 || stickerAsTyping) && getUserConfig().isTypingHidden()) {
+        if (getUserConfig().isTypingHidden()) {
             return false;
         }
         final long selfId = getUserConfig().getClientUserId();
@@ -15386,7 +15387,7 @@ public class MessagesController extends BaseController implements NotificationCe
             req.msg_id = (int) task.replyId;
             req.peer = getInputPeer(task.dialogId);
             req.read_max_id = task.maxId;
-            getConnectionsManager().sendRequest(req, (response, error) -> {
+            getConnectionsManager().sendRequest(org.telegram.tgnet.GhostRequests.read(req, task.manual), (response, error) -> {
 
             });
         } else if (!DialogObject.isEncryptedDialog(task.dialogId)) {
@@ -15410,7 +15411,7 @@ public class MessagesController extends BaseController implements NotificationCe
                 request.max_id = task.maxId;
                 req = request;
             }
-            getConnectionsManager().sendRequest(req, (response, error) -> {
+            getConnectionsManager().sendRequest(org.telegram.tgnet.GhostRequests.read(req, task.manual), (response, error) -> {
                 if (error == null) {
                     if (response instanceof TLRPC.TL_messages_affectedMessages) {
                         TLRPC.TL_messages_affectedMessages res = (TLRPC.TL_messages_affectedMessages) response;
@@ -15420,13 +15421,13 @@ public class MessagesController extends BaseController implements NotificationCe
             });
         } else {
             TLRPC.EncryptedChat chat = getEncryptedChat(DialogObject.getEncryptedChatId(task.dialogId));
-            if (chat.auth_key != null && chat.auth_key.length > 1 && chat instanceof TLRPC.TL_encryptedChat) {
+            if (chat != null && chat.auth_key != null && chat.auth_key.length > 1 && chat instanceof TLRPC.TL_encryptedChat) {
                 TLRPC.TL_messages_readEncryptedHistory req = new TLRPC.TL_messages_readEncryptedHistory();
                 req.peer = new TLRPC.TL_inputEncryptedChat();
                 req.peer.chat_id = chat.id;
                 req.peer.access_hash = chat.access_hash;
                 req.max_date = task.maxDate;
-                getConnectionsManager().sendRequest(req, (response, error) -> {
+                getConnectionsManager().sendRequest(org.telegram.tgnet.GhostRequests.read(req, task.manual), (response, error) -> {
 
                 });
             }
@@ -15497,6 +15498,14 @@ public class MessagesController extends BaseController implements NotificationCe
     }
 
     public void markDialogAsRead(long dialogId, int maxPositiveId, int maxNegativeId, int maxDate, boolean popup, long threadId, int countDiff, boolean readNow, int scheduledCount) {
+        if (!getUserConfig().hidesReads()) markRead(dialogId, maxPositiveId, maxNegativeId, maxDate, popup, threadId, countDiff, readNow, scheduledCount, false);
+    }
+
+    public void markReadExplicitly(long dialogId, int maxPositiveId, int maxNegativeId, int maxDate, boolean popup, long threadId, int countDiff, boolean readNow, int scheduledCount) {
+        markRead(dialogId, maxPositiveId, maxNegativeId, maxDate, popup, threadId, countDiff, readNow, scheduledCount, true);
+    }
+
+    private void markRead(long dialogId, int maxPositiveId, int maxNegativeId, int maxDate, boolean popup, long threadId, int countDiff, boolean readNow, int scheduledCount, boolean manual) {
         boolean createReadTask;
 
         if (threadId != 0) {
@@ -15637,6 +15646,7 @@ public class MessagesController extends BaseController implements NotificationCe
                         }
                     }
                 }
+                currentReadTask.manual = manual;
                 currentReadTask.maxDate = maxDate;
                 currentReadTask.maxId = maxPositiveId;
                 if (readNow) {
@@ -22341,7 +22351,14 @@ public class MessagesController extends BaseController implements NotificationCe
             for (int a = 0, size = deletedMessages.size(); a < size; a++) {
                 long key = deletedMessages.keyAt(a);
                 ArrayList<Integer> arrayList = deletedMessages.valueAt(a);
+                long owner = getUserConfig().getClientUserId();
                 getMessagesStorage().getStorageQueue().postRunnable(() -> {
+                    try {
+                        com.radolyn.ayugram.messages.AyuMessagesController.getInstance()
+                                .archiveRemoved(currentAccount, owner, key, arrayList);
+                    } catch (Exception error) {
+                        FileLog.e(error);
+                    }
                     ArrayList<Long> dialogIds = getMessagesStorage().markMessagesAsDeleted(key, arrayList, false, true, 0, 0);
                     getMessagesStorage().updateDialogsWithDeletedMessages(key, -key, arrayList, dialogIds);
                 });

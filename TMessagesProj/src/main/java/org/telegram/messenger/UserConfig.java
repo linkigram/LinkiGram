@@ -324,6 +324,8 @@ public class UserConfig extends BaseController {
                 selectedAccount = readSelectedAccount(preferences);
             }
             presenceMode = preferences.getInt("linkiPresenceMode", PRESENCE_AUTO);
+            hideReads = preferences.getBoolean("linkiHideReads", false);
+            hideStories = preferences.getBoolean("linkiHideStories", false);
             hideTyping = preferences.getBoolean("linkiHideTyping", false);
             registeredForPush = preferences.getBoolean("registeredForPush", false);
             lastSendMessageId = preferences.getInt("lastSendMessageId", -210000);
@@ -442,6 +444,18 @@ public class UserConfig extends BaseController {
 
     private volatile int presenceMode;
     private volatile boolean hideTyping;
+    private volatile boolean hideReads, hideStories;
+
+    public boolean hidesReads() { return hideReads; }
+    public boolean hidesStories() { return hideStories; }
+
+    public void setHiddenReceipts(boolean reads, boolean stories) {
+        if (!isClientActivated()) return;
+        hideReads = reads;
+        hideStories = stories;
+        getPreferences().edit().putBoolean("linkiHideReads", reads)
+                .putBoolean("linkiHideStories", stories).apply();
+    }
 
     public int getPresenceMode() {
         return presenceMode;
@@ -512,7 +526,7 @@ public class UserConfig extends BaseController {
     public void clearConfig() {
         app.linkigram.rewind.RewindPlayback.logout(currentAccount);
         presenceMode = PRESENCE_AUTO;
-        hideTyping = false;
+        hideReads = hideStories = hideTyping = false;
         getPreferences().edit().clear().apply();
 
         sharingMyLocationUntil = 0;

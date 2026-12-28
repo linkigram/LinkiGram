@@ -8,7 +8,7 @@
     <string name="LinkiGhostOnline">Force online</string>
     <string name="LinkiGhostOnlineInfo">LinkiGram reports you as online while connected. Android may suspend the connection in the background.</string>
     <string name="LinkiGhostHideTyping">Hide typing</string>
-    <string name="LinkiGhostInfo">Settings apply only to this account on this device. Turn both status switches off for normal behavior. Overriding status and hiding typing violate section 1.4 of the Telegram API terms.</string>
+    <string name="LinkiGhostInfo">Telegram may reveal activity when you send messages. Mark as read manually from the chat list. Settings apply only to this account on this device. Turn both status switches off for normal behavior. Overriding status and hiding typing violate section 1.4 of the Telegram API terms.</string>
     <string name="NM_QuickPrivacyModesApplied">Privacy mode applied</string>
     <string name="NM_PresetNormal">Normal</string>
     <string name="NM_PresetGhost">Invisible</string>
@@ -17,4 +17,6 @@
     <string name="NM_PresetNormalDescription">Show typing, recording, online status, read receipts and story views.</string>
     <string name="NM_PresetGhostDescription">Hide typing, recording, online status, read receipts and story views.</string>
     <string name="NM_PresetParanoiaDescription">Same visibility as Invisible, with an offline update after each successful send.</string>
+    <string name="LinkiHideReads">Hide read receipts</string>
+    <string name="LinkiHideStories">Hide story views</string>
 </resources>
