@@ -211,20 +211,54 @@ public final class LinkiSync implements NotificationCenter.NotificationCenterDel
                 search(op, false, next, found);
                 return;
             }
-            found.sort((a, b) -> Integer.compare(b.message.id, a.message.id));
-            history.clear();
-            history.addAll(found);
-            boolean conflict = !history.isEmpty() && SyncArchive.conflict(history.get(0).message.id,
-                    prefs.getInt("accepted", 0), device, prefs.getString(history.get(0).identity(), ""));
-            if (conflict) finish(R.string.SyncConflict);
-            else if (automatic && enabled("auto")) prepare(true);
-            else finish(R.string.SyncReady);
+            if (found.isEmpty()) {
+                readSavedHistory(op, automatic, 0, found);
+                return;
+            }
+            finishHistory(automatic, found);
         }));
+    }
+
+    private void readSavedHistory(int op, boolean automatic, int offset, List<Item> found) {
+        var request = new TLRPC.TL_messages_getHistory();
+        request.peer = new TLRPC.TL_inputPeerSelf();
+        request.limit = 100;
+        request.offset_id = offset;
+        ConnectionsManager.getInstance(account).sendRequest(request, (response, error) -> complete(op, () -> {
+            if (!(response instanceof TLRPC.messages_Messages page)) {
+                finish(R.string.SyncNetwork);
+                return;
+            }
+            int next = 0;
+            for (var message : page.messages) {
+                if (message.id > 0) next = next == 0 ? message.id : Math.min(next, message.id);
+                Item item = candidate(message);
+                if (item != null) found.add(item);
+            }
+            // Automatic sync needs the newest backup only. Manual refresh collects the full history.
+            if ((!automatic || found.isEmpty()) && !page.messages.isEmpty()
+                    && next > 0 && (offset == 0 || next < offset)) {
+                readSavedHistory(op, automatic, next, found);
+                return;
+            }
+            finishHistory(automatic, found);
+        }));
+    }
+
+    private void finishHistory(boolean automatic, List<Item> found) {
+        found.sort((a, b) -> Integer.compare(b.message.id, a.message.id));
+        history.clear();
+        history.addAll(found);
+        boolean conflict = !history.isEmpty() && SyncArchive.conflict(history.get(0).message.id,
+                prefs.getInt("accepted", 0), device, prefs.getString(history.get(0).identity(), ""));
+        if (conflict) finish(R.string.SyncConflict);
+        else if (automatic && enabled("auto")) prepare(true);
+        else finish(R.string.SyncReady);
     }
 
     private Item candidate(TLRPC.Message message) {
         if (message.id <= 0 || message.fwd_from != null || !TAG.equals(message.message)
-                || DialogObject.getPeerDialogId(message.peer_id) != owner || !message.out) return null;
+                || DialogObject.getPeerDialogId(message.peer_id) != owner) return null;
         var doc = MessageObject.getDocument(message);
         if (doc == null || doc.size <= 0 || doc.size > SyncArchive.LIMIT) return null;
         String name = FileLoader.getDocumentFileName(doc);
