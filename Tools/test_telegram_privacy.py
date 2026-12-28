@@ -8,6 +8,11 @@ JAVA = Path(__file__).resolve().parents[1] / "TMessagesProj/src/main/java"
 
 def test_privacy_guards():
     controller = (JAVA / "org/telegram/messenger/MessagesController.java").read_text()
+    local_read = controller[controller.index("    public void markDialogAsRead("):controller.index("    public void fetchCommunityPendingJoinRequests(")]
+    gate = local_read.index("if (createReadTask && (manual || !getUserConfig().hidesReads()))")
+    assert "hidesReads()" not in local_read[:gate]
+    assert local_read.index("getMessagesStorage().processPendingRead(") < gate
+    assert local_read.index("processDialogsUpdateRead(") < gate < local_read.index("completeReadTask(")
     archive = (JAVA / "com/radolyn/ayugram/messages/AyuMessagesController.java").read_text()
     fields = controller[controller.index("    private long lastStatusUpdateTime;"):
                         controller.index("    private boolean offlineSent;") + len("    private boolean offlineSent;")]
