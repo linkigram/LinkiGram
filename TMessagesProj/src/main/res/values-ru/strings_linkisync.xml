@@ -1,0 +1,34 @@
+<resources>
+    <string name="LinkiSync">LinkiSync</string>
+    <string name="LSMotto">Твои настройки. Везде.</string>
+    <string name="LSGeneral">Интерфейс</string>
+    <string name="LSLook">Оформление и LinkiGlass</string>
+    <string name="LSMotion">LinkiMotion</string>
+    <string name="LSPlayer">Плеер и тексты песен</string>
+    <string name="LSEmpty">Копий пока нет</string>
+    <string name="LSWarning">В Избранном нет сквозного шифрования. Настройки оформления и интерфейса общие для аккаунтов на устройстве.</string>
+    <string name="LSCreate">Создать копию</string>
+    <string name="LSRestore">Восстановить</string>
+    <string name="LSAuto">Автосинхронизация</string>
+    <string name="LSEncrypt">Защита паролем</string>
+    <string name="LSPrune">Хранить пять последних копий</string>
+    <string name="LSPruneConfirm">Разрешить при следующей загрузке удалить старые копии, созданные этой установкой приложения?</string>
+    <string name="LSGroups">Категории</string>
+    <string name="LSHistory">История копий</string>
+    <string name="LSRefresh">Обновить</string>
+    <string name="LSPlain">Сохранять новые копии без пароля?</string>
+    <string name="LSPassword">Введите минимум 8 символов. После перезапуска введите пароль снова для продолжения зашифрованных загрузок.</string>
+    <string name="LSConfirm">Заменить выбранные настройки данными из копии?</string>
+    <string name="LSRemove">Удалить эту копию из Избранного?</string>
+    <string name="SyncReady">Готово</string>
+    <string name="SyncNetwork">Ошибка передачи или тайм-аут Telegram. Обновите список и повторите.</string>
+    <string name="SyncChecking">Проверка копий…</string>
+    <string name="SyncConflict">Есть более новая копия. Восстановите её или создайте новую с местными настройками.</string>
+    <string name="SyncLocked">Введите пароль для продолжения синхронизации.</string>
+    <string name="SyncUploading">Загрузка в Избранное…</string>
+    <string name="SyncInvalid">Проверьте пароль, категории, целостность архива и свободное место.</string>
+    <string name="SyncDone">Копия сохранена</string>
+    <string name="SyncRestoring">Восстановление…</string>
+    <string name="SyncRestart">Настройки восстановлены. Перезапустите LinkiGram для применения всех изменений.</string>
+    <string name="SyncSelect">Выберите хотя бы одну категорию.</string>
+</resources>

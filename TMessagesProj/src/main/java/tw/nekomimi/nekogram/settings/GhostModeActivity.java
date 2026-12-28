@@ -17,6 +17,15 @@ import org.telegram.ui.Cells.TextInfoPrivacyCell;
 import org.telegram.ui.PrivacyControlActivity;
 
 public final class GhostModeActivity extends BaseNekoSettingsActivity {
+    private final tw.nekomimi.nekogram.config.ConfigItem[] archive = {
+            xyz.nextalone.nagram.NaConfig.INSTANCE.getEnableSaveDeletedMessages(),
+            xyz.nextalone.nagram.NaConfig.INSTANCE.getSaveDeletedInPrivateChats(),
+            xyz.nextalone.nagram.NaConfig.INSTANCE.getSaveDeletedInGroups(),
+            xyz.nextalone.nagram.NaConfig.INSTANCE.getSaveDeletedInChannels()
+    };
+    private final int[] labels = {R.string.EnableSaveDeletedMessages, R.string.SaveDeletedInPrivateChats,
+            R.string.SaveDeletedInGroups, R.string.SaveDeletedInChannels};
+    private int archiveRow;
     private int offlineRow, onlineRow, typingRow, readsRow, storiesRow, infoRow, lastSeenRow;
 
     @Override
@@ -27,6 +36,8 @@ public final class GhostModeActivity extends BaseNekoSettingsActivity {
         typingRow = addRow("LinkiGhostHideTyping");
         readsRow = addRow("LinkiHideReads");
         storiesRow = addRow("LinkiHideStories");
+        archiveRow = addRow("EnableSaveDeletedMessages");
+        for (int i = 1; i < archive.length; i++) addRow(archive[i].getKey());
         infoRow = addRow();
         lastSeenRow = addRow("PrivacyLastSeen");
     }
@@ -54,7 +65,9 @@ public final class GhostModeActivity extends BaseNekoSettingsActivity {
     @Override
     protected void onItemClick(View view, int position, float x, float y) {
         UserConfig config = getUserConfig();
-        if (position == lastSeenRow) {
+        if (position >= archiveRow && position < infoRow) {
+            ((TextCheckCell) view).setChecked(archive[position - archiveRow].toggleConfigBool());
+        } else if (position == lastSeenRow) {
             getContactsController().loadPrivacySettings();
             PrivacyControlActivity privacy = new PrivacyControlActivity(ContactsController.PRIVACY_RULES_TYPE_LASTSEEN, false);
             privacy.setCurrentAccount(currentAccount);
@@ -93,7 +106,10 @@ public final class GhostModeActivity extends BaseNekoSettingsActivity {
                     ((TextCell) holder.itemView).setTextAndIcon(getString(R.string.PrivacyLastSeen), R.drawable.msg_settings, false);
                 } else {
                     TextCheckCell cell = (TextCheckCell) holder.itemView;
-                    if (position == readsRow || position == storiesRow) {
+                    if (position >= archiveRow && position < infoRow) {
+                        int index = position - archiveRow;
+                        cell.setTextAndCheck(getString(labels[index]), archive[index].Bool(), position + 1 < infoRow);
+                    } else if (position == readsRow || position == storiesRow) {
                         boolean reads = position == readsRow;
                         cell.setTextAndCheck(getString(reads ? R.string.LinkiHideReads : R.string.LinkiHideStories),
                                 reads ? config.hidesReads() : config.hidesStories(), reads);

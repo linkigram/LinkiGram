@@ -44,6 +44,7 @@ public class OpenExteraAyuMomentsActivity extends BaseNekoSettingsActivity {
     private static final int DATABASE_IMPORT_REQUEST_CODE = 41;
 
     private static final ConfigItem[] AYU_FEATURE_CONFIGS = {
+            NaConfig.INSTANCE.getEnableSaveDeletedMessages(),
             NaConfig.INSTANCE.getRegexFiltersEnabled(),
             NaConfig.INSTANCE.getEnableSaveEditsHistory(),
             NaConfig.INSTANCE.getSaveDeletedMessageForBotUser(),

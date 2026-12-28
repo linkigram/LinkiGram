@@ -1326,6 +1326,7 @@ public class LaunchActivity extends BasePermissionsActivity implements INavigati
 
         ConnectionsManager.getInstance(currentAccount).setAppPaused(true, false);
         UserConfig.selectedAccount = account;
+        app.exteraless.backup.LinkiSync.start(account);
         UserConfig.getInstance(0).saveConfig(false);
         ApplicationLoader.startPushService();
 
@@ -9897,3 +9898,4 @@ public class LaunchActivity extends BasePermissionsActivity implements INavigati
         }
     }
 }
+

@@ -30,9 +30,9 @@ public final class LinkiSettingsBackup {
     private static final String UPDATER = "nimarko_update";
     public static final int MAX_BYTES = 2 * 1024 * 1024;
 
-    private record Rule(String store, String key, String type, String legacyKey) {}
+    record Rule(String store, String key, String type, String legacyKey) {}
 
-    private static final Rule[] RULES = {
+    static final Rule[] RULES = {
             new Rule(LINKI, "settingsIconColorMode", "mode", "settingsIconColorMode"),
             new Rule(LINKI, "settingsIconCustomColor", "rgb", "settingsIconCustomColor"),
             new Rule(LINKI, "drawSnowEverywhere", "b", "drawSnowEverywhere"),
@@ -107,7 +107,7 @@ public final class LinkiSettingsBackup {
     public static final class Plan {
         private final Map<String, Map<String, Object>> values = new LinkedHashMap<>();
 
-        private void add(String store, String key, Object value) {
+        void add(String store, String key, Object value) {
             values.computeIfAbsent(store, ignored -> new LinkedHashMap<>()).put(key, value);
         }
 
@@ -191,7 +191,7 @@ public final class LinkiSettingsBackup {
         return value.getAsJsonObject();
     }
 
-    private static int integer(JsonElement value) {
+    static int integer(JsonElement value) {
         if (value == null || !value.isJsonPrimitive() || !value.getAsJsonPrimitive().isNumber()) {
             throw new IllegalArgumentException("Expected integer");
         }
@@ -199,7 +199,7 @@ public final class LinkiSettingsBackup {
         return decimal.intValueExact();
     }
 
-    private static Object decode(JsonElement value, String type) {
+    static Object decode(JsonElement value, String type) {
         if ("b".equals(type)) {
             if (!value.isJsonPrimitive() || !value.getAsJsonPrimitive().isBoolean()) {
                 throw new IllegalArgumentException("Expected boolean");

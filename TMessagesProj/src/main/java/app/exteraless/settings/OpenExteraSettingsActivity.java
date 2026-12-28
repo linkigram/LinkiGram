@@ -143,6 +143,8 @@ public class OpenExteraSettingsActivity extends BaseNekoSettingsActivity {
         addShortcut("LinkiHubUpdates", R.string.LinkiHubUpdates,
                 R.drawable.msg_info, () -> LinkiUpdateSheet.show(this));
 
+        addShortcut("LinkiSync", R.string.LinkiSync, R.drawable.msg_fave,
+                () -> presentFragment(new app.exteraless.backup.LinkiSyncActivity(currentAccount)));
         addShortcut("hubBackup", R.string.LinkiPortableBackup, R.drawable.msg_shareout, () -> {
             OpenExteraOtherActivity screen = new OpenExteraOtherActivity();
             if (presentFragment(screen)) AndroidUtilities.runOnUIThread(() -> screen.scrollToRow("exportEtgSettings", null));
@@ -415,7 +417,7 @@ public class OpenExteraSettingsActivity extends BaseNekoSettingsActivity {
         extra.setVisibility(expanded ? View.VISIBLE : View.GONE);
         shortcutList.addView(extra, LayoutHelper.createLinear(-1, -2));
         addGroup(extra, "ProxySettings", "NM_WSB_Title", "linkiShare");
-        addGroup(extra, "hubBackup", "LinkiHubUpdates", "LinkiHubRestart");
+        addGroup(extra, "LinkiSync", "hubBackup", "LinkiHubUpdates", "LinkiHubRestart");
         tools.setOnClickListener(v -> {
             if (!you && LinkiMotion.active(LinkiMotion.Key.LIST)) {
                 Fade fade = new Fade();
@@ -726,3 +728,4 @@ public class OpenExteraSettingsActivity extends BaseNekoSettingsActivity {
         };
     }
 }
+

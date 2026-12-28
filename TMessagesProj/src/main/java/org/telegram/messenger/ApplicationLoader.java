@@ -323,6 +323,7 @@ public class ApplicationLoader extends Application implements CameraXConfig.Prov
             if (user != null) {
                 MessagesController.getInstance(a).putUser(user, true);
                 SendMessagesHelper.getInstance(a).checkUnsentMessages();
+                app.exteraless.backup.LinkiSync.start(a);
                 if (MessagesController.getInstance(a).newsFeedAllowed()) FeedReports.resume(a);
             }
         }
@@ -957,3 +958,4 @@ public class ApplicationLoader extends Application implements CameraXConfig.Prov
         });
     }
 }
+

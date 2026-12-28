@@ -564,7 +564,7 @@ object NaConfig {
             override fun Bool() = false
         }
 
-    val enableSaveDeletedMessages = retiredPrivacyFlag("EnableSaveDeletedMessages")
+    val enableSaveDeletedMessages = addConfig("LinkiArchiveIncoming", ConfigItem.configTypeBool, false)
     val enableSaveEditsHistory =
         addConfig(
             "EnableSaveEditsHistory",

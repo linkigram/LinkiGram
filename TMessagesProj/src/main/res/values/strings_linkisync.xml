@@ -1,0 +1,34 @@
+<resources>
+    <string name="LinkiSync">LinkiSync</string>
+    <string name="LSMotto">Your settings. Everywhere.</string>
+    <string name="LSGeneral">Interface</string>
+    <string name="LSLook">Appearance and LinkiGlass</string>
+    <string name="LSMotion">LinkiMotion</string>
+    <string name="LSPlayer">Player and lyrics</string>
+    <string name="LSEmpty">No backups found</string>
+    <string name="LSWarning">Saved Messages has no end-to-end encryption. Appearance and interface settings apply across accounts on this device.</string>
+    <string name="LSCreate">Back up now</string>
+    <string name="LSRestore">Restore</string>
+    <string name="LSAuto">Automatic sync</string>
+    <string name="LSEncrypt">Password protection</string>
+    <string name="LSPrune">Keep five recent backups</string>
+    <string name="LSPruneConfirm">Allow deletion of older backups uploaded by this installation after the next upload?</string>
+    <string name="LSGroups">Categories</string>
+    <string name="LSHistory">Backup history</string>
+    <string name="LSRefresh">Refresh</string>
+    <string name="LSPlain">Save future backups without a password?</string>
+    <string name="LSPassword">Use at least 8 characters. Enter the password again after restarting to resume encrypted uploads.</string>
+    <string name="LSConfirm">Replace selected settings with this backup?</string>
+    <string name="LSRemove">Delete this backup from Saved Messages?</string>
+    <string name="SyncReady">Ready</string>
+    <string name="SyncNetwork">Telegram transfer failed or timed out. Refresh and retry.</string>
+    <string name="SyncChecking">Checking backups…</string>
+    <string name="SyncConflict">A newer backup exists. Restore it or create a new backup with local settings.</string>
+    <string name="SyncLocked">Enter your password to resume sync.</string>
+    <string name="SyncUploading">Uploading to Saved Messages…</string>
+    <string name="SyncInvalid">Check the password, selected categories, archive and available storage.</string>
+    <string name="SyncDone">Backup saved</string>
+    <string name="SyncRestoring">Restoring…</string>
+    <string name="SyncRestart">Settings restored. Restart LinkiGram to apply all changes.</string>
+    <string name="SyncSelect">Select at least one category.</string>
+</resources>
