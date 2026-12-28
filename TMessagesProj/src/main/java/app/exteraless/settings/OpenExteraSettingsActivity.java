@@ -115,6 +115,8 @@ public class OpenExteraSettingsActivity extends BaseNekoSettingsActivity {
         shortcuts.clear();
 
         addRow("about");
+        addShortcut("LinkiRewind", R.string.LinkiRewind,
+                R.drawable.msg_stories_archive, () -> presentFragment(new app.linkigram.rewind.RewindSettings(currentAccount)));
         addShortcut("general", R.string.OpenExteraGeneral,
                 R.drawable.msg_media, () -> presentFragment(new OpenExteraGeneralActivity()));
         addShortcut("appearance", R.string.OpenExteraAppearance,
@@ -386,7 +388,7 @@ public class OpenExteraSettingsActivity extends BaseNekoSettingsActivity {
             shortcutList.addView(holiday, LayoutHelper.createLinear(-1, -2, 0, 10, 0, 0));
         }
         addLabel(context, R.string.LinkiPersonal);
-        addGroup(shortcutList, "appearance", "LinkiMotion", "textAnimation");
+        addGroup(shortcutList, "LinkiRewind", "appearance", "LinkiMotion", "textAnimation");
         addLabel(context, R.string.OpenExtera);
         addGroup(shortcutList, "general", "chats", "plugins", "other");
 

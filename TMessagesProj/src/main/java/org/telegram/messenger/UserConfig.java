@@ -510,6 +510,7 @@ public class UserConfig extends BaseController {
     }
 
     public void clearConfig() {
+        app.linkigram.rewind.RewindPlayback.logout(currentAccount);
         presenceMode = PRESENCE_AUTO;
         hideTyping = false;
         getPreferences().edit().clear().apply();

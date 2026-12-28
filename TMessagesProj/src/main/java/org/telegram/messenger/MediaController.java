@@ -1747,6 +1747,7 @@ public class MediaController implements AudioManager.OnAudioFocusChangeListener,
     }
 
     private void startProgressTimer(final MessageObject currentPlayingMessageObject) {
+        app.linkigram.rewind.RewindPlayback.start(currentPlayingMessageObject);
         synchronized (progressTimerSync) {
             if (progressTimer != null) {
                 try {
@@ -1798,6 +1799,7 @@ public class MediaController implements AudioManager.OnAudioFocusChangeListener,
                                             return;
                                         }
                                     }
+                                    app.linkigram.rewind.RewindPlayback.sample(currentPlayingMessageObject, progress);
                                     lastProgress = progress;
                                     currentPlayingMessageObject.audioPlayerDuration = (int) (duration / 1000);
                                     currentPlayingMessageObject.audioProgress = value;
@@ -1826,6 +1828,7 @@ public class MediaController implements AudioManager.OnAudioFocusChangeListener,
     }
 
     private void stopProgressTimer() {
+        app.linkigram.rewind.RewindPlayback.stop();
         synchronized (progressTimerSync) {
             if (progressTimer != null) {
                 try {

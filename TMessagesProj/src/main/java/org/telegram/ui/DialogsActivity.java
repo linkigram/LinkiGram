@@ -13385,8 +13385,9 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
         } else if (isArchive()) {
             newVisibility = !getStoriesController().getHiddenList().isEmpty();
         } else {
-            newVisibility = !onlySelfStories && getStoriesController().hasStories();
-            onlySelfStories = getStoriesController().hasOnlySelfStories();
+            boolean rewind = app.linkigram.rewind.RewindStory.visible(currentAccount);
+            onlySelfStories = !rewind && getStoriesController().hasOnlySelfStories();
+            newVisibility = rewind || !onlySelfStories && getStoriesController().hasStories();
         }
 
         hasOnlySlefStories = onlySelfStories;

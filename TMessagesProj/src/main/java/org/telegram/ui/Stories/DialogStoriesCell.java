@@ -102,6 +102,7 @@ import java.util.Objects;
 import me.vkryl.android.animator.BoolAnimator;
 import me.vkryl.android.animator.FactorAnimator;
 import me.vkryl.android.animator.ReplaceAnimator;
+import app.linkigram.rewind.RewindStory;
 import app.exteraless.appearance.AppearanceConfig;
 import tw.nekomimi.nekogram.NekoConfig;
 import tw.nekomimi.nekogram.helpers.TypefaceHelper;
@@ -109,6 +110,10 @@ import tw.nekomimi.nekogram.ui.components.AnimatedTitleView;
 
 @SuppressLint("ViewConstructor")
 public class DialogStoriesCell extends FrameLayout implements NotificationCenter.NotificationCenterDelegate, FactorAnimator.Target {
+
+    // A view-only item. Zero is never submitted to StoriesController or StoryViewer as a peer.
+    private static final long LOCAL_REWIND = 0;
+    private static final int TYPE_REWIND = 1;
 
     public final static int TYPE_DIALOGS = 0;
     public final static int TYPE_ARCHIVE= 1;
@@ -319,6 +324,10 @@ public class DialogStoriesCell extends FrameLayout implements NotificationCenter
         recyclerListView.setOnItemClickListener(itemClickListener);
         recyclerListView.setOnItemLongClickListener((view, position) -> {
             if (collapsedProgress == 0 && overscrollProgress == 0) {
+                if (((StoryCell) view).dialogId == LOCAL_REWIND) {
+                    RewindStory.hide(fragment);
+                    return true;
+                }
                 onUserLongPressed(view, ((StoryCell) view).dialogId);
             }
             return false;
@@ -463,6 +472,10 @@ public class DialogStoriesCell extends FrameLayout implements NotificationCenter
         try {
             if (!NekoConfig.disableVibration.Bool()) performHapticFeedback(HapticFeedbackConstants.KEYBOARD_TAP);
         } catch (Exception ignored) {}
+        if (cell.dialogId == LOCAL_REWIND) {
+            RewindStory.open(fragment);
+            return;
+        }
         if (cell.isSelf && !storiesController.hasSelfStories()) {
             if (!MessagesController.getInstance(currentAccount).storiesEnabled()) {
                 showPremiumHint();
@@ -485,12 +498,13 @@ public class DialogStoriesCell extends FrameLayout implements NotificationCenter
             if (fragment == null || fragment.getParentActivity() == null) {
                 return;
             }
-            int position = cell.position;
+            int position = 0;
+            int firstPeer = !items.isEmpty() && items.get(0).dialogId == LOCAL_REWIND ? 1 : 0;
 
             ArrayList<Long> peerIds = new ArrayList<>();
             boolean allStoriesIsRead = true;
 
-            for (int i = 0; i < items.size(); i++) {
+            for (int i = firstPeer; i < items.size(); i++) {
                 long dialogId = items.get(i).dialogId;
                 if (dialogId != UserConfig.getInstance(currentAccount).clientUserId && storiesController.hasUnreadStories(dialogId)) {
                     allStoriesIsRead = false;
@@ -500,14 +514,14 @@ public class DialogStoriesCell extends FrameLayout implements NotificationCenter
 
             boolean onlySelfStories = false;
             boolean onlyUnreadStories = false;
-            if (cell.isSelf && (!allStoriesIsRead || items.size() == 1)) {
+            if (cell.isSelf && (!allStoriesIsRead || items.size() - firstPeer == 1)) {
                 peerIds.add(cell.dialogId);
                 onlySelfStories = true;
             } else {
                 boolean isUnreadStory = !cell.isSelf && storiesController.hasUnreadStories(cell.dialogId);
                 if (isUnreadStory) {
                     onlyUnreadStories = true;
-                    for (int i = 0; i < items.size(); i++) {
+                    for (int i = firstPeer; i < items.size(); i++) {
                         long dialogId = items.get(i).dialogId;
                         if (!cell.isSelf && storiesController.hasUnreadStories(dialogId)) {
                             peerIds.add(dialogId);
@@ -517,12 +531,11 @@ public class DialogStoriesCell extends FrameLayout implements NotificationCenter
                         }
                     }
                 } else {
-                    for (int i = 0; i < items.size(); i++) {
+                    for (int i = firstPeer; i < items.size(); i++) {
                         long dialogId = items.get(i).dialogId;
                         if (storiesController.hasStories(dialogId)) {
-                            peerIds.add(items.get(i).dialogId);
-                        } else if (i <= position) {
-                            position--;
+                            if (dialogId == cell.dialogId) position = peerIds.size();
+                            peerIds.add(dialogId);
                         }
                     }
                 }
@@ -559,7 +572,7 @@ public class DialogStoriesCell extends FrameLayout implements NotificationCenter
     }
 
     private boolean isReadAtPosition(int position) {
-        if (position >= items.size()) {
+        if (position < 0 || position >= items.size() || items.get(position).dialogId == LOCAL_REWIND) {
             return false;
         }
         return storiesController.getUnreadState(items.get(position).dialogId) == StoriesController.STATE_READ;
@@ -594,6 +607,8 @@ public class DialogStoriesCell extends FrameLayout implements NotificationCenter
         oldMiniItems.clear();
         oldMiniItems.addAll(miniItems);
         items.clear();
+        boolean rewind = type == TYPE_DIALOGS && RewindStory.visible(currentAccount);
+        if (rewind) items.add(new Item(LOCAL_REWIND));
         if (type != TYPE_ARCHIVE) {
             items.add(new Item(UserConfig.getInstance(currentAccount).getClientUserId()));
         }
@@ -605,7 +620,7 @@ public class DialogStoriesCell extends FrameLayout implements NotificationCenter
                 items.add(new Item(dialogId));
             }
         }
-        int size = items.size();
+        int size = items.size() - (rewind ? 1 : 0);
         if (!storiesController.hasSelfStories()) {
             size--;
         }
@@ -614,7 +629,10 @@ public class DialogStoriesCell extends FrameLayout implements NotificationCenter
         totalCount = Math.max(1, Math.max(storiesController.getTotalStoriesCount(hidden), size));
 
         currentTitle = null;
-        if (storiesController.hasOnlySelfStories()) {
+        if (rewind && size == 0) {
+            currentTitle = menuItemsOffset < dp(50) || logoShowsFolderName ? null :
+                    LocaleController.getString(R.string.RewindStory);
+        } else if (storiesController.hasOnlySelfStories()) {
             if (storiesController.hasUploadingStories(UserConfig.getInstance(currentAccount).getClientUserId())) {
                 String str = LocaleController.getString(R.string.UploadingStory);
                 int index = str.indexOf("…");
@@ -991,9 +1009,19 @@ public class DialogStoriesCell extends FrameLayout implements NotificationCenter
     private Matrix ellipsizeGradientMatrix;
     private Paint ellipsizePaint;
 
+    private final Runnable rewindMidnight = new Runnable() {
+        @Override public void run() {
+            if (isAttachedToWindow()) {
+                NotificationCenter.getInstance(currentAccount).postNotificationName(NotificationCenter.storiesUpdated);
+                postDelayed(this, RewindStory.untilTomorrow());
+            }
+        }
+    };
+
     @Override
     protected void onAttachedToWindow() {
         super.onAttachedToWindow();
+        if (type == TYPE_DIALOGS) postDelayed(rewindMidnight, RewindStory.untilTomorrow());
         updateItems(false, false);
         NotificationCenter.getInstance(currentAccount).addWeakObserver(this, NotificationCenter.storiesUpdated);
         ellipsizeSpanAnimator.onAttachedToWindow();
@@ -1003,6 +1031,7 @@ public class DialogStoriesCell extends FrameLayout implements NotificationCenter
     @Override
     protected void onDetachedFromWindow() {
         super.onDetachedFromWindow();
+        removeCallbacks(rewindMidnight);
         NotificationCenter.getInstance(currentAccount).removeObserver(this, NotificationCenter.storiesUpdated);
         ellipsizeSpanAnimator.onDetachedFromWindow();
         if (globalCancelable != null) {
@@ -1350,6 +1379,7 @@ public class DialogStoriesCell extends FrameLayout implements NotificationCenter
     public void onResume() {
         storiesController.checkExpiredStories();
         for (int i = 0; i < items.size(); i++) {
+            if (items.get(i).dialogId == LOCAL_REWIND) continue;
             TL_stories.PeerStories stories = storiesController.getStories(items.get(i).dialogId);
             if (stories != null) {
                 storiesController.preloadUserStories(stories);
@@ -1403,6 +1433,11 @@ public class DialogStoriesCell extends FrameLayout implements NotificationCenter
             this.mini = mini;
         }
 
+        @Override
+        public int getItemViewType(int position) {
+            return (mini ? miniItems : items).get(position).viewType;
+        }
+
         @NonNull
         @Override
         public RecyclerView.ViewHolder onCreateViewHolder(@NonNull ViewGroup parent, int viewType) {
@@ -1442,7 +1477,7 @@ public class DialogStoriesCell extends FrameLayout implements NotificationCenter
         final long dialogId;
 
         public Item(long dialogId) {
-            super(0, false);
+            super(dialogId == LOCAL_REWIND ? TYPE_REWIND : 0, false);
             this.dialogId = dialogId;
         }
 
@@ -1500,7 +1535,7 @@ public class DialogStoriesCell extends FrameLayout implements NotificationCenter
         boolean isSelf;
         boolean isFail;
         boolean crossfadeToDialog;
-        long crossfadeToDialogId;
+        long crossfadeToDialogId = -1;
 
         float progressToCollapsed;
         float progressToCollapsed2;
@@ -1552,6 +1587,8 @@ public class DialogStoriesCell extends FrameLayout implements NotificationCenter
             crossfadeToAvatarImage.setRoundRadius(dp(48) / 2);
         }
 
+        private RewindStory.Badge rewindBadge;
+
         public void setDialogId(long dialogId) {
             boolean animated = this.dialogId == dialogId;
             if (!animated) {
@@ -1562,6 +1599,12 @@ public class DialogStoriesCell extends FrameLayout implements NotificationCenter
                 }
             }
             this.dialogId = dialogId;
+            if (dialogId == LOCAL_REWIND) {
+                if (rewindBadge == null) rewindBadge = new RewindStory.Badge(this);
+                textView.setText(LocaleController.getString(R.string.RewindStory));
+                setContentDescription(LocaleController.getString(R.string.RewindStory));
+                return;
+            }
 
             isSelf = dialogId == UserConfig.getInstance(currentAccount).getClientUserId();
             isFail = storiesController.isLastUploadingFailed(dialogId);
@@ -1723,6 +1766,13 @@ public class DialogStoriesCell extends FrameLayout implements NotificationCenter
                 canvas.drawCircle(cx, cy, radius + dpf2(1.5f), backgroundPaint);
             }
 
+            if (dialogId == LOCAL_REWIND) {
+                rewindBadge.draw(canvas, cx, cy, radius * bounceScale, 1, progressToCollapsed < .1f);
+                textViewContainer.setTranslationY(y + finalSize + dp(7) * (1f - progressToCollapsed));
+                textViewContainer.setTranslationX(x - fromX);
+                super.dispatchDraw(canvas);
+                return;
+            }
             canvas.save();
             canvas.scale(bounceScale, bounceScale, cx, cy);
             if (radialProgress == null) {
@@ -1839,7 +1889,9 @@ public class DialogStoriesCell extends FrameLayout implements NotificationCenter
             }
             canvas.restore();
 
-            if (crossfadeToDialog && progressToCollapsed2 > 0) {
+            if (crossfadeToDialog && crossfadeToDialogId == LOCAL_REWIND && progressToCollapsed2 > 0) {
+                rewindBadge.draw(canvas, cx, cy, radius, progressToCollapsed2, false);
+            } else if (crossfadeToDialog && progressToCollapsed2 > 0) {
                 crossfadeToAvatarImage.setImageCoords(x, y, finalSize, finalSize);
                 crossfadeToAvatarImage.setAlpha(progressToCollapsed2);
                 crossfadeToAvatarImage.draw(canvas);
@@ -2014,7 +2066,10 @@ public class DialogStoriesCell extends FrameLayout implements NotificationCenter
             if (crossfadeToDialogId != dialogId) {
                 this.crossfadeToDialogId = dialogId;
                 crossfadeToDialog = dialogId != -1;
-                if (crossfadeToDialog) {
+                if (dialogId == LOCAL_REWIND) {
+                    if (rewindBadge == null) rewindBadge = new RewindStory.Badge(this);
+                    crossfadeToAvatarImage.clearImage();
+                } else if (crossfadeToDialog) {
                     TLObject object;
                     if (dialogId > 0) {
                         object = user = MessagesController.getInstance(currentAccount).getUser(dialogId);
