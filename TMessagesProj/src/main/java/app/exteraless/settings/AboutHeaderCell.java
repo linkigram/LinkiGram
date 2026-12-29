@@ -9,6 +9,10 @@ import android.graphics.Path;
 import android.graphics.Typeface;
 import android.graphics.drawable.ShapeDrawable;
 import android.os.SystemClock;
+import android.text.SpannableString;
+import android.text.Spanned;
+import android.text.style.ForegroundColorSpan;
+import android.text.style.RelativeSizeSpan;
 import android.util.TypedValue;
 import android.view.Gravity;
 import android.view.HapticFeedbackConstants;
@@ -130,7 +134,6 @@ public class AboutHeaderCell extends LinearLayout {
         title.setTypeface(Typeface.create("sans-serif-light", Typeface.NORMAL));
         title.setTextSize(TypedValue.COMPLEX_UNIT_SP, 36);
         if (MaterialYou.enabled()) MaterialYou.Type.DISPLAY_SMALL.apply(title);
-        title.setText(LocaleController.getString(R.string.OpenExtera));
         addView(title, LayoutHelper.createLinear(LayoutHelper.MATCH_PARENT, LayoutHelper.WRAP_CONTENT, 0, 6, 0, 0));
 
         version = new TextView(context);
@@ -144,9 +147,17 @@ public class AboutHeaderCell extends LinearLayout {
     void updateColors(int background, int accent, int foreground) {
         int ornament = ColorUtils.setAlphaComponent(accent, 44);
         if (fill == background && decoration == ornament && title.getCurrentTextColor() == foreground) return;
+        boolean updateTitle = title.getText().length() == 0 || (ColorUtils.calculateLuminance(fill) > 0.4) != (ColorUtils.calculateLuminance(background) > 0.4);
         fill = background;
         decoration = ornament;
         title.setTextColor(foreground);
+        if (updateTitle) {
+            SpannableString name = new SpannableString("re" + LocaleController.getString(R.string.OpenExtera));
+            int gray = ColorUtils.calculateLuminance(background) > 0.4 ? 0xFF606060 : 0xFFBDBDBD;
+            name.setSpan(new RelativeSizeSpan(0.55f), 0, 2, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
+            name.setSpan(new ForegroundColorSpan(gray), 0, 2, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
+            title.setText(name);
+        }
         version.setTextColor(ColorUtils.blendARGB(background, foreground, .85f));
         invalidate();
     }
