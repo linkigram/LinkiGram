@@ -1,0 +1,9 @@
+# LinkiGram — Material 3 Expressive
+This is the redesigned static landing, not a change to the Android application.
+- Google references: https://m3.material.io/get-started; https://m3.material.io/styles/color/the-color-system/; https://m3.material.io/styles/shape/overview-principles; https://m3.material.io/components/button-groups; https://m3.material.io/styles/motion/overview/how-it-works .
+- Semantic `--md-sys-color-*` roles and reusable shape, type, motion and spacing tokens are in `css/theme.css`. Surface containers are tonal, light/dark mode follows OS by default, four selectable palettes retain the previous site preference. Fonts (Roboto Flex and Material Symbols Rounded) are local, subsetted and licensed in `fonts/`.
+- Reusable components: button variants, connected groups, segmented radio choices, toolbar and navigation, feature mosaics, release disclosures and list, FAQ, and download actions. Spatial animation uses damped spring sampling with WAAPI; color effects use non-overshooting transitions. The motion preference disables decorative animation, not functionality.
+- Interface illustrations and interactive demos use fictional, local data; they are not screenshots of a running Telegram account. No login, network simulation, analytics or real audio. The live demo includes appearance/shape selection, silent player with wavy seek bar, recap cards, local backup/restore simulation, and Ghost switches.
+- The official channel is @linkirelease. APK links point to the exact public 3.3 asset. GitHub Issues, release history, GPL-3.0 and .well-known/discord are preserved.
+## Build
+From the landing folder: `node scripts/build.mjs`, or supply a fresh output directory as the first argument. This is a static build with no external runtime dependencies. Host the resulting directory on the existing Vercel Other project with root `.`. Do not deploy the full Android repository.

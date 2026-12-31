@@ -1,350 +1,266 @@
-<!DOCTYPE html>
-<html lang="ru">
+<!doctype html>
+<html lang="ru" data-theme="light" data-palette="purple">
 <head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>reLinkiGram 3.3 (13.3.1) — LinkiRewind, LinkiSync и Material 3 Expressive</title>
-  <meta name="description" content="reLinkiGram 3.3 (13.3.1): итоги года, резервные копии настроек в Избранном, Material 3 Expressive и обновлённый режим призрака.">
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>reLinkiGram 3.3 — Telegram, который твой</title>
+  <meta name="description" content="Открытый клиент Telegram для Android. Material 3 Expressive, LinkiRewind, LinkiSync, музыка, приватность и плагины.">
   <link rel="canonical" href="https://www.linkigram.bond/">
   <meta name="robots" content="index, follow, max-image-preview:large, max-snippet:-1">
   <meta property="og:type" content="website">
   <meta property="og:site_name" content="LinkiGram">
   <meta property="og:url" content="https://www.linkigram.bond/">
-  <meta property="og:title" content="reLinkiGram 3.3 (13.3.1)">
-  <meta property="og:description" content="reLinkiGram 3.3 (13.3.1): итоги года, резервные копии настроек в Избранном, Material 3 Expressive и обновлённый режим призрака.">
+  <meta property="og:title" content="reLinkiGram 3.3 — Telegram, который твой">
+  <meta property="og:description" content="Твой интерфейс, музыка, приватность и итоги года в одном открытом клиенте Telegram.">
+  <meta property="og:image" content="https://www.linkigram.bond/images/linkigram-mark.webp">
   <meta property="og:locale" content="ru_RU">
   <meta name="twitter:card" content="summary">
-  <meta name="twitter:title" content="reLinkiGram 3.3 (13.3.1)">
-  <meta name="twitter:description" content="reLinkiGram 3.3 (13.3.1): итоги года, резервные копии настроек в Избранном, Material 3 Expressive и обновлённый режим призрака.">
-  <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;700&display=swap" rel="stylesheet">
-  <meta name="theme-color" content="#08090b">
-  <link rel="stylesheet" href="css/theme.css?v=11">
+  <meta name="twitter:title" content="reLinkiGram 3.3">
+  <meta name="twitter:description" content="Клиент Telegram для Android в стиле Material 3 Expressive.">
+  <meta name="theme-color" content="#fcf8ff">
+  <link rel="icon" type="image/webp" href="images/linkigram-mark.webp">
   <script>
-    // Ставим тему до отрисовки, иначе мигнёт зелёный
-    (function () {
-      try {
-        var t = localStorage.getItem("lg-theme") || "purple";
-        if (["gray", "purple", "red", "yellow"].indexOf(t) === -1) t = "purple";
-        document.documentElement.setAttribute("data-theme", t);
-        var m = document.querySelector('meta[name="theme-color"]');
-        if (m) m.setAttribute("content", getComputedStyle(document.documentElement).getPropertyValue("--bg").trim());
-      } catch (e) {}
-    })();
+    (() => { try {
+      const mode = localStorage.getItem('lg-mode') || 'system';
+      const palette = localStorage.getItem('lg-palette') || localStorage.getItem('lg-theme') || 'purple';
+      document.documentElement.dataset.theme = mode === 'system' ? (matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light') : (mode === 'dark' ? 'dark' : 'light');
+      document.documentElement.dataset.palette = ['purple','gray','red','yellow'].includes(palette) ? palette : 'purple';
+    } catch (e) {} })();
   </script>
-  <link rel="icon" type="image/png" href="favicon.png">
+  <link rel="preload" href="fonts/roboto-flex-latin.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="preload" href="fonts/roboto-flex-cyrillic.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="css/fonts.css">
+  <link rel="stylesheet" href="css/theme.css?v=33">
 </head>
 <body>
-
-  <!-- свечения -->
-  <div class="glow glow-1"></div>
-  <div class="glow glow-2"></div>
-
-  <!-- Хедер -->
-  <header class="header">
-    <div class="container header__inner">
-      <a class="logo" href="#top">
-        <svg class="logo__icon" viewBox="0 0 100 100" aria-hidden="true">
-          <path d="M10 50 L90 12 L70 88 L50 62 Z" />
-        </svg>
-        <span>Linki<span class="logo__accent">Gram</span></span>
+  <a class="skip-link" href="#main">К содержанию</a>
+  <header class="topbar">
+    <div class="topbar-inner wrap">
+      <a class="brand" href="#top" aria-label="reLinkiGram — на главную">
+        <img src="images/linkigram-mark.webp" alt="" width="42" height="42">
+        <span><small>re</small>LinkiGram</span>
       </a>
-      <nav class="nav">
+      <nav class="navigation" aria-label="Основная навигация" id="site-nav">
         <a href="#features">Возможности</a>
-        <a href="#privacy">Приватность</a>
-        <a href="#download">Установка</a>
+        <a href="#demo">Попробовать</a>
+        <a href="#releases">Релизы</a>
         <a href="#faq">FAQ</a>
-        <a class="nav__tg" href="https://t.me/linkirelease" target="_blank" rel="noopener">@linkirelease</a>
       </nav>
-      <div class="header__actions">
-        <button class="theme-toggle" type="button" data-theme-toggle aria-label="Сменить тему" title="Сменить тему">
-          <span class="theme-toggle__dot"></span>
-          <span class="theme-toggle__label" data-theme-label>фиолетовый</span>
-        </button>
-        <a class="btn btn--small btn--tg" href="https://t.me/linkirelease" target="_blank" rel="noopener">
-          <svg class="btn__icon" viewBox="0 0 24 24" width="16" height="16" fill="currentColor" aria-hidden="true"><path d="M21.9 4.3 18.9 19c-.2 1-.8 1.3-1.7.8l-4.6-3.4-2.2 2.1c-.3.3-.5.5-1 .5l.4-5 9.1-8.2c.4-.4-.1-.6-.6-.2L6.7 13.1l-4.8-1.5c-1-.3-1-1 .2-1.5l18.7-7.2c.9-.3 1.6.2 1.1 2.4z"/></svg>
-          Канал
-        </a>
-        <a class="btn btn--small" href="https://github.com/linkigram/LinkiGram/releases/latest" target="_blank" rel="noopener">
-          Сборки на GitHub
-        </a>
-        <button class="burger" type="button" aria-label="Меню" aria-expanded="false">
-          <span></span><span></span><span></span>
-        </button>
+      <div class="toolbar topbar-actions" role="group" aria-label="Действия на сайте">
+        <button class="icon-button tonal appearance-trigger" type="button" aria-label="Настроить оформление сайта" aria-expanded="false" aria-controls="appearance-panel"><span class="ms" aria-hidden="true">palette</span></button>
+        <a class="icon-button tonal desktop-telegram" href="https://t.me/linkirelease" target="_blank" rel="noopener" aria-label="Telegram-канал"><span class="ms" aria-hidden="true">send</span></a>
+        <a class="button filled top-download" href="#download"><span class="ms" aria-hidden="true">download</span><span>Скачать</span></a>
+        <button class="icon-button tonal menu-toggle" type="button" aria-expanded="false" aria-controls="site-nav" aria-label="Открыть меню"><span class="ms" aria-hidden="true">menu</span></button>
+      </div>
+      <div id="appearance-panel" class="appearance-panel" hidden>
+        <div class="panel-top"><h2>Оформление</h2><button class="icon-button" data-appearance-close aria-label="Закрыть настройки оформления"><span class="ms" aria-hidden="true">close</span></button></div>
+        <fieldset><legend>Тема</legend>
+          <div class="segmented mode-options" id="mode-options">
+            <label><input type="radio" name="site-mode" value="system" checked><span><span class="ms" aria-hidden="true">devices</span>Авто</span></label>
+            <label><input type="radio" name="site-mode" value="light"><span><span class="ms" aria-hidden="true">light_mode</span>Светлая</span></label>
+            <label><input type="radio" name="site-mode" value="dark"><span><span class="ms" aria-hidden="true">dark_mode</span>Тёмная</span></label>
+          </div>
+        </fieldset>
+        <fieldset><legend>Палитра</legend>
+          <div class="swatches palette-options">
+            <label class="swatch purple"><input type="radio" name="site-palette" value="purple" checked><span class="swatch-color"><span class="ms" aria-hidden="true">check</span></span><span>Лаванда</span></label>
+            <label class="swatch gray"><input type="radio" name="site-palette" value="gray"><span class="swatch-color"><span class="ms" aria-hidden="true">check</span></span><span>Графит</span></label>
+            <label class="swatch red"><input type="radio" name="site-palette" value="red"><span class="swatch-color"><span class="ms" aria-hidden="true">check</span></span><span>Роза</span></label>
+            <label class="swatch yellow"><input type="radio" name="site-palette" value="yellow"><span class="swatch-color"><span class="ms" aria-hidden="true">check</span></span><span>Солнце</span></label>
+          </div>
+        </fieldset>
       </div>
     </div>
   </header>
-
-  <!-- Хиро -->
-  <section class="hero" id="top">
-    <div class="container hero__inner">
-      <div class="hero__badge" data-reveal>
-        <span class="hero__tag">3.3 (13.3.1)</span>
+  <main id="main">
+    <section class="hero wrap" id="top" aria-labelledby="hero-title">
+      <div class="hero-copy">
+        <a class="version-link" href="#releases"><span class="ms" aria-hidden="true">update</span> Версия 3.3 <span class="ms" aria-hidden="true">arrow_outward</span></a>
+        <h1 id="hero-title"><span class="hero-word"><span class="re-prefix">re</span>LinkiGram</span><span class="hero-tagline">Telegram,<br>который <em>твой.</em></span></h1>
+        <p>Открытый клиент для Android. Настраивай каждую деталь, слушай музыку и общайся на своих условиях.</p>
+        <div class="button-group hero-actions">
+          <a class="button filled xlarge" href="https://github.com/linkigram/LinkiGram/releases/download/v3.3/LinkiGram-v3.3.202612281.apk"><span class="ms" aria-hidden="true">download</span>Скачать APK</a>
+          <a class="button tonal xlarge" href="#demo">Попробовать<span class="ms" aria-hidden="true">arrow_forward</span></a>
+        </div>
+        <div class="hero-meta"><span><span class="ms" aria-hidden="true">android</span> Android 7.0+</span><span><span class="ms" aria-hidden="true">code</span> Открытый код</span></div>
       </div>
-      <h1 class="hero__title" data-reveal>
-        Telegram,<br>
-        <span class="gradient-text">которым удобно<br>управлять вам</span>
-      </h1>
-      <p class="hero__subtitle" data-reveal>
-        Открытый клиент Telegram для Android, который можно настроить под себя.
-        Приватность, плагины и собственный интерфейс — в одном приложении.
-      </p>
-      <div class="release-strip" data-reveal aria-label="Главное в версии 3.3 (13.3.1)">
-        <span class="release-strip__label">В 3.3 (13.3.1)</span>
-        <span>LinkiRewind</span><i></i><span>LinkiSync</span><i></i><span>Material 3 Expressive</span>
+      <div class="hero-showcase" aria-label="Демонстрационные экраны LinkiGram">
+        <div class="visual-shape shape-back" aria-hidden="true"></div>
+        <div class="visual-shape shape-orbit" aria-hidden="true"><span class="ms">star</span></div>
+        <div class="showcase-label"><span class="ms" aria-hidden="true">smartphone</span><span>Material 3<br>Expressive</span></div>
+        <div class="screen phone hero-phone-back" aria-hidden="true">
+          <div class="android-status"><span>9:41</span><span class="ms">wifi</span><span class="battery"></span></div>
+          <div class="phone-bar"><span class="ms">arrow_back</span><b>Настройки</b><span class="ms">search</span></div>
+          <div class="phone-banner"><img src="images/linkigram-mark.webp" alt="" width="54" height="54"><div><strong>LinkiGram</strong><small>3.3 (13.3.1)</small></div></div>
+          <div class="phone-search"><span class="ms">search</span>Поиск настроек</div>
+          <div class="phone-appearance">
+            <div class="phone-label"><span class="ms">palette</span> Оформление</div>
+            <div class="mini-swatches"><i></i><i></i><i></i><i></i></div>
+            <div class="mini-segment"><span>✓ You</span><span>Обычный</span></div>
+          </div>
+          <div class="phone-settings-grid">
+            <div><span class="ms">settings</span><b>Общее</b></div><div><span class="ms">send</span><b>Чаты</b></div>
+            <div><span class="ms">privacy_tip</span><b>Приватность</b></div><div><span class="ms">music_note</span><b>Плеер</b></div>
+          </div>
+          <div class="phone-list-item"><span class="ms">sync</span>LinkiSync<span class="ms">chevron_right</span></div>
+          <div class="gesture"></div>
+        </div>
+        <div class="screen phone hero-phone-front" aria-hidden="true">
+          <div class="android-status"><span>9:41</span><span class="ms">wifi</span><span class="battery"></span></div>
+          <div class="phone-bar"><span class="ms">menu</span><b>LinkiGram</b><span class="ms">search</span></div>
+          <div class="stories">
+            <div><span class="story-ring rewind-ring"><span class="ms">history</span></span><small>Rewind</small></div>
+            <div><span class="story-ring coral">A</span><small>Аня</small></div>
+            <div><span class="story-ring green">M</span><small>Макс</small></div>
+            <div><span class="story-ring blue">L</span><small>Лера</small></div>
+          </div>
+          <div class="phone-folders"><span class="selected">Все</span><span>Личные</span><span>Группы</span></div>
+          <div class="chatrow"><span class="avatar lilac"><span class="ms">history</span></span><div><b>LinkiRewind</b><small>Год в твоих сообщениях</small></div><time>сейчас</time></div>
+          <div class="chatrow"><img class="avatar" width="38" height="38" src="images/linkigram-mark.webp" alt=""><div><b>LinkiGram</b><small>Вышло обновление 3.3</small></div><time>9:40 <i>2</i></time></div>
+          <div class="chatrow"><span class="avatar mint">М</span><div><b>Макс</b><small>Посмотри новый дизайн</small></div><time>9:27</time></div>
+          <div class="chatrow"><span class="avatar peach"><span class="ms">music_note</span></span><div><b>Музыка</b><small>Вечерний плейлист</small></div><time>9:14</time></div>
+          <div class="chatrow"><span class="avatar pink">А</span><div><b>Аня</b><small>Увидимся завтра!</small></div><time>8:56</time></div>
+          <div class="phone-mini-player"><span class="mini-cover"><span class="ms">music_note</span></span><div><b>Новый горизонт</b><small>Демо-плеер</small></div><span class="ms">play_arrow</span></div>
+          <div class="phone-bottom"><span class="active"><span class="ms">send</span>Чаты</span><span><span class="ms">face</span>Контакты</span><span><span class="ms">settings</span>Настройки</span></div>
+          <div class="gesture"></div>
+        </div>
+        <a class="showcase-cta" href="#demo" aria-label="Открыть интерактивную демонстрацию"><span class="ms" aria-hidden="true">arrow_outward</span></a>
+        <p class="showcase-caption">Иллюстрация интерфейса · демонстрационные данные</p>
       </div>
-      <div class="hero__cta" data-reveal>
-        <a class="btn btn--primary btn--large" href="https://github.com/linkigram/LinkiGram/releases/download/v3.3/LinkiGram-v3.3.202612281.apk" target="_blank" rel="noopener">
-          <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
-          Скачать APK 3.3
-        </a>
-        <a class="btn btn--ghost btn--large" href="#features">Что нового</a>
-        <a class="btn btn--ghost btn--large support-button" href="https://github.com/linkigram/LinkiGram/issues" target="_blank" rel="noopener" aria-label="Сообщить о баге на GitHub">
-          <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3.2a8.8 8.8 0 1 0 0 17.6 8.8 8.8 0 0 0 0-17.6Z"/><path d="M9.5 9.3a2.7 2.7 0 1 1 4.6 1.9c-1.1 1.1-2.1 1.4-2.1 3"/><path d="M12 17.2h.01"/></svg>
-          Сообщить о баге
-        </a>
-        <a class="btn btn--large btn--tg" href="https://t.me/linkirelease" target="_blank" rel="noopener" aria-label="Telegram-канал LinkiGram с обновлениями">
-          <svg class="btn__icon" viewBox="0 0 24 24" width="20" height="20" fill="currentColor" aria-hidden="true"><path d="M21.9 4.3 18.9 19c-.2 1-.8 1.3-1.7.8l-4.6-3.4-2.2 2.1c-.3.3-.5.5-1 .5l.4-5 9.1-8.2c.4-.4-.1-.6-.6-.2L6.7 13.1l-4.8-1.5c-1-.3-1-1 .2-1.5l18.7-7.2c.9-.3 1.6.2 1.1 2.4z"/></svg>
-          Telegram-канал
-        </a>
+    </section>
+    <section class="section wrap" id="features" aria-labelledby="features-title">
+      <div class="section-heading">
+        <div><span class="eyebrow">01 / Возможности</span><h2 id="features-title">Больше свободы.<br>Меньше ограничений.</h2></div>
+        <p>Знакомый Telegram, но с возможностями, которые делают его по-настоящему твоим.</p>
       </div>
-      <div class="hero__meta" data-reveal>
-        <span>Android 7.0+</span><span class="sep"></span>
-        <span>ARM64 · x86_64</span><span class="sep"></span>
-        <span>Сборка 202612281</span><span class="sep"></span>
-        <span>Открытый проект</span>
-      </div>
-    </div>
-    <div class="hero__scroll" aria-hidden="true">
-      <span></span>
-    </div>
-  </section>
-
-  <!-- Возможности -->
-  <section class="section" id="features">
-    <div class="container">
-      <div class="section__head" data-reveal>
-        <span class="eyebrow">reLinkiGram 3.3 (13.3.1)</span>
-        <h2>Твой Telegram, твой год, твои настройки</h2>
-        <p class="section__intro">Итоги года в историях, настройки в Избранном и новый взгляд на Material 3 Expressive.</p>
-      </div>
-      <div class="release-highlights release-highlights--notes">
-        <article class="highlight highlight--delta" data-reveal>
-          <span class="highlight__eyebrow">LINKIREWIND</span>
-          <h3>Твои итоги года</h3>
-          <p>С 25 декабря по 15 января откройте первую историю над чатами, чтобы увидеть статистику доступной переписки и поделиться карточками. В остальное время итоги доступны в настройках.</p>
+      <div class="feature-mosaic">
+        <article class="feature rewind-feature">
+          <div class="feature-copy"><span class="ms feature-icon" aria-hidden="true">history</span><h3>Твой год —<br>LinkiRewind</h3><p>Личные итоги в историях с 25 декабря по 15 января. Узнай, как прошёл твой год, и делись карточками.</p><button class="button filled-inverse" data-open-demo="rewind">Смотреть демо <span class="ms" aria-hidden="true">arrow_forward</span></button></div>
+          <div class="rewind-art" aria-hidden="true"><div class="rewind-poster"><div class="year-mark">2026</div><div class="stats-decoration"><span>365</span><small>дней в году</small></div><div class="rewind-wave"></div><small>LINKIREWIND / ИЛЛЮСТРАЦИЯ</small></div><span class="art-flower"><span class="ms">star</span></span></div>
         </article>
-        <article class="highlight" data-reveal>
-          <span class="highlight__eyebrow">LINKISYNC</span>
-          <h3>Настройки в Избранном</h3>
-          <p>Создавайте резервные ZIP-копии выбранных настроек прямо в Telegram и восстанавливайте их на другом устройстве. Без отдельного сервера LinkiGram; доступна защита архива паролем.</p>
+        <article class="feature sync-feature">
+          <span class="ms feature-icon" aria-hidden="true">sync</span><h3>LinkiSync</h3><p>Выбранные настройки в ZIP-копии в Избранном. Восстанавливай их на другом устройстве без отдельного сервера LinkiGram.</p><div class="sync-art" aria-hidden="true"><span class="mini-device"><span class="ms">smartphone</span></span><span class="transfer-arrow"><span class="ms">sync</span></span><span class="mini-device last"><span class="ms">backup</span></span></div><button class="text-button" data-open-demo="sync">Попробовать <span class="ms" aria-hidden="true">arrow_forward</span></button>
         </article>
-        <article class="highlight" data-reveal>
-          <span class="highlight__eyebrow">LINKIGRAM YOU</span>
-          <h3>Material 3 Expressive</h3>
-          <p>Обновлённое оформление настроек, чатов, профилей, меню и плеера учитывает выбранную палитру и настройку движения. Добавлены зимнее оформление и пресеты.</p>
+        <article class="feature style-feature">
+          <div><span class="ms feature-icon" aria-hidden="true">palette</span><h3>Свой LinkiGram You</h3><p>Тональные поверхности, формы аватарок, свои палитры и LinkiMotion.</p><button class="text-button" data-open-demo="appearance">Настроить <span class="ms" aria-hidden="true">arrow_forward</span></button></div>
+          <div class="shape-art" aria-hidden="true"><span class="shape-art-one">Aa</span><span class="shape-art-two"><span class="ms">palette</span></span><span class="shape-art-three"></span></div>
+        </article>
+        <article class="feature music-feature">
+          <div><span class="ms feature-icon" aria-hidden="true">music_note</span><h3>Слушай по-своему</h3><p>Плеер Material 3, анимированные обложки, очередь и синхронные тексты песен.</p><button class="text-button" data-open-demo="music">Открыть плеер <span class="ms" aria-hidden="true">arrow_forward</span></button></div>
+          <div class="music-art" aria-hidden="true"><span class="disc"><span></span></span><div class="music-art-control"><span class="ms">skip_previous</span><span class="ms">play_arrow</span><span class="ms">skip_next</span></div></div>
         </article>
       </div>
-      <p class="release-notes-link" data-reveal><a href="https://github.com/linkigram/LinkiGram/releases/tag/v3.3" target="_blank" rel="noopener">Изменения LinkiGram 3.3 (13.3.1)</a></p>
-      <div class="features-divider" data-reveal><span>А ещё в LinkiGram</span></div>
-      <div class="cards">
-        <div class="card tilt" data-reveal>
-          <div class="card__head">
-            <div class="card__icon"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.6"/><circle class="dot" cx="8.8" cy="9.8" r="1.15"/><circle class="dot" cx="15.2" cy="9.8" r="1.15"/><circle class="dot" cx="12" cy="15.4" r="1.15"/><circle class="dot" cx="8.9" cy="15" r="1.05"/></svg></div>
-            <span class="card__num">01</span>
+    </section>
+    <section class="demo-section" id="demo" aria-labelledby="demo-title">
+      <div class="wrap section">
+        <div class="section-heading"><div><span class="eyebrow">02 / Интерактив</span><h2 id="demo-title">Почувствуй<br>разницу.</h2></div><p>Поиграй с оформлением и функциями прямо на сайте. Это интерактивная иллюстрация, а не подключение к Telegram.</p></div>
+        <div class="demo-shell">
+          <div class="demo-tabbar" role="tablist" aria-label="Выбрать демонстрацию">
+            <button type="button" role="tab" id="tab-appearance" aria-selected="true" aria-controls="demo-appearance" data-tab="appearance"><span class="ms" aria-hidden="true">palette</span><span>Оформление</span></button>
+            <button type="button" role="tab" id="tab-music" aria-selected="false" aria-controls="demo-music" tabindex="-1" data-tab="music"><span class="ms" aria-hidden="true">music_note</span><span>Плеер</span></button>
+            <button type="button" role="tab" id="tab-rewind" aria-selected="false" aria-controls="demo-rewind" tabindex="-1" data-tab="rewind"><span class="ms" aria-hidden="true">history</span><span>Итоги года</span></button>
+            <button type="button" role="tab" id="tab-sync" aria-selected="false" aria-controls="demo-sync" tabindex="-1" data-tab="sync"><span class="ms" aria-hidden="true">sync</span><span>Синхронизация</span></button>
+            <button type="button" role="tab" id="tab-ghost" aria-selected="false" aria-controls="demo-ghost" tabindex="-1" data-tab="ghost"><span class="ms" aria-hidden="true">visibility_off</span><span>Призрак</span></button>
           </div>
-          <h3>Гибкая настройка</h3>
-          <p>Цвета Monet, наборы иконок, 14 форм аватарок, LinkiMotion и LinkiGlass — настройте интерфейс под себя до мелочей.</p>
-        </div>
-        <div class="card tilt" data-reveal>
-          <div class="card__head">
-            <div class="card__icon"><svg viewBox="0 0 24 24"><rect x="3.2" y="7.4" width="17.6" height="12.6" rx="3.2"/><path d="M8.7 7.4l1.3-2.8h4l1.3 2.8"/><circle cx="12" cy="13.5" r="3.3"/><path d="M17.4 10.6h.01"/></svg></div>
-            <span class="card__num">02</span>
-          </div>
-          <h3>Улучшенная камера и медиа</h3>
-          <p>В камере можно выбрать частоту записи видео до 60 кадров/с на поддерживаемых устройствах.</p>
-        </div>
-        <div class="card tilt" data-reveal>
-          <div class="card__head">
-            <div class="card__icon"><svg viewBox="0 0 24 24"><path d="M5.2 20.2V11a6.8 6.8 0 0 1 13.6 0v9.2l-2.3-1.9-2.3 1.9-2.3-1.9-2.3 1.9-2.3-1.9z"/><path d="M9.7 10.8v1.3M14.3 10.8v1.3"/></svg></div>
-            <span class="card__num">03</span>
-          </div>
-          <h3>Ghost mode</h3>
-          <p>Настраивайте нечиталку, скрытие просмотров историй и набора текста отдельно для аккаунтов. Полученные удалённые сообщения можно сохранять с исключениями по чатам. В режиме «Всегда оффлайн» Telegram всё ещё может показать активность при отправке сообщений.</p>
-        </div>
-        <div class="card tilt" data-reveal>
-          <div class="card__head">
-            <div class="card__icon"><svg viewBox="0 0 24 24"><path d="M8.8 8.2L4.4 12.4l4.4 4.2"/><path d="M15.2 8.2l4.4 4.2-4.4 4.2"/><path d="M13.4 5.2l-2.8 13.6"/></svg></div>
-            <span class="card__num">04</span>
-          </div>
-          <h3>Плагины Python и DEX</h3>
-          <p>Полноценная платформа расширений: перехваты, зависимости, безопасный жизненный цикл и стабильное API.</p>
-        </div>
-        <div class="card tilt" data-reveal>
-          <div class="card__head">
-            <div class="card__icon"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.6"/><path d="M3.4 12h17.2"/><path d="M12 3.4c2.5 2.4 3.8 5.3 3.8 8.6s-1.3 6.2-3.8 8.6c-2.5-2.4-3.8-5.3-3.8-8.6S9.5 5.8 12 3.4z"/></svg></div>
-            <span class="card__num">05</span>
-          </div>
-          <h3>Сетевые инструменты</h3>
-          <p>Настраиваемые адреса сервисов и параметры транспорта звонков — полный контроль над соединением.</p>
-        </div>
-        <div class="card tilt" data-reveal>
-          <div class="card__head">
-            <div class="card__icon"><svg viewBox="0 0 24 24"><path d="M12 3.6l7 2.7v5.1c0 4.3-2.8 7.5-7 8.9-4.2-1.4-7-4.6-7-8.9V6.3l7-2.7z"/><path d="M8.9 12.1l2.2 2.2 4-4.4"/></svg></div>
-            <span class="card__num">06</span>
-          </div>
-          <h3>Приватность и биометрия</h3>
-          <p>Дополнительные инструменты приватности, блокировка биометрией, фильтрация и управление чатами.</p>
-        </div>
-        <div class="card tilt" data-reveal>
-          <div class="card__head">
-            <div class="card__icon"><svg viewBox="0 0 24 24"><path d="M4 5.5h16v13H4z"/><path d="M8 9h8M8 12h5M8 15h7"/><circle cx="18" cy="15" r="2.5"/></svg></div>
-            <span class="card__num">07</span>
-          </div>
-          <h3>Плеер</h3>
-          <p>В аудио и видео доступна волнистая перемотка Material 3 Expressive. Треки в музыкальной очереди можно перетаскивать, а в плеере включать анимированные обложки.</p>
-        </div>
-        <div class="card tilt" data-reveal>
-          <div class="card__head"><div class="card__icon"><svg viewBox="0 0 24 24"><path d="M4 5h16v12H8l-4 3V5z"/><path d="M8 9h8M8 13h5"/></svg></div><span class="card__num">08</span></div>
-          <h3>Центр чатов и LinkiGram AI</h3>
-          <p>Непрочитанные чаты и упоминания в одном месте. Команда «Спросить ИИ» учитывает автора сообщения и может передавать фото.</p>
-        </div>
-        <div class="card tilt" data-reveal>
-          <div class="card__head"><div class="card__icon"><svg viewBox="0 0 24 24"><path d="M4 19V5M4 19h16M8 15v-4M12 15V7M16 15v-6"/></svg></div><span class="card__num">09</span></div>
-          <h3>Статистика и повторы</h3>
-          <p>Статистика доступной истории групп и тем за выбранный период. Локальные повторы отображаются рядом с отложенными сообщениями.</p>
-        </div>
-        <div class="card tilt" data-reveal>
-          <div class="card__head"><div class="card__icon"><svg viewBox="0 0 24 24"><path d="M9 18V6l10-2v12"/><circle cx="6.5" cy="18" r="2.5"/><circle cx="16.5" cy="16" r="2.5"/></svg></div><span class="card__num">10</span></div>
-          <h3>Текст песен</h3>
-          <p>Добавлены источники LRC.RED, Binimum, Unison и BetterLyrics. Синхронный текст подсвечивается по мере воспроизведения, если источник предоставляет тайминг.</p>
-        </div>
-        <div class="card tilt" data-reveal>
-          <div class="card__head"><div class="card__icon"><svg viewBox="0 0 24 24"><path d="M4 6h9M8.5 4v2c0 4-2 7-4.5 8.5"/><path d="M6 11c2 3 4.5 4.5 7 5.5"/><path d="M13 20l4-10 4 10M14.6 16.6h4.8"/></svg></div><span class="card__num">11</span></div>
-          <h3>Офлайн-перевод</h3>
-          <p>Перевод сообщений через ML Kit прямо на устройстве: модель скачивается при первом использовании, без сетевой подмены результата.</p>
-        </div>
-        <div class="card tilt" data-reveal>
-          <div class="card__head"><div class="card__icon"><svg viewBox="0 0 24 24"><path d="M12 4v9"/><path d="M8.5 9.5L12 13l3.5-3.5"/><path d="M5 15.5a3.5 3.5 0 0 0 3.5 3.5h7a3.5 3.5 0 0 0 3.5-3.5"/><path d="M16.5 18.5h2.5v2.5"/></svg></div><span class="card__num">12</span></div>
-          <h3>Дельта-обновления</h3>
-          <p>Скачивается только разница между версиями: в проверенном переходе загрузка уменьшилась примерно на 72%. Восстановленный APK проверяется по размеру, SHA-256 и подписи, а при несовпадении автоматически скачивается полный файл.</p>
-        </div>
-        <div class="card tilt" data-reveal>
-          <div class="card__head"><div class="card__icon"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.6"/><path d="M12 3.4v17.2"/><path d="M3.4 12h17.2"/><circle cx="12" cy="12" r="3.2"/></svg></div><span class="card__num">13</span></div>
-          <h3>Свой цвет LinkiGram You</h3>
-          <p>Палитра строится из акцентного цвета, а фон, поверхности, акцент, контур и пузыри сообщений можно переопределить отдельно для светлой и тёмной темы. Пресеты экспортируются и импортируются.</p>
-        </div>
-      </div>
-    </div>
-  </section>
-
-  <!-- Прокси баннер -->
-  <section class="section section--proxy" id="privacy">
-    <div class="container">
-      <div class="proxy tilt" data-reveal>
-        <div class="proxy__text">
-          <span class="eyebrow">Фоновое соединение</span>
-          <h2>Прокси в фоне —<br>уведомления <span class="gradient-text">всегда приходят</span></h2>
-          <p>При уходе приложения в фон соединение через прокси больше не засыпает. Обновления и уведомления идут постоянно,
-             даже если push-канал FCM недоступен. Фоновый сервис самовосстанавливается после закрытия процесса.</p>
-          <ul class="proxy__list">
-            <li>Уведомления не зависят от FCM</li>
-            <li>Foreground-сервис на Android 8–14</li>
-            <li>Иконка LinkiGram в статус-баре при активном прокси</li>
-          </ul>
-        </div>
-        <div class="proxy__phone">
-          <div class="phone">
-            <div class="phone__notch"></div>
-            <div class="phone__screen">
-              <div class="chat-row"><div class="avatar a1"></div><div class="chat-lines"><b></b><i></i></div></div>
-              <div class="chat-row"><div class="avatar a2"></div><div class="chat-lines"><b></b><i></i></div></div>
-              <div class="chat-row"><div class="avatar a3"></div><div class="chat-lines"><b></b><i></i></div></div>
-              <div class="chat-row"><div class="avatar a4"></div><div class="chat-lines"><b></b><i></i></div></div>
-              <div class="notif">
-                <span class="notif__icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21.5 2.5L2.8 9.7c-.7.3-.7 1.3 0 1.5l4.7 1.5 1.8 5.4c.2.7 1.1.9 1.6.3l2.4-2.5 4.6 3.4c.6.4 1.4.1 1.6-.6l3-15c.2-.8-.6-1.5-1.4-1.2z"/></svg></span>
-                <div class="chat-lines"><b></b><i class="long"></i></div>
+          <div class="demo-content">
+            <div role="tabpanel" class="demo-pane" id="demo-appearance" aria-labelledby="tab-appearance" tabindex="0">
+              <div class="demo-preview" data-demo-palette="purple"><div class="mini-phone appearance-phone">
+                <div class="mini-phone-header"><span class="ms" aria-hidden="true">arrow_back</span><b>Оформление</b><span class="ms" aria-hidden="true">more_horiz</span></div>
+                <div class="profile-demo"><div class="profile-avatar" data-avatar-shape="flower"><img src="images/linkigram-mark.webp" width="95" height="95" alt="Маскот LinkiGram"></div><h4>LinkiGram</h4><small>Твой стиль</small></div>
+                <div class="demo-bubble in">Привет! Как тебе оформление?</div><div class="demo-bubble out">Именно то, что нужно. <span>✓✓</span></div>
+                <div class="demo-chat-bar"><span class="ms" aria-hidden="true">face</span><span>Сообщение</span><span class="ms" aria-hidden="true">send</span></div>
+              </div></div>
+              <div class="demo-controls">
+                <h3>Выбери цвет и форму</h3><p>Палитра меняет тональные поверхности и пузыри. Контур аватарки плавно меняется между формами.</p>
+                <fieldset><legend>Палитра демо</legend><div class="swatches demo-swatches">
+                  <label class="swatch purple"><input type="radio" name="demo-color" value="purple" checked><span class="swatch-color"><span class="ms" aria-hidden="true">check</span></span><span>Лаванда</span></label>
+                  <label class="swatch gray"><input type="radio" name="demo-color" value="gray"><span class="swatch-color"><span class="ms" aria-hidden="true">check</span></span><span>Графит</span></label>
+                  <label class="swatch red"><input type="radio" name="demo-color" value="red"><span class="swatch-color"><span class="ms" aria-hidden="true">check</span></span><span>Роза</span></label>
+                  <label class="swatch yellow"><input type="radio" name="demo-color" value="yellow"><span class="swatch-color"><span class="ms" aria-hidden="true">check</span></span><span>Солнце</span></label>
+                </div></fieldset>
+                <fieldset><legend>Форма аватарки</legend><div class="segmented shapes">
+                  <label><input type="radio" name="avatar-shape" value="circle"><span>Круг</span></label><label><input type="radio" name="avatar-shape" value="flower" checked><span>Цветок</span></label><label><input type="radio" name="avatar-shape" value="squircle"><span>Скругл.</span></label>
+                </div></fieldset>
+                <p class="fineprint"><span class="ms" aria-hidden="true">info</span>В приложении доступно 14 форм и отдельная настройка LinkiMotion.</p>
               </div>
+            </div>
+            <div role="tabpanel" class="demo-pane" id="demo-music" aria-labelledby="tab-music" tabindex="0" hidden>
+              <div class="demo-preview music-preview"><div class="mini-phone music-phone">
+                <div class="mini-phone-header"><span class="ms" aria-hidden="true">arrow_back</span><b>Плеер</b><span class="ms" aria-hidden="true">more_horiz</span></div>
+                <div class="album-art" aria-hidden="true"><span></span><span></span><span></span><span class="ms">music_note</span></div><div class="track-title"><h4>Новый горизонт</h4><small>Демо-трек · без звука</small></div>
+                <div class="player-progress"><label class="sr-only" for="track-range">Позиция воспроизведения</label><div class="wave-slider"><svg class="wave-track" viewBox="0 0 260 24" preserveAspectRatio="none" aria-hidden="true"><defs><clipPath id="progress-clip"><rect id="wave-progress" x="0" y="0" width="102" height="24"/></clipPath></defs><path class="wave-base" d="M2 12 H258"/><path class="wave-active" clip-path="url(#progress-clip)" d="M2 12 Q9 2 16 12 T30 12 T44 12 T58 12 T72 12 T86 12 T100 12 T114 12 T128 12 T142 12 T156 12 T170 12 T184 12 T198 12 T212 12 T226 12 T240 12 T254 12"/></svg><input id="track-range" type="range" min="0" max="184" value="72"></div><div><span id="track-time">1:12</span><span>3:04</span></div></div>
+                <div class="player-buttons"><button class="icon-button tonal" aria-label="Перемотать назад 10 секунд" id="track-prev"><span class="ms" aria-hidden="true">skip_previous</span></button><button class="button filled player-play" aria-label="Воспроизвести демо" id="track-play"><span class="ms" aria-hidden="true">play_arrow</span></button><button class="icon-button tonal" aria-label="Перемотать вперёд 10 секунд" id="track-next"><span class="ms" aria-hidden="true">skip_next</span></button></div>
+              </div></div>
+              <div class="demo-controls"><h3>Музыка не должна скучать</h3><p>Попробуй перемотку, переходы и другую форму обложки. В настоящем плеере работают музыка, синхронные тексты и очередь.</p><fieldset><legend>Обложка</legend><div class="segmented"><label><input type="radio" name="cover-shape" value="card" checked><span>Карточка</span></label><label><input type="radio" name="cover-shape" value="disc"><span>Диск</span></label></div></fieldset><p class="fineprint"><span class="ms" aria-hidden="true">info</span>Демонстрация управления без воспроизведения аудио.</p></div>
+            </div>
+            <div role="tabpanel" class="demo-pane" id="demo-rewind" aria-labelledby="tab-rewind" tabindex="0" hidden>
+              <div class="demo-preview rewind-preview"><div class="mini-phone rewind-phone"><div class="mini-phone-header"><span class="ms" aria-hidden="true">arrow_back</span><b>LinkiRewind</b><span class="ms" aria-hidden="true">more_horiz</span></div><div class="story-progress"><i class="current"></i><i></i><i></i></div><div id="rewind-card" class="rewind-card"><span class="rewind-year">2026</span><span id="rewind-icon" class="ms" aria-hidden="true">send</span><strong id="rewind-value">12 480</strong><p id="rewind-label">сообщений за год</p><small>Пример данных</small></div><div class="rewind-controls"><button class="icon-button tonal" id="rewind-prev" aria-label="Предыдущая карточка"><span class="ms" aria-hidden="true">arrow_back</span></button><span id="rewind-index" aria-live="polite">1 из 3</span><button class="icon-button filled" id="rewind-next" aria-label="Следующая карточка"><span class="ms" aria-hidden="true">arrow_forward</span></button></div></div></div>
+              <div class="demo-controls"><h3>Истории, которые твои</h3><p>Листай пример карточек. Настоящие итоги считаются из доступной истории, а расширенное покрытие Telegram требует отдельного подтверждения.</p><div class="info-row"><span class="ms" aria-hidden="true">lock</span><div><b>Персональные данные</b><small>В приложении перед экспортом можно скрыть имена и аватарки.</small></div></div></div>
+            </div>
+            <div role="tabpanel" class="demo-pane" id="demo-sync" aria-labelledby="tab-sync" tabindex="0" hidden>
+              <div class="demo-preview sync-preview"><div class="mini-phone sync-phone"><div class="mini-phone-header"><span class="ms" aria-hidden="true">arrow_back</span><b>LinkiSync</b><span class="ms" aria-hidden="true">sync</span></div><div class="sync-illustration"><span class="ms" aria-hidden="true">backup</span></div><h4>Твои настройки</h4><p>Резервные копии в Избранном</p><div class="backup-list" id="backup-list"><div class="backup-empty">Пока нет копий</div></div><button id="backup-create" class="button filled" type="button"><span class="ms" aria-hidden="true">add</span>Создать копию</button><div class="sync-status" id="sync-status" role="status">Локальная демонстрация</div></div></div>
+              <div class="demo-controls"><h3>Своя копия. Свой выбор.</h3><p>Выбери категории и создай демонстрационную копию. На сайт ничего не отправляется и аккаунт Telegram не требуется.</p><fieldset class="check-list"><legend>Категории</legend><label><input type="checkbox" name="sync-category" value="Оформление" checked>Оформление</label><label><input type="checkbox" name="sync-category" value="Плеер" checked>Плеер</label><label><input type="checkbox" name="sync-category" value="LinkiMotion">LinkiMotion</label><label><input type="checkbox" name="sync-category" value="Приватность">Приватность</label></fieldset><p class="fineprint"><span class="ms" aria-hidden="true">info</span>В приложении архив можно зашифровать паролем; автосинхронизация по умолчанию выключена.</p></div>
+            </div>
+            <div role="tabpanel" class="demo-pane" id="demo-ghost" aria-labelledby="tab-ghost" tabindex="0" hidden>
+              <div class="demo-preview ghost-preview"><div class="mini-phone ghost-phone"><div class="mini-phone-header"><span class="ms" aria-hidden="true">arrow_back</span><b>Приватность</b><span class="ms" aria-hidden="true">shield</span></div><div class="ghost-mark"><span class="ms" aria-hidden="true">visibility_off</span></div><h4>Режим призрака</h4><p>Настройки текущего аккаунта</p><div class="switch-list">
+                <label class="switch-row"><span><b>Нечиталка</b><small>Подтверждения чтения</small></span><input type="checkbox" role="switch" checked><span class="switch-track"><span class="ms">check</span></span></label>
+                <label class="switch-row"><span><b>Не показывать набор</b><small>Текст и голосовые</small></span><input type="checkbox" role="switch"><span class="switch-track"><span class="ms">check</span></span></label>
+                <label class="switch-row"><span><b>Скрыть просмотры</b><small>Истории</small></span><input type="checkbox" role="switch"><span class="switch-track"><span class="ms">check</span></span></label>
+                <label class="switch-row"><span><b>Всегда оффлайн</b><small>Запросы статуса</small></span><input type="checkbox" role="switch"><span class="switch-track"><span class="ms">check</span></span></label>
+              </div></div></div>
+              <div class="demo-controls"><h3>Контроль в твоих руках</h3><p>Нажми на переключатели и посмотри их состояния. В приложении параметры можно настраивать для отдельных аккаунтов.</p><div class="info-row"><span class="ms" aria-hidden="true">info</span><div><b>Без ложных обещаний</b><small>Telegram всё ещё может показать активность при отправке сообщений. Демо не влияет на аккаунт.</small></div></div><p id="ghost-count" class="state-count" aria-live="polite">Включено: 1 из 4</p></div>
             </div>
           </div>
         </div>
       </div>
-    </div>
-  </section>
-
-  <!-- Скачивание -->
-  <section class="section" id="download">
-    <div class="container">
-      <div class="download" data-reveal>
-        <div class="download__glow"></div>
-        <span class="eyebrow">Установка</span>
-        <h2>Скачайте LinkiGram<br><span class="gradient-text">за три простых шага</span></h2>
-        <ol class="steps">
-          <li><span>1</span>Скачайте доступный APK LinkiGram с GitHub Releases</li>
-          <li><span>2</span>Разрешите установку из неизвестных источников</li>
-          <li><span>3</span>Откройте APK и подтвердите установку</li>
-        </ol>
-        <a class="btn btn--primary btn--large" href="https://github.com/linkigram/LinkiGram/releases/download/v3.3/LinkiGram-v3.3.202612281.apk" target="_blank" rel="noopener">
-          <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
-          Скачать APK 3.3
-        </a>
-        <p class="download__note">Android 7.0+ · ARM64 и x86_64</p>
-        <p class="download__note"><a href="https://github.com/linkigram/LinkiGram/releases/tag/v3.3" target="_blank" rel="noopener">Изменения LinkiGram 3.3 (13.3.1)</a> · <a href="https://github.com/linkigram/LinkiGram/releases/latest" target="_blank" rel="noopener">Стабильная версия</a>.</p>
-        <p class="download__note">
-          Новые версии выходят сюда:
-          <a href="https://t.me/linkirelease" target="_blank" rel="noopener">t.me/linkirelease</a>
-        </p>
+    </section>
+    <section class="section wrap" id="privacy" aria-labelledby="more-title">
+      <div class="section-heading"><div><span class="eyebrow">03 / Внутри клиента</span><h2 id="more-title">Всё, что любишь.<br>И немного больше.</h2></div><p>Функции Telegram и дополнительные инструменты, сгруппированные по тому, что ты с ними делаешь.</p></div>
+      <div class="capabilities">
+        <article class="capability capability-tall"><div class="cap-head"><span class="cap-symbol primary-tonal"><span class="ms" aria-hidden="true">shield</span></span><h3>Приватность<br>и соединение</h3></div><ul class="feature-list">
+          <li><span class="ms" aria-hidden="true">visibility_off</span><div><b>Режим призрака</b><p>Нечиталка, просмотры историй и набор текста по аккаунтам. Сохранение полученных удалённых сообщений с исключениями.</p></div></li>
+          <li><span class="ms" aria-hidden="true">lock</span><div><b>Биометрия и настройки чатов</b><p>Дополнительная защита, фильтрация и управление.</p></div></li>
+          <li><span class="ms" aria-hidden="true">wifi</span><div><b>Сетевые инструменты</b><p>Настраиваемые адреса сервисов, транспорт звонков и фоновое соединение через прокси.</p></div></li>
+        </ul></article>
+        <article class="capability"><div class="cap-head"><span class="cap-symbol secondary-tonal"><span class="ms" aria-hidden="true">palette</span></span><h3>Интерфейс</h3></div><ul class="feature-list">
+          <li><span class="ms" aria-hidden="true">face</span><div><b>14 форм аватарок</b><p>Контуры, вращение и палитры Monet.</p></div></li>
+          <li><span class="ms" aria-hidden="true">stylus</span><div><b>LinkiMotion и LinkiGlass</b><p>Профили движения, вкладки и настройка собственного цвета.</p></div></li>
+          <li><span class="ms" aria-hidden="true">send</span><div><b>Центр чатов и LinkiGram AI</b><p>Непрочитанное, упоминания и команда «Спросить ИИ».</p></div></li>
+        </ul></article>
+        <article class="capability"><div class="cap-head"><span class="cap-symbol tertiary-tonal"><span class="ms" aria-hidden="true">music_note</span></span><h3>Медиа и инструменты</h3></div><ul class="feature-list">
+          <li><span class="ms" aria-hidden="true">image</span><div><b>Камера и плеер</b><p>До 60 кадров/с на поддерживаемых устройствах, очередь, волнистая перемотка и тексты песен.</p></div></li>
+          <li><span class="ms" aria-hidden="true">translate</span><div><b>Офлайн-перевод</b><p>ML Kit обрабатывает сообщения на устройстве после загрузки модели.</p></div></li>
+          <li><span class="ms" aria-hidden="true">history</span><div><b>Статистика и повторы</b><p>Доступная история групп и локальные повторы.</p></div></li>
+        </ul></article>
       </div>
-    </div>
-  </section>
-
-  <!-- FAQ -->
-  <section class="section" id="faq">
-    <div class="container container--narrow">
-      <div class="section__head" data-reveal>
-        <span class="eyebrow">FAQ</span>
-        <h2>Частые вопросы</h2>
+      <article class="developer-strip"><div class="dev-icon"><span class="ms" aria-hidden="true">code</span></div><div><h3>Открытый исходный код и плагины.</h3><p>Расширения .plugin, .elyx и .eaf, хуки Java и нативные библиотеки. Plugin Guard проверяет доступный код перед запуском. Дельта-обновления с проверкой готового APK.</p></div><div class="button-group"><a class="button tonal" href="https://github.com/linkigram/LinkiGram" target="_blank" rel="noopener">GitHub <span class="ms" aria-hidden="true">arrow_outward</span></a><a class="button outlined" href="https://github.com/linkigram/LinkiGram/issues" target="_blank" rel="noopener">Сообщить о баге</a></div></article>
+    </section>
+    <section class="release-section" id="releases" aria-labelledby="release-title"><div class="section wrap"><div class="section-heading"><div><span class="eyebrow">04 / Релизы</span><h2 id="release-title">Развивается<br>вместе с тобой.</h2></div><a class="button outlined" href="https://github.com/linkigram/LinkiGram/releases/latest" target="_blank" rel="noopener">Последняя версия <span class="ms" aria-hidden="true">arrow_outward</span></a></div>
+      <div class="release-content">
+        <div class="release-poster"><span class="release-poster-caption"><span class="ms" aria-hidden="true">check_circle</span>Стабильная версия</span><strong>3.3<span>.</span></strong><div><b>reLinkiGram</b><p>Telegram 13.3.1<br>Сборка 202612281</p></div><a class="button filled-inverse" href="#download">Установить <span class="ms" aria-hidden="true">arrow_forward</span></a></div>
+        <div class="release-list">
+          <details class="release-entry" open><summary><span class="version-number">3.3</span><span><b>Новый год, новый LinkiGram</b><small>LinkiRewind · LinkiSync · LinkiGram You</small></span><span class="ms chevron" aria-hidden="true">expand_more</span></summary><div class="release-detail"><ul><li>Итоги года в первой истории, доступные круглый год из настроек.</li><li>Архивы настроек в Избранном и восстановление с другого устройства.</li><li>Material 3 Expressive в новых разделах, зимнее оформление и пресеты.</li><li>Обновлённый режим призрака, нечиталка и сохранение удалённых сообщений.</li></ul><a class="text-button" href="https://github.com/linkigram/LinkiGram/releases/tag/v3.3" target="_blank" rel="noopener">Полный список изменений <span class="ms" aria-hidden="true">arrow_outward</span></a></div></details>
+          <details class="release-entry"><summary><span class="version-number">3.2</span><span><b>Движение и персонализация</b><small>LinkiMotion · 14 форм · видеообложки</small></span><span class="ms chevron" aria-hidden="true">expand_more</span></summary><div class="release-detail"><ul><li>Профили движения с настройкой скорости, жёсткости и затухания.</li><li>14 контуров аватарок с вращением, обновления плеера и LinkiGlass.</li></ul><a class="text-button" href="https://github.com/linkigram/LinkiGram/releases/tag/v3.2" target="_blank" rel="noopener">Релиз 3.2 <span class="ms" aria-hidden="true">arrow_outward</span></a></div></details>
+          <a class="archive-link" href="https://github.com/linkigram/LinkiGram/releases" target="_blank" rel="noopener"><span class="ms" aria-hidden="true">history</span> Архив версий на GitHub <span class="ms" aria-hidden="true">arrow_outward</span></a>
+        </div>
       </div>
-      <details class="faq" data-reveal>
-        <summary>Это официальный клиент Telegram?</summary>
-        <p>Нет. LinkiGram — независимый открытый проект на основе официального исходного кода Telegram для Android. Проект не связан с Telegram Messenger Inc. и не одобрен этой компанией.</p>
-      </details>
-      <details class="faq" data-reveal>
-        <summary>Безопасно ли устанавливать APK?</summary>
-        <p>APK собирается из открытого исходного кода через GitHub Actions и подписывается ключом автора. Вы всегда можете проверить сборку и изменения в репозитории.</p>
-      </details>
-      <details class="faq" data-reveal>
-        <summary>Как обновляться?</summary>
-        <p>Подпишитесь на Telegram-канал <a href="https://t.me/linkirelease" target="_blank" rel="noopener">@linkirelease</a> — там анонсы релизов выходят первыми. APK можно скачать с GitHub Releases. Сборку с тем же релизным сертификатом можно установить поверх предыдущей версии с сохранением данных.</p>
-      </details>
-      <details class="faq" data-reveal>
-        <summary>Какие архитектуры поддерживаются?</summary>
-        <p>В релизе 3.3 заявлена поддержка ARM64 и x86_64. Требуется Android 7.0 или новее.</p>
-      </details>
-    </div>
-  </section>
-
-  <!-- Футер -->
-  <footer class="footer">
-    <div class="container footer__inner">
-      <a class="logo" href="#top">
-        <svg class="logo__icon" viewBox="0 0 100 100" aria-hidden="true">
-          <path d="M10 50 L90 12 L70 88 L50 62 Z" />
-        </svg>
-        <span>Linki<span class="logo__accent">Gram</span></span>
-      </a>
-      <div class="footer__links">
-        <a href="https://github.com/linkigram/LinkiGram/releases/latest" target="_blank" rel="noopener">Сборки на GitHub</a>
-        <a href="https://github.com/linkigram/LinkiGram" target="_blank" rel="noopener">GitHub</a>
-        <a href="https://github.com/linkigram/LinkiGram/issues" target="_blank" rel="noopener">Ошибки</a>
-        <a href="https://t.me/linkirelease" target="_blank" rel="noopener">Telegram-канал</a>
-        <a href="https://github.com/linkigram/LinkiGram/blob/main/LICENSE" target="_blank" rel="noopener">GPL-3.0</a>
+    </div></section>
+    <section class="section wrap" id="download" aria-labelledby="download-title">
+      <div class="download-panel"><div class="download-head"><div class="download-icon"><img src="images/linkigram-mark.webp" width="110" height="110" alt=""></div><div><span class="eyebrow">05 / Скачать</span><h2 id="download-title">Твой Telegram.<br>Твой LinkiGram.</h2><p>Бесплатно, открыто, для Android.</p></div></div>
+        <div class="download-actions"><a class="button filled xlarge" href="https://github.com/linkigram/LinkiGram/releases/download/v3.3/LinkiGram-v3.3.202612281.apk"><span class="ms" aria-hidden="true">download</span> Скачать APK 3.3</a><a class="button outlined" href="https://github.com/linkigram/LinkiGram/releases/latest" target="_blank" rel="noopener">GitHub Releases <span class="ms" aria-hidden="true">arrow_outward</span></a></div>
+        <div class="download-meta"><span>Android 7.0+</span><span>ARM64 · x86_64</span><span>127,7 МБ</span><span>202612281</span></div>
+        <ol class="install-steps"><li><span>1</span><div><b>Скачай APK</b><small>Из официального GitHub-релиза LinkiGram.</small></div></li><li><span>2</span><div><b>Разреши установку</b><small>Из источника, которым скачал файл.</small></div></li><li><span>3</span><div><b>Установи</b><small>Открой APK и подтверди обновление.</small></div></li></ol>
       </div>
-      <p class="footer__copy">© 2026 LinkiGram. Открытый проект. Не связан с Telegram Messenger Inc.</p>
-    </div>
-  </footer>
-
-  <script type="module" src="js/main.js?v=9"></script>
+    </section>
+    <section class="faq-section section wrap" id="faq" aria-labelledby="faq-title"><div class="faq-aside"><span class="eyebrow">06 / FAQ</span><h2 id="faq-title">Есть<br>вопросы?</h2><p>Следи за новостями или расскажи нам об ошибке.</p><a class="button tonal" href="https://t.me/linkirelease" target="_blank" rel="noopener"><span class="ms" aria-hidden="true">send</span>@linkirelease</a></div><div class="faq-list">
+      <details class="faq-item"><summary>Это официальный клиент Telegram? <span class="ms chevron" aria-hidden="true">expand_more</span></summary><p>Нет, LinkiGram — независимый открытый клиент на базе Telegram для Android через exteraless. Он не связан с Telegram Messenger Inc. и не одобрен этой компанией.</p></details>
+      <details class="faq-item"><summary>Безопасно ли устанавливать APK? <span class="ms chevron" aria-hidden="true">expand_more</span></summary><p>Релизные сборки подписываются ключом автора; исходный код и история изменений доступны на GitHub. Скачивайте файлы из официального релиза проекта.</p></details>
+      <details class="faq-item"><summary>Как обновиться и не потерять данные? <span class="ms chevron" aria-hidden="true">expand_more</span></summary><p>Установите APK с тем же релизным сертификатом поверх текущего LinkiGram. Сделайте резервную копию важных настроек перед обновлением. Анонсы — в <a href="https://t.me/linkirelease" target="_blank" rel="noopener">@linkirelease</a>.</p></details>
+      <details class="faq-item"><summary>Какие устройства поддерживаются? <span class="ms chevron" aria-hidden="true">expand_more</span></summary><p>Android 7.0 или новее. Для версии 3.3 заявлена поддержка ARM64 и x86_64; дополнительные сборки и сведения смотрите в GitHub Releases.</p></details>
+      <details class="faq-item"><summary>LinkiSync отправляет данные на свой сервер? <span class="ms chevron" aria-hidden="true">expand_more</span></summary><p>Нет, отдельного сервера LinkiGram нет. Выбранные настройки отправляются в Избранное Telegram в ZIP-архиве. Для защиты от доступа к облачной копии архив можно зашифровать паролем.</p></details>
+    </div></section>
+  </main>
+  <footer class="footer"><div class="wrap footer-inner"><div class="footer-brand"><a class="brand" href="#top"><img src="images/linkigram-mark.webp" width="42" height="42" alt=""><span><small>re</small>LinkiGram</span></a><p>Независимый открытый проект.<br>Не связан с Telegram Messenger Inc.</p></div><nav aria-label="Ссылки проекта"><a href="https://github.com/linkigram/LinkiGram" target="_blank" rel="noopener">Исходный код</a><a href="https://github.com/linkigram/LinkiGram/releases" target="_blank" rel="noopener">Релизы</a><a href="https://github.com/linkigram/LinkiGram/issues" target="_blank" rel="noopener">Сообщить о баге</a><a href="https://t.me/linkirelease" target="_blank" rel="noopener">Telegram</a><a href="https://github.com/linkigram/LinkiGram/blob/main/LICENSE" target="_blank" rel="noopener">GPL-3.0</a></nav><a class="button tonal" href="#top">Наверх <span class="ms" aria-hidden="true">arrow_outward</span></a></div><div class="wrap footer-bottom"><span>© 2026 LinkiGram</span><span>Material 3 Expressive</span></div></footer>
+  <script type="module" src="js/main.js?v=33"></script>
 </body>
 </html>
