@@ -17,6 +17,7 @@ import java.util.ArrayList;
 public class TL_stars {
 
     public static class StarGift extends TLObject {
+        public long value_week_ago_usd_amount;
 
         public int flags;
         public boolean limited;
@@ -102,6 +103,7 @@ public class TL_stars {
         private static StarGift fromConstructor(int constructor) {
             switch (constructor) {
                 case TL_starGift.constructor:                   return new TL_starGift();
+                case 0x87214192:
                 case TL_starGiftUnique.constructor:             return new TL_starGiftUnique();
                 case TL_starGiftUnique_layer234_old.constructor: return new TL_starGiftUnique_layer234_old();
                 case TL_starGiftUnique_layer233.constructor:    return new TL_starGiftUnique_layer233();
@@ -148,7 +150,7 @@ public class TL_stars {
     }
 
     public static class TL_starGiftUnique extends StarGift {
-        public static final int constructor = 0x87214192;
+        public static final int constructor = 0xc6f3afb3;
 
         @Override
         public void readParams(InputSerializedData stream, boolean exception) {
@@ -212,6 +214,9 @@ public class TL_stars {
             }
             if (hasFlag(flags, FLAG_16)) {
                 craft_chance_permille = stream.readInt32(exception);
+            }
+            if (hasFlag(flags, FLAG_22)) {
+                value_week_ago_usd_amount = stream.readInt64(exception);
             }
         }
 
@@ -279,6 +284,9 @@ public class TL_stars {
             }
             if (hasFlag(flags, FLAG_16)) {
                 stream.writeInt32(craft_chance_permille);
+            }
+            if (hasFlag(flags, FLAG_22)) {
+                stream.writeInt64(value_week_ago_usd_amount);
             }
         }
     }
@@ -6029,7 +6037,8 @@ public class TL_stars {
     }
 
     public static class resaleStarGifts extends TLObject {
-        public static final int constructor = 0x947a12df;
+        public static final int constructor = 0x4f4956e5;
+        public int unlisted_count;
 
         public int flags;
         public int count;
@@ -6042,7 +6051,7 @@ public class TL_stars {
         public ArrayList<TLRPC.User> users = new ArrayList<>();
 
         public static resaleStarGifts TLdeserialize(InputSerializedData stream, int constructor, boolean exception) {
-            final resaleStarGifts result = resaleStarGifts.constructor != constructor ? null : new resaleStarGifts();
+            final resaleStarGifts result = resaleStarGifts.constructor != constructor && constructor != 0x947a12df ? null : new resaleStarGifts();
             return TLdeserialize(resaleStarGifts.class, result, stream, constructor, exception);
         }
 
@@ -6061,6 +6070,9 @@ public class TL_stars {
             chats = Vector.deserialize(stream, TLRPC.Chat::TLdeserialize, exception);
             if (hasFlag(flags, 4)) {
                 counters = Vector.deserialize(stream, TL_stars.starGiftAttributeCounter::TLdeserialize, exception);
+            }
+            if (hasFlag(flags, FLAG_3)) {
+                unlisted_count = stream.readInt32(exception);
             }
             users = Vector.deserialize(stream, TLRPC.User::TLdeserialize, exception);
         }
@@ -6081,6 +6093,9 @@ public class TL_stars {
             Vector.serialize(stream, chats);
             if (hasFlag(flags, 4)) {
                 Vector.serialize(stream, counters);
+            }
+            if (hasFlag(flags, FLAG_3)) {
+                stream.writeInt32(unlisted_count);
             }
             Vector.serialize(stream, users);
         }

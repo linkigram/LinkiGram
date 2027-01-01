@@ -98,6 +98,7 @@ import org.telegram.tgnet.InputSerializedData;
 import org.telegram.tgnet.OutputSerializedData;
 import org.telegram.tgnet.TLObject;
 import org.telegram.tgnet.TLRPC;
+import org.telegram.utils.roundvideo.RoundVideoEffect;
 import org.telegram.tgnet.tl.TL_stories;
 import org.telegram.utils.recorder.audio.AudioRecordingSession;
 import org.telegram.utils.settings.SharedSettings;
@@ -3951,6 +3952,10 @@ public class MediaController implements AudioManager.OnAudioFocusChangeListener,
             }
             videoPlayer = new VideoPlayer();
             videoPlayer.setLooping(silent);
+            final RoundVideoEffect roundVideoEffect = RoundVideoEffect.forMessage(messageObject, cacheFile);
+            if (roundVideoEffect != null) {
+                videoPlayer.setVideoEffects(Collections.singletonList(roundVideoEffect));
+            }
             int tag = ++playerNum;
             videoPlayer.setDelegate(new VideoPlayer.VideoPlayerDelegate() {
                 @Override

@@ -131,6 +131,7 @@ public class AppGlobalConfig {
     public final ConfigInt ephemeralWelcomeMessagesMax = ofInt("ephemeral_welcome_messages_max", 5);
 
     public final ConfigBoolean audioRecorderV2Disabled = ofBoolean("android_audio_recorder_v2_disabled", false);
+    public final ConfigBoolean roundVideoEffectsEnabled = ofBoolean("round_video_effects_enabled", false);
     public final ConfigBoolean roundVideoRecorderV2Disabled = ofBoolean("android_round_video_recorder_v2_disabled", false);
 
     public final ConfigBoolean starsSpendTopUpInvoiceDisabled = ofBoolean("stars_spend_topup_invoice_disabled", false);

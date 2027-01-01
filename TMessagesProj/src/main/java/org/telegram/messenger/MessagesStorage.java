@@ -16177,6 +16177,145 @@ public class MessagesStorage extends BaseController {
         return null;
     }
 
+    public MessagesController.ServerDeletedIds deleteMessagesUpTo(long owner, long dialogId, long channelId, int topicId, int maxId) {
+        ArrayList<Integer> ids = new ArrayList<>();
+        SQLiteCursor cursor = null;
+        SQLitePreparedStatement state = null;
+        boolean resetUnread = false;
+        try {
+            HashSet<Integer> found = new HashSet<>();
+            if (topicId != 0) {
+                cursor = database.queryFinalized(String.format(Locale.US, "SELECT mid FROM messages_topics WHERE uid = %d AND topic_id = %d AND mid > 0 AND mid <= %d UNION SELECT mid FROM media_topics WHERE uid = %d AND topic_id = %d AND mid > 0 AND mid <= %d", dialogId, topicId, maxId, dialogId, topicId, maxId));
+                while (cursor.next()) {
+                    found.add(cursor.intValue(0));
+                }
+                cursor.dispose();
+                cursor = null;
+
+                final int forumTypeFlags = getForumTypeFlags(dialogId);
+                cursor = database.queryFinalized(String.format(Locale.US, "SELECT mid, data FROM messages_v2 WHERE uid = %d AND mid > 0 AND mid <= %d", dialogId, maxId));
+                while (cursor.next()) {
+                    final int mid = cursor.intValue(0);
+                    if (found.contains(mid)) {
+                        continue;
+                    }
+                    NativeByteBuffer data = cursor.byteBufferValue(1);
+                    if (data != null) {
+                        TLRPC.Message message = TLRPC.Message.TLdeserialize(data, data.readInt32(false), false);
+                        data.reuse();
+                        if (message != null) {
+                            message.dialog_id = dialogId;
+                            if (MessageObject.getTopicId(currentAccount, message, forumTypeFlags) == topicId) {
+                                found.add(mid);
+                            }
+                        }
+                    }
+                }
+                cursor.dispose();
+                cursor = null;
+            } else {
+                cursor = database.queryFinalized(String.format(Locale.US, "SELECT mid FROM messages_v2 WHERE uid = %1$d AND mid > 0 AND mid <= %2$d UNION SELECT mid FROM messages_topics WHERE uid = %1$d AND mid > 0 AND mid <= %2$d UNION SELECT mid FROM media_v4 WHERE uid = %1$d AND mid > 0 AND mid <= %2$d UNION SELECT mid FROM media_topics WHERE uid = %1$d AND mid > 0 AND mid <= %2$d UNION SELECT mid FROM chat_pinned_v2 WHERE uid = %1$d AND mid > 0 AND mid <= %2$d", dialogId, maxId));
+                while (cursor.next()) {
+                    found.add(cursor.intValue(0));
+                }
+                cursor.dispose();
+                cursor = null;
+
+                cursor = database.queryFinalized("SELECT last_mid, unread_count, unread_count_i FROM dialogs WHERE did = " + dialogId);
+                if (cursor.next()) {
+                    final int lastMid = cursor.intValue(0);
+                    resetUnread = lastMid > 0 && lastMid <= maxId && (cursor.intValue(1) != 0 || cursor.intValue(2) != 0);
+                }
+                cursor.dispose();
+                cursor = null;
+            }
+            ids.addAll(found);
+            Collections.sort(ids);
+        } catch (Exception e) {
+            checkSQLException(e);
+            return null;
+        } finally {
+            if (cursor != null) {
+                cursor.dispose();
+            }
+        }
+
+        MessagesController.ServerDeletedIds result = new MessagesController.ServerDeletedIds(ids);
+        ArrayList<Long> dialogsToUpdate = new ArrayList<>();
+        final int chunkSize = 2000;
+        for (int a = 0; a < ids.size(); a += chunkSize) {
+            ArrayList<Integer> batch = new ArrayList<>(ids.subList(a, Math.min(ids.size(), a + chunkSize)));
+            try {
+                com.radolyn.ayugram.messages.AyuMessagesController.getInstance()
+                        .archiveRemoved(currentAccount, owner, dialogId, batch, result.retained);
+            } catch (Exception error) {
+                FileLog.e(error);
+            }
+            ArrayList<Long> updated = markMessagesAsDeletedInternal(dialogId, batch, true, 0, 0);
+            if (updated != null) {
+                for (int b = 0; b < updated.size(); b++) {
+                    if (!dialogsToUpdate.contains(updated.get(b))) {
+                        dialogsToUpdate.add(updated.get(b));
+                    }
+                }
+            }
+        }
+
+        try {
+            if (topicId != 0) {
+                database.executeFast(String.format(Locale.US, "DELETE FROM media_topics WHERE uid = %d AND topic_id = %d AND mid > 0 AND mid <= %d", dialogId, topicId, maxId)).stepThis().dispose();
+            } else if (!ids.isEmpty()) {
+                // rows of messages that are cached only as shared media or as pinned ones
+                database.executeFast(String.format(Locale.US, "DELETE FROM media_v4 WHERE uid = %d AND mid > 0 AND mid <= %d", dialogId, maxId)).stepThis().dispose();
+                database.executeFast(String.format(Locale.US, "DELETE FROM media_topics WHERE uid = %d AND mid > 0 AND mid <= %d", dialogId, maxId)).stepThis().dispose();
+                database.executeFast(String.format(Locale.US, "DELETE FROM chat_pinned_v2 WHERE uid = %d AND mid > 0 AND mid <= %d", dialogId, maxId)).stepThis().dispose();
+                int removedPinned = 0;
+                cursor = database.queryFinalized("SELECT changes()");
+                if (cursor.next()) {
+                    removedPinned = cursor.intValue(0);
+                }
+                cursor.dispose();
+                cursor = null;
+                if (removedPinned > 0) {
+                    cursor = database.queryFinalized("SELECT count FROM chat_pinned_count WHERE uid = " + dialogId);
+                    if (cursor.next()) {
+                        final int count = cursor.intValue(0);
+                        state = database.executeFast("UPDATE chat_pinned_count SET count = ? WHERE uid = ?");
+                        state.bindInteger(1, Math.max(0, count - removedPinned));
+                        state.bindLong(2, dialogId);
+                        state.step();
+                        state.dispose();
+                        state = null;
+                    }
+                    cursor.dispose();
+                    cursor = null;
+                }
+            }
+            if (resetUnread) {
+                // unread messages that were never cached are gone too: nothing newer than maxId is left
+                database.executeFast("UPDATE dialogs SET unread_count = 0, unread_count_i = 0 WHERE did = " + dialogId).stepThis().dispose();
+                resetAllUnreadCounters(false);
+                if (!dialogsToUpdate.contains(dialogId)) {
+                    dialogsToUpdate.add(dialogId);
+                }
+            }
+        } catch (Exception e) {
+            checkSQLException(e);
+        } finally {
+            if (cursor != null) {
+                cursor.dispose();
+            }
+            if (state != null) {
+                state.dispose();
+            }
+        }
+
+        if (!ids.isEmpty() || resetUnread) {
+            updateDialogsWithDeletedMessagesInternal(dialogId, channelId, ids, dialogsToUpdate);
+        }
+        return result;
+    }
+
     private void fixUnsupportedMedia(TLRPC.Message message) {
         if (message == null) {
             return;

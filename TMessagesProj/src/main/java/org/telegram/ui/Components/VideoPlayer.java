@@ -38,6 +38,7 @@ import androidx.annotation.Nullable;
 import androidx.annotation.OptIn;
 import androidx.media3.common.util.UnstableApi;
 import androidx.media3.common.C;
+import androidx.media3.common.Effect;
 import androidx.media3.exoplayer.DecoderReuseEvaluation;
 import androidx.media3.exoplayer.DefaultLoadControl;
 import androidx.media3.exoplayer.DefaultRenderersFactory;
@@ -205,6 +206,18 @@ public class VideoPlayer implements Player.Listener, VideoListener, AnalyticsLis
     }
 
     public ExoPlayer player;
+    private List<Effect> videoEffects;
+
+    public void setVideoEffects(List<Effect> effects) {
+        videoEffects = effects;
+        if (player != null) {
+            player.setVideoEffects(effects);
+        }
+    }
+
+    public static ExoPlayer.Builder withSteadyPositionUpdates(ExoPlayer.Builder builder) {
+        return builder.experimentalSetDynamicSchedulingEnabled(false);
+    }
     private ExoPlayer audioPlayer;
     private DefaultBandwidthMeter bandwidthMeter;
     private MappingTrackSelector trackSelector;
@@ -324,7 +337,10 @@ public class VideoPlayer implements Player.Listener, VideoListener, AnalyticsLis
             if (looper != null) {
                 builder.setLooper(looper);
             }
-            player = builder.build();
+            player = withSteadyPositionUpdates(builder).build();
+            if (videoEffects != null) {
+                player.setVideoEffects(videoEffects);
+            }
             player.setAudioAttributes(new AudioAttributes.Builder()
                 .setUsage(C.USAGE_MEDIA)
                 .setContentType(C.AUDIO_CONTENT_TYPE_MOVIE)

@@ -1,5 +1,6 @@
 package org.telegram.tgnet.tl;
 
+import org.telegram.tlgen.TLGen_TranscriptionTimestamp;
 import org.telegram.tgnet.InputSerializedData;
 import org.telegram.tgnet.OutputSerializedData;
 import org.telegram.tgnet.TLMethod;
@@ -61,6 +62,8 @@ public class TL_ephemeral {
     /* Ephemeral Message */
 
     public static abstract class EphemeralMessage extends TLObject {
+        public ArrayList<TLGen_TranscriptionTimestamp> transcription_timestamps;
+        public boolean transcribed;
         public int flags;
         public boolean out;
         public boolean welcome;
@@ -88,6 +91,7 @@ public class TL_ephemeral {
 
         private static EphemeralMessage fromConstructor(int constructor) {
             switch (constructor) {
+                case 0xdd27bee9:
                 case TL_ephemeralMessage.constructor:
                     return new TL_ephemeralMessage();
                 case TL_ephemeralMessage_layer229_old.constructor:
@@ -101,10 +105,11 @@ public class TL_ephemeral {
     }
 
     public static class TL_ephemeralMessage extends EphemeralMessage {
-        public static final int constructor = 0xDD27BEE9;
+        public static final int constructor = 0xfb9b5858;
 
         public void readParams(InputSerializedData stream, boolean exception) {
             flags = stream.readInt32(exception);
+            transcribed = hasFlag(flags, FLAG_13);
             out = hasFlag(flags, FLAG_0);
             welcome = hasFlag(flags, FLAG_5);
             invert_media = hasFlag(flags, FLAG_7);
@@ -120,6 +125,9 @@ public class TL_ephemeral {
             }
             date = stream.readInt32(exception);
             message = stream.readString(exception);
+            if (hasFlag(flags, FLAG_14)) {
+                transcription_timestamps = Vector.deserialize(stream, TLGen_TranscriptionTimestamp::TLdeserialize, exception);
+            }
             if (hasFlag(flags, FLAG_2)) {
                 entities = Vector.deserialize(stream, TLRPC.MessageEntity::TLdeserialize, exception);
             }
@@ -155,6 +163,8 @@ public class TL_ephemeral {
             flags = setFlag(flags, FLAG_8, rich_message != null);
             flags = setFlag(flags, FLAG_9, peer_id != null);
             flags = setFlag(flags, FLAG_12, noforwards);
+            flags = setFlag(flags, FLAG_13, transcribed);
+            flags = setFlag(flags, FLAG_14, transcription_timestamps != null);
             stream.writeInt32(flags);
             stream.writeInt32(id);
             from_id.serializeToStream(stream);
@@ -167,6 +177,9 @@ public class TL_ephemeral {
             }
             stream.writeInt32(date);
             stream.writeString(message);
+            if (hasFlag(flags, FLAG_14)) {
+                Vector.serialize(stream, transcription_timestamps);
+            }
             if (hasFlag(flags, FLAG_2)) {
                 Vector.serialize(stream, entities);
             }
@@ -329,7 +342,9 @@ public class TL_ephemeral {
     /* Methods */
 
     public static class TL_sendMessage extends TLMethod<TLRPC.Updates> {
-        public static final int constructor = 0xba8d5f35;
+        public static final int constructor = 0xf3d2c453;
+        public ArrayList<TLGen_TranscriptionTimestamp> transcription_timestamps;
+        public boolean transcribed;
 
         public int flags;
         public boolean invert_media;
@@ -361,6 +376,8 @@ public class TL_ephemeral {
             flags = setFlag(flags, FLAG_7, welcome);
             flags = setFlag(flags, FLAG_8, peer != null);
             flags = setFlag(flags, FLAG_9, anchor);
+            flags = setFlag(flags, FLAG_11, transcribed);
+            flags = setFlag(flags, FLAG_12, transcription_timestamps != null);
             stream.writeInt32(flags);
             if (hasFlag(flags, FLAG_8)) {
                 peer.serializeToStream(stream);
@@ -370,6 +387,9 @@ public class TL_ephemeral {
                 stream.writeInt64(query_id);
             }
             stream.writeString(message);
+            if (hasFlag(flags, FLAG_12)) {
+                Vector.serialize(stream, transcription_timestamps);
+            }
             if (hasFlag(flags, FLAG_1)) {
                 Vector.serialize(stream, entities);
             }
@@ -390,7 +410,7 @@ public class TL_ephemeral {
     }
 
     public static class TL_editMessage extends TLRPC.TL_messages_editMessage {
-        public static final int constructor = 0xcf9c725b;
+        public static final int constructor = 0x22bae135;
 
         public int flags;
         public boolean invert_media;
@@ -407,6 +427,8 @@ public class TL_ephemeral {
             flags = setFlag(flags, FLAG_5, invert_media);
             flags = setFlag(flags, FLAG_6, welcome);
             flags = setFlag(flags, FLAG_7, peer != null);
+            flags = setFlag(flags, FLAG_8, transcribed);
+            flags = setFlag(flags, FLAG_9, transcription_timestamps != null);
             stream.writeInt32(flags);
             if (hasFlag(flags, FLAG_7)) {
                 peer.serializeToStream(stream);
@@ -415,6 +437,9 @@ public class TL_ephemeral {
             stream.writeInt32(id);
             if (hasFlag(flags, FLAG_0)) {
                 stream.writeString(message);
+            }
+            if (hasFlag(flags, FLAG_9)) {
+                Vector.serialize(stream, transcription_timestamps);
             }
             if (hasFlag(flags, FLAG_3)) {
                 media.serializeToStream(stream);

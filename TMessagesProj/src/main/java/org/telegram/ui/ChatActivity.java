@@ -25142,6 +25142,10 @@ public class ChatActivity extends BaseFragment implements
             }
         } else if (id == NotificationCenter.historyCleared) {
             long did = (Long) args[0];
+            final long clearedTopicId = args.length > 2 ? (Long) args[2] : 0;
+            final MessagesController.ServerDeletedIds range = args.length > 3 && args[3] instanceof MessagesController.ServerDeletedIds ids ? ids : null;
+            if (range != null && (chatMode == MODE_SCHEDULED || chatMode == MODE_QUICK_REPLIES)) return;
+            if (clearedTopicId != 0 && (isFeedSearch() || isTopic && getTopicId() != clearedTopicId)) return;
             if (isFeedSearch()) {
                 if (!DialogObject.isChatDialog(did)) {
                     return;
@@ -25156,7 +25160,7 @@ public class ChatActivity extends BaseFragment implements
                 return;
             }
             int max_id = (Integer) args[1];
-            if (!pinnedMessageIds.isEmpty()) {
+            if (clearedTopicId == 0 && !pinnedMessageIds.isEmpty()) {
                 pinnedMessageIds.clear();
                 pinnedMessageObjects.clear();
                 currentPinnedMessageId = 0;
@@ -25169,7 +25173,9 @@ public class ChatActivity extends BaseFragment implements
             for (int b = 0; b < messages.size(); b++) {
                 MessageObject obj = messages.get(b);
                 int mid = obj.getId();
-                if (mid <= 0 || mid > max_id) {
+                if (mid <= 0 || mid > max_id
+                        || range != null && (obj.isAyuDeleted() || range.retained(did, mid))
+                        || clearedTopicId != 0 && !isTopic && MessageObject.getTopicId(currentAccount, obj.messageOwner, getMessagesController().isForum(did)) != clearedTopicId) {
                     continue;
                 }
                 messages.remove(b);

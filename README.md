@@ -5,7 +5,9 @@
   <a href="https://t.me/linkirelease">@linkirelease</a> · <a href="#english">English</a>
 </div>
 
-LinkiGram 3.3 (13.3.1) основан на Telegram для Android через exteraless.
+Релиз LinkiGram 3.3 основан на Telegram для Android 13.3.1 через exteraless.
+Рабочая версия использует слой 239 из [Telegram Android 13.5.0 (7494)](https://github.com/TelegramMessenger/Telegram-Android/commit/6121048fa20114a8a44534ffad0758a5587be63d).
+Для совместимости с плагинами сохранены имена классов TLRPC. Перенос клиентского кода продолжается, нативные библиотеки пока остаются от LinkiGram 3.3.
 Клиент использует пакет `app.linkigram.messenger` и требует Android 7.0 или новее.
 
 ## Возможности
@@ -61,8 +63,10 @@ NATIVE_TARGET=arm64-v8a ./gradlew :TMessagesProj:assembleDebug
 
 ## English
 
-LinkiGram 3.3 (13.3.1) is an unofficial Telegram client based on
-Telegram for Android via exteraless. The application ID is `app.linkigram.messenger`.
+The LinkiGram 3.3 release is based on Telegram for Android 13.3.1 via exteraless.
+The development version uses Telegram API layer 239 from [Telegram Android 13.5.0 (7494)](https://github.com/TelegramMessenger/Telegram-Android/commit/6121048fa20114a8a44534ffad0758a5587be63d).
+It keeps TLRPC class names for plugin compatibility. The client migration is in progress and native libraries remain at LinkiGram 3.3.
+The application ID is `app.linkigram.messenger`.
 The client requires Android 7.0 or later.
 
 Features include LinkiMotion, custom avatar masks, Linki Glass, Monet themes, privacy controls, tg-ws-linki,

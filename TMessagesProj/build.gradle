@@ -501,6 +501,10 @@ dependencies {
     api project(":TMessagesProj_Modules:media3:media-lib-exoplayer-hls")
     api project(":TMessagesProj_Modules:media3:media-lib-decoder-ffmpeg")
     api project(":TMessagesProj_Modules:media3:media-lib-session")
+    // ExoPlayer and common come from the bundled Media3 fork.
+    implementation("androidx.media3:media3-effect:1.10.1") {
+        exclude group: "androidx.media3"
+    }
 
     compileOnly fileTree('libs')
     // Nothing Glyph SDK (Glyph Interface + Glyph Matrix), локальный AAR

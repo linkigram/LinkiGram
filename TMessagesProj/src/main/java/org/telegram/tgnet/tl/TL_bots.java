@@ -188,7 +188,9 @@ public class TL_bots {
     }
 
     public static class setBotInfo extends TLObject {
-        public static final int constructor = 0x10cf3123;
+        public static final int constructor = 0xb8dc973e;
+        public TLRPC.InputDocument description_document;
+        public TLRPC.InputPhoto description_photo;
 
         public int flags;
         public TLRPC.InputUser bot;
@@ -203,6 +205,8 @@ public class TL_bots {
 
         public void serializeToStream(OutputSerializedData stream) {
             stream.writeInt32(constructor);
+            flags = setFlag(flags, FLAG_4, description_photo != null);
+            flags = setFlag(flags, FLAG_5, description_document != null);
             stream.writeInt32(flags);
             if (hasFlag(flags, 4)) {
                 bot.serializeToStream(stream);
@@ -216,6 +220,12 @@ public class TL_bots {
             }
             if (hasFlag(flags, 2)) {
                 stream.writeString(description);
+            }
+            if (hasFlag(flags, FLAG_4)) {
+                description_photo.serializeToStream(stream);
+            }
+            if (hasFlag(flags, FLAG_5)) {
+                description_document.serializeToStream(stream);
             }
         }
     }

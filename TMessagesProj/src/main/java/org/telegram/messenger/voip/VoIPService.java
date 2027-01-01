@@ -4443,7 +4443,7 @@ public class VoIPService extends Service implements SensorEventListener, AudioMa
 			builder.setLargeIcon(photo);
 		}
 		try {
-			if (foregroundStarted) {
+			if (foregroundStarted && foregroundId != ID_ONGOING_CALL_NOTIFICATION) {
 				try {
 					stopForeground(true);
 				} catch (Exception e) {

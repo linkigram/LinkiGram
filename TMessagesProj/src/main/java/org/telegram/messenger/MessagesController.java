@@ -72,6 +72,7 @@ import org.telegram.tgnet.SerializedData;
 import org.telegram.tgnet.TLMethod;
 import org.telegram.tgnet.TLObject;
 import org.telegram.tgnet.TLRPC;
+import org.telegram.tlgen.TLGen_Update_updateDeleteMessagesUpTo;
 import org.telegram.tgnet.Vector;
 import org.telegram.tgnet.tl.TL_account;
 import org.telegram.tgnet.tl.TL_bots;
@@ -18706,6 +18707,8 @@ public class MessagesController extends BaseController implements NotificationCe
         } else if (update instanceof TL_update.TL_updateNewChannelMessage || update instanceof TL_update.TL_updateDeleteChannelMessages || update instanceof TL_update.TL_updateEditChannelMessage ||
                 update instanceof TL_update.TL_updateChannelWebPage || update instanceof TL_update.TL_updatePinnedChannelMessages) {
             return 2;
+        } else if (update instanceof TLGen_Update_updateDeleteMessagesUpTo range) {
+            return range.peer instanceof TLRPC.TL_peerChannel ? 2 : 0;
         } else {
             return 3;
         }
@@ -18714,6 +18717,8 @@ public class MessagesController extends BaseController implements NotificationCe
     private static int getUpdatePts(TLRPC.Update update) {
         if (update instanceof TL_update.TL_updateDeleteMessages) {
             return ((TL_update.TL_updateDeleteMessages) update).pts;
+        } else if (update instanceof TLGen_Update_updateDeleteMessagesUpTo range) {
+            return range.pts;
         } else if (update instanceof TL_update.TL_updateNewChannelMessage) {
             return ((TL_update.TL_updateNewChannelMessage) update).pts;
         } else if (update instanceof TL_update.TL_updateReadHistoryOutbox) {
@@ -18752,6 +18757,8 @@ public class MessagesController extends BaseController implements NotificationCe
     private static int getUpdatePtsCount(TLRPC.Update update) {
         if (update instanceof TL_update.TL_updateDeleteMessages) {
             return ((TL_update.TL_updateDeleteMessages) update).pts_count;
+        } else if (update instanceof TLGen_Update_updateDeleteMessagesUpTo range) {
+            return range.pts_count;
         } else if (update instanceof TL_update.TL_updateNewChannelMessage) {
             return ((TL_update.TL_updateNewChannelMessage) update).pts_count;
         } else if (update instanceof TL_update.TL_updateReadHistoryOutbox) {
@@ -18794,6 +18801,9 @@ public class MessagesController extends BaseController implements NotificationCe
     }
 
     public static long getUpdateChannelId(TLRPC.Update update) {
+        if (update instanceof TLGen_Update_updateDeleteMessagesUpTo range) {
+            return range.peer.channel_id;
+        }
         if (update instanceof TL_update.TL_updateNewChannelMessage) {
             return ((TL_update.TL_updateNewChannelMessage) update).message.peer_id.channel_id;
         } else if (update instanceof TL_update.TL_updateEditChannelMessage) {
@@ -19497,6 +19507,7 @@ public class MessagesController extends BaseController implements NotificationCe
         LongSparseArray<ArrayList<Integer>> markContentAsReadMessages = null;
         SparseIntArray markAsReadEncrypted = null;
         LongSparseArray<ArrayList<Integer>> deletedMessages = null;
+        ArrayList<TLGen_Update_updateDeleteMessagesUpTo> deletedMessagesUpTo = null;
         LongSparseArray<ArrayList<Integer>> deletedQuickReplyMessages = null;
         LongSparseArray<ArrayList<Integer>> scheduledDeletedMessages = null;
         LongSparseArray<ArrayList<Integer>> scheduledDeletedMessagesSent = null;
@@ -19896,6 +19907,13 @@ public class MessagesController extends BaseController implements NotificationCe
                     deletedMessages.put(0, arrayList);
                 }
                 arrayList.addAll(update.messages);
+            } else if (baseUpdate instanceof TLGen_Update_updateDeleteMessagesUpTo range) {
+                if (range.max_id > 0 && range.peer != null && MessageObject.getPeerId(range.peer) != 0) {
+                    if (deletedMessagesUpTo == null) {
+                        deletedMessagesUpTo = new ArrayList<>();
+                    }
+                    deletedMessagesUpTo.add(range);
+                }
             } else if (baseUpdate instanceof TL_update.TL_updateDeleteQuickReplyMessages) {
                 TL_update.TL_updateDeleteQuickReplyMessages update = (TL_update.TL_updateDeleteQuickReplyMessages) baseUpdate;
                 if (deletedQuickReplyMessages == null) {
@@ -22403,6 +22421,11 @@ public class MessagesController extends BaseController implements NotificationCe
                 getMessagesStorage().markMessagesAsDeleted(key, arrayList, true, false, ChatActivity.MODE_SCHEDULED, 0);
             }
         }
+        if (deletedMessagesUpTo != null) {
+            for (TLGen_Update_updateDeleteMessagesUpTo range : deletedMessagesUpTo) {
+                deleteMessagesUpTo(MessageObject.getPeerId(range.peer), range.peer.channel_id, range.top_msg_id, range.max_id);
+            }
+        }
         if (clearHistoryMessages != null) {
             for (int a = 0, size = clearHistoryMessages.size(); a < size; a++) {
                 long key = clearHistoryMessages.keyAt(a);
@@ -22421,6 +22444,48 @@ public class MessagesController extends BaseController implements NotificationCe
         }
 
         return true;
+    }
+
+    private void deleteMessagesUpTo(long dialogId, long channelId, int topicId, int maxId) {
+        final long owner = getUserConfig().getClientUserId();
+        getMessagesStorage().getStorageQueue().postRunnable(() -> {
+            if (owner == 0 || owner != getUserConfig().getClientUserId()) return;
+            final ServerDeletedIds ids = getMessagesStorage().deleteMessagesUpTo(owner, dialogId, channelId, topicId, maxId);
+            if (ids == null) return;
+            AndroidUtilities.runOnUIThread(() -> {
+                if (owner != getUserConfig().getClientUserId()) return;
+                if (!ids.isEmpty()) {
+                    getNotificationCenter().postNotificationName(NotificationCenter.messagesDeleted, ids, channelId, false);
+                }
+                // messages that are shown but not cached are known only by the range
+                getNotificationCenter().postNotificationName(NotificationCenter.historyCleared, dialogId, maxId, (long) topicId, ids);
+
+                final TLRPC.Dialog dialog = dialogs_dict.get(dialogId);
+                final ArrayList<MessageObject> objs = dialogMessage.get(dialogId);
+                if (objs != null) {
+                    for (int i = 0; i < objs.size(); ++i) {
+                        final MessageObject obj = objs.get(i);
+                        if (obj != null && obj.getId() > 0 && obj.getId() <= maxId && !ids.retained(dialogId, obj.getId()) && !obj.isAyuDeleted() && (topicId == 0 || MessageObject.getTopicId(currentAccount, obj.messageOwner, isForum(dialogId)) == topicId)) {
+                            obj.deleted = true;
+                        }
+                    }
+                }
+                if (topicId == 0) {
+                    // history requests sent before the update may still bring the deleted messages
+                    final int deletedMaxId = maxId != Integer.MAX_VALUE ? maxId : dialog != null ? Math.max(0, dialog.top_message) : 0;
+                    if (deletedMaxId > 0) {
+                        deletedHistory.put(dialogId, Math.max(deletedHistory.get(dialogId, 0), deletedMaxId));
+                    }
+                    final LongSparseIntArray clearedHistory = new LongSparseIntArray(1);
+                    clearedHistory.put(-dialogId, maxId);
+                    getNotificationsController().removeDeletedHisoryFromNotifications(clearedHistory);
+                } else if (!ids.isEmpty()) {
+                    final LongSparseArray<ArrayList<Integer>> deletedMessages = new LongSparseArray<>(1);
+                    deletedMessages.put(dialogId, ids);
+                    getNotificationsController().removeDeletedMessagesFromNotifications(deletedMessages, false);
+                }
+            });
+        });
     }
 
     public void checkUnreadReactions(long dialogId, long topicId, SparseBooleanArray unreadReactions) {

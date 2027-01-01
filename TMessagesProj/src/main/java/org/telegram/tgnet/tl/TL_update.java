@@ -1,5 +1,6 @@
 package org.telegram.tgnet.tl;
 
+import org.telegram.tlgen.TLGen_TranscriptionTimestamp;
 import org.telegram.messenger.DialogObject;
 import org.telegram.tgnet.InputSerializedData;
 import org.telegram.tgnet.OutputSerializedData;
@@ -328,6 +329,21 @@ public class TL_update {
                 stream.writeInt32(unread_count);
                 stream.writeInt32(unread_muted_count);
             }
+        }
+    }
+
+    public static class TL_updateForYouSettings extends TLRPC.Update {
+        public static final int constructor = 0xb61725ae;
+
+        public TL_feed.FeedSettings settings;
+
+        public void readParams(InputSerializedData stream, boolean exception) {
+            settings = TL_feed.FeedSettings.TLdeserialize(stream, stream.readInt32(exception), exception);
+        }
+
+        public void serializeToStream(OutputSerializedData stream) {
+            stream.writeInt32(constructor);
+            settings.serializeToStream(stream);
         }
     }
 
@@ -2326,7 +2342,10 @@ public class TL_update {
     }
 
     public static class TL_updateChannelTooLong extends TLRPC.Update {
-        public static final int constructor = 0x0f4e4e5a;
+        public static final int constructor = 0x54dec275;
+        public int read_outbox_max_id;
+        public int read_inbox_max_id;
+        public TLRPC.Message last_message;
 
         public int flags;
         public long channel_id;
@@ -2344,10 +2363,20 @@ public class TL_update {
                 last_msg_id = stream.readInt32(exception);
                 last_msg_date = stream.readInt32(exception);
             }
+            if (hasFlag(flags, FLAG_2)) {
+                last_message = TLRPC.Message.TLdeserialize(stream, stream.readInt32(exception), exception);
+            }
+            if (hasFlag(flags, FLAG_3)) {
+                read_inbox_max_id = stream.readInt32(exception);
+            }
+            if (hasFlag(flags, FLAG_3)) {
+                read_outbox_max_id = stream.readInt32(exception);
+            }
         }
 
         public void serializeToStream(OutputSerializedData stream) {
             stream.writeInt32(constructor);
+            flags = setFlag(flags, FLAG_2, last_message != null);
             stream.writeInt32(flags);
             stream.writeInt64(channel_id);
             if (hasFlag(flags, FLAG_0)) {
@@ -2356,6 +2385,15 @@ public class TL_update {
             if (hasFlag(flags, FLAG_1)) {
                 stream.writeInt32(last_msg_id);
                 stream.writeInt32(last_msg_date);
+            }
+            if (hasFlag(flags, FLAG_2)) {
+                last_message.serializeToStream(stream);
+            }
+            if (hasFlag(flags, FLAG_3)) {
+                stream.writeInt32(read_inbox_max_id);
+            }
+            if (hasFlag(flags, FLAG_3)) {
+                stream.writeInt32(read_outbox_max_id);
             }
         }
     }
@@ -2437,7 +2475,8 @@ public class TL_update {
     }
 
     public static class TL_updateTranscribedAudio extends TLRPC.Update {
-        public static final int constructor = 0x84cd5a;
+        public static final int constructor = 0xefbae50e;
+        public ArrayList<TLGen_TranscriptionTimestamp> timestamps;
 
         public int flags;
         public boolean pending;
@@ -2453,21 +2492,29 @@ public class TL_update {
             msg_id = stream.readInt32(exception);
             transcription_id = stream.readInt64(exception);
             text = stream.readString(exception);
+            if (hasFlag(flags, FLAG_1)) {
+                timestamps = Vector.deserialize(stream, TLGen_TranscriptionTimestamp::TLdeserialize, exception);
+            }
         }
 
         public void serializeToStream(OutputSerializedData stream) {
             stream.writeInt32(constructor);
             flags = setFlag(flags, FLAG_0, pending);
+            flags = setFlag(flags, FLAG_1, timestamps != null);
             stream.writeInt32(flags);
             peer.serializeToStream(stream);
             stream.writeInt32(msg_id);
             stream.writeInt64(transcription_id);
             stream.writeString(text);
+            if (hasFlag(flags, FLAG_1)) {
+                Vector.serialize(stream, timestamps);
+            }
         }
     }
 
     public static class TL_updateTranscribedAudioFile extends TLRPC.Update {
-        public static final int constructor = 0x734c2e7b;
+        public static final int constructor = 0xc989bb31;
+        public ArrayList<TLGen_TranscriptionTimestamp> timestamps;
 
         public int flags;
         public boolean pending;
@@ -2479,14 +2526,21 @@ public class TL_update {
             pending = hasFlag(flags, FLAG_0);
             transcription_id = stream.readInt64(exception);
             text = stream.readString(exception);
+            if (hasFlag(flags, FLAG_1)) {
+                timestamps = Vector.deserialize(stream, TLGen_TranscriptionTimestamp::TLdeserialize, exception);
+            }
         }
 
         public void serializeToStream(OutputSerializedData stream) {
             stream.writeInt32(constructor);
             flags = setFlag(flags, FLAG_0, pending);
+            flags = setFlag(flags, FLAG_1, timestamps != null);
             stream.writeInt32(flags);
             stream.writeInt64(transcription_id);
             stream.writeString(text);
+            if (hasFlag(flags, FLAG_1)) {
+                Vector.serialize(stream, timestamps);
+            }
         }
     }
 

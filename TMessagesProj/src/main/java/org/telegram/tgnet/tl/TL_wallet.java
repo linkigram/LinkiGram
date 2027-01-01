@@ -2332,7 +2332,10 @@ public class TL_wallet {
         }
     }
     public static class card extends TLObject {
-        public static final int constructor = 0x8ed043b1;
+        public static final int constructor = 0x20876ce1;
+        public long monthly_profit;
+        public long staked_balance;
+        public int flags;
 
         public ArrayList<cardSticker> stickers = new ArrayList<>();
         public nftItem bg_nft_item;
@@ -2340,13 +2343,13 @@ public class TL_wallet {
         public long balance;
 
         public static card TLdeserialize(InputSerializedData stream, int constructor, boolean exception) {
-            final card result = card.constructor != constructor ? null : new card();
+            final card result = card.constructor != constructor && constructor != 0x8ed043b1 ? null : new card();
             return TLdeserialize(card.class, result, stream, constructor, exception);
         }
 
         @Override
         public void readParams(InputSerializedData stream, boolean exception) {
-            int flags = stream.readInt32(exception);
+            flags = stream.readInt32(exception);
             if (hasFlag(flags, FLAG_0)) {
                 stickers = Vector.deserialize(stream, cardSticker::TLdeserialize, exception);
             }
@@ -2355,12 +2358,17 @@ public class TL_wallet {
             }
             address = stream.readString(exception);
             balance = stream.readInt64(exception);
+            if (hasFlag(flags, FLAG_2)) {
+                staked_balance = stream.readInt64(exception);
+            }
+            if (hasFlag(flags, FLAG_3)) {
+                monthly_profit = stream.readInt64(exception);
+            }
         }
 
         @Override
         public void serializeToStream(OutputSerializedData stream) {
             stream.writeInt32(constructor);
-            int flags = 0;
             flags = setFlag(flags, FLAG_0, stickers != null && !stickers.isEmpty());
             flags = setFlag(flags, FLAG_1, bg_nft_item != null);
             stream.writeInt32(flags);
@@ -2372,6 +2380,12 @@ public class TL_wallet {
             }
             stream.writeString(address);
             stream.writeInt64(balance);
+            if (hasFlag(flags, FLAG_2)) {
+                stream.writeInt64(staked_balance);
+            }
+            if (hasFlag(flags, FLAG_3)) {
+                stream.writeInt64(monthly_profit);
+            }
         }
     }
     public static class setCardStickers extends TLMethod<card> {
@@ -2399,7 +2413,11 @@ public class TL_wallet {
     }
 
     public static class walletStakingInfo extends TLObject {
-        public static final int constructor = 0x77f36bf3;
+        public static final int constructor = 0xd90a0d4a;
+        public long earned_total;
+        public long monthly_profit;
+        public long daily_profit;
+        public int flags;
 
         public boolean halted;
         public boolean deposits_closed;
@@ -2410,13 +2428,13 @@ public class TL_wallet {
         public int round_closes_at;
 
         public static walletStakingInfo TLdeserialize(InputSerializedData stream, int constructor, boolean exception) {
-            final walletStakingInfo result = walletStakingInfo.constructor != constructor ? null : new walletStakingInfo();
+            final walletStakingInfo result = walletStakingInfo.constructor != constructor && constructor != 0x77f36bf3 ? null : new walletStakingInfo();
             return TLdeserialize(walletStakingInfo.class, result, stream, constructor, exception);
         }
 
         @Override
         public void readParams(InputSerializedData stream, boolean exception) {
-            int flags = stream.readInt32(exception);
+            flags = stream.readInt32(exception);
             halted = hasFlag(flags, FLAG_0);
             deposits_closed = hasFlag(flags, FLAG_1);
             apr = stream.readDouble(exception);
@@ -2424,12 +2442,20 @@ public class TL_wallet {
             available = stream.readInt64(exception);
             pending_ton = stream.readInt64(exception);
             round_closes_at = stream.readInt32(exception);
+            if (hasFlag(flags, FLAG_2)) {
+                daily_profit = stream.readInt64(exception);
+            }
+            if (hasFlag(flags, FLAG_3)) {
+                monthly_profit = stream.readInt64(exception);
+            }
+            if (hasFlag(flags, FLAG_4)) {
+                earned_total = stream.readInt64(exception);
+            }
         }
 
         @Override
         public void serializeToStream(OutputSerializedData stream) {
             stream.writeInt32(constructor);
-            int flags = 0;
             flags = setFlag(flags, FLAG_0, halted);
             flags = setFlag(flags, FLAG_1, deposits_closed);
             stream.writeInt32(flags);
@@ -2438,6 +2464,15 @@ public class TL_wallet {
             stream.writeInt64(available);
             stream.writeInt64(pending_ton);
             stream.writeInt32(round_closes_at);
+            if (hasFlag(flags, FLAG_2)) {
+                stream.writeInt64(daily_profit);
+            }
+            if (hasFlag(flags, FLAG_3)) {
+                stream.writeInt64(monthly_profit);
+            }
+            if (hasFlag(flags, FLAG_4)) {
+                stream.writeInt64(earned_total);
+            }
         }
     }
 

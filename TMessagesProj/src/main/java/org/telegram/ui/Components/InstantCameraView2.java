@@ -16,6 +16,7 @@ import android.graphics.Color;
 import android.graphics.Matrix;
 import android.graphics.Outline;
 import android.graphics.Paint;
+import android.graphics.Path;
 import android.graphics.RectF;
 import android.os.SystemClock;
 import android.view.Gravity;
@@ -33,6 +34,8 @@ import androidx.annotation.NonNull;
 
 import org.telegram.messenger.AndroidUtilities;
 import org.telegram.messenger.ApplicationLoader;
+import org.telegram.messenger.AppGlobalConfig;
+import org.telegram.utils.roundvideo.RoundVideoShapes;
 import org.telegram.messenger.FileLog;
 import org.telegram.messenger.ImageReceiver;
 import org.telegram.messenger.LocaleController;
@@ -77,6 +80,10 @@ public final class InstantCameraView2 extends InstantCameraViewBase {
     private final TextureView textureView;
     private final BackupImageView textureOverlayView;
     private final LinearLayout buttonsLayout;
+    private final ImageView shapeButton;
+    private int currentShape;
+    // Indices of the four Telegram video shapes in the localized LinkiMotion shape list.
+    private static final int[] SHAPE_LABELS = {0, 9, 8, 10};
     private final FlashViews.ImageViewInvertable switchCameraButton;
     private final FlashViews.ImageViewInvertable flashButton;
     private final ImageView muteImageView;
@@ -250,6 +257,23 @@ public final class InstantCameraView2 extends InstantCameraViewBase {
         buttonsLayout.addView(flashButton, LayoutHelper.createLinear(44, 44));
         flashButton.setOnClickListener(view -> toggleFlash());
 
+        shapeButton = new ImageView(context) {
+            private final Path outline = new Path();
+            private final Paint stroke = new Paint(Paint.ANTI_ALIAS_FLAG);
+            @Override
+            protected void onDraw(Canvas canvas) {
+                stroke.setStyle(Paint.Style.STROKE);
+                stroke.setStrokeWidth(dp(2));
+                stroke.setColor(resourcesProvider != null && !resourcesProvider.isDark() ? Color.DKGRAY : Color.WHITE);
+                RoundVideoShapes.outline(outline, RoundVideoShapes.profile(currentShape), getWidth() / 2f, getHeight() / 2f, dp(10));
+                canvas.drawPath(outline, stroke);
+            }
+        };
+        shapeButton.setEnabled(false);
+        shapeButton.setVisibility(GONE);
+        shapeButton.setOnClickListener(view -> selectShape((currentShape + 1) % RoundVideoShapes.COUNT));
+        buttonsLayout.addView(shapeButton, LayoutHelper.createLinear(44, 44));
+
         buttonIconSize = dp(isNewDesign ? 24 : 28);
         switchCameraDrawable = new RLottieDrawable(
                 R.raw.roundcamera_flip,
@@ -381,6 +405,10 @@ public final class InstantCameraView2 extends InstantCameraViewBase {
         lastVisibleDurationMs = 0L;
         progressView.setProgress(0f);
         showInitialPlaceholder();
+        final boolean shapes = !secretChat && AppGlobalConfig.getInstance(currentAccount).roundVideoEffectsEnabled.get();
+        shapeButton.setVisibility(shapes ? VISIBLE : GONE);
+        textureView.setOpaque(!shapes);
+        textureView.setClipToOutline(!shapes);
         upload = new TelegramRoundVideoUpload(currentAccount, secretChat);
         activeOutputResolution = SharedSettings.roundVideoOutputResolution.get();
         session = new RoundVideoSession.Builder(getContext(), textureView)
@@ -391,11 +419,14 @@ public final class InstantCameraView2 extends InstantCameraViewBase {
                 .setCameraResolution(SharedSettings.roundVideoCameraResolution.get())
                 .setFrameRate(app.exteraless.chats.ChatsConfig.extendedFramesPerSecond.Bool() ? RoundVideoSession.FrameRate.FPS_60 : RoundVideoSession.FrameRate.FPS_30)
                 .setCompositionEnabled(SharedSettings.roundVideoComposition.get())
+                .setAppendOnlyOutput(secretChat)
+                .setDisplayMetadataEnabled(shapes)
                 .setListener(sessionListener)
                 .setOutputListener(upload)
                 .setScreenFlashController(this::setScreenFlashEnabled)
                 .build();
         MediaController.getInstance().requestRecordAudioFocus(true);
+        selectShape(RoundVideoShapes.CIRCLE);
         session.start();
         startAnimation(true, fromPaused);
     }
@@ -919,6 +950,9 @@ public final class InstantCameraView2 extends InstantCameraViewBase {
                 uploadInfo
         );
         info.muted = !result.hasAudio();
+        info.resultWidth = info.originalWidth = result.getFrameWidth();
+        info.resultHeight = info.originalHeight = result.getFrameHeight();
+        info.displayMetadata = result.getDisplayMetadata();
         MediaController.PhotoEntry entry = new MediaController.PhotoEntry(
                 0,
                 0,
@@ -1027,11 +1061,26 @@ public final class InstantCameraView2 extends InstantCameraViewBase {
         }
     }
 
+    private void selectShape(int shape) {
+        if (session == null) return;
+        currentShape = shape;
+        float[] radii = shape == RoundVideoShapes.CIRCLE ? null : RoundVideoShapes.profile(shape).clone();
+        session.setDisplayShape(shape);
+        session.setShapeRadii(radii);
+        progressView.setShapeRadii(radii);
+        String[] names = LocaleController.getString(R.string.LMShapes).split("[|]");
+        int index = SHAPE_LABELS[shape];
+        shapeButton.setContentDescription(LocaleController.getString(R.string.LMShape)
+                + (index < names.length ? " " + names[index] : ""));
+        shapeButton.invalidate();
+    }
+
     private void updateButtons() {
         boolean cameraControls = stateInfo != null
                 && stateInfo.canControlCamera()
                 && !cameraFlipInProgress;
         switchCameraButton.setEnabled(cameraControls);
+        shapeButton.setEnabled(cameraControls);
         flashButton.setEnabled(cameraControls
                 && capabilities != null
                 && capabilities.getFlashType() != RoundVideoSession.FlashType.NONE);

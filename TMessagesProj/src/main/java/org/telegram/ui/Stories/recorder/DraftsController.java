@@ -1025,7 +1025,7 @@ public class DraftsController {
             }
             if (stream.remaining() > 0) {
                 magic = stream.readInt32(exception);
-                if (magic == TLRPC.TL_documentAttributeVideo.constructor) {
+                if (magic == TLRPC.TL_documentAttributeVideo.constructor || magic == 0x43c57c48) {
                     roundPath = stream.readString(exception);
                     roundDuration = stream.readInt64(exception);
                     roundOffset = stream.readInt64(exception);
