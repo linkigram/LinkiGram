@@ -13,6 +13,7 @@ import android.text.TextUtils;
 import android.util.Base64;
 
 import androidx.annotation.Keep;
+import java.util.function.Consumer;
 
 import app.exteraless.feed.FeedRequestNormalizer;
 
@@ -779,10 +780,10 @@ public class ConnectionsManager extends BaseController {
         if (preferences.getBoolean("proxy_enabled", false) && proxySettings.isValid()) {
             if (proxySettings.getType() == ProxySettings.Type.WEB) {
                 int localPort = WebProxyTransport.start(proxySettings.getAddress(), proxySettings.getSecret());
-                native_setProxySettings(currentAccount, "127.0.0.1", localPort != 0 ? localPort : 9, "", "",
+                applyProxySettings(currentAccount, "127.0.0.1", localPort != 0 ? localPort : 9, "", "",
                         proxySettings.getSecret());
             } else {
-                native_setProxySettings(currentAccount, proxySettings.getAddress(), proxySettings.getPort(),
+                applyProxySettings(currentAccount, proxySettings.getAddress(), proxySettings.getPort(),
                         proxySettings.getUser(), proxySettings.getPassword(), proxySettings.getSecret());
             }
         }
@@ -887,6 +888,17 @@ public class ConnectionsManager extends BaseController {
             return 0;
         }
 
+        if (needsResolution(settings.getAddress())) {
+            resolveProxy(settings.getAddress(), ip -> {
+                if (ip.isEmpty()) {
+                    requestTimeDelegate.run(-1);
+                } else {
+                    native_checkProxy(currentAccount, ip, settings.getPort(), settings.getUser(),
+                            settings.getPassword(), settings.getSecret(), requestTimeDelegate);
+                }
+            });
+            return 0;
+        }
         return native_checkProxy(currentAccount, settings.getAddress(), settings.getPort(), settings.getUser(), settings.getPassword(), settings.getSecret(), requestTimeDelegate);
     }
 
@@ -1054,12 +1066,46 @@ public class ConnectionsManager extends BaseController {
         AndroidUtilities.runOnUIThread(() -> NotificationCenter.getGlobalInstance().postNotificationName(NotificationCenter.needShowAlert, 3));
     }
 
-    public static void getHostByName(String hostName, long address) {
+    @Keep
+    public static void onRequestServerError(int currentAccount, int requestToken, int code, String text, long requestMsgId) {
+        if (BuildVars.LOGS_ENABLED) {
+            FileLog.d("Server error " + code + " for request " + requestToken + " on account " + currentAccount);
+        }
+    }
+
+    private static final long[] proxyRevision = new long[UserConfig.MAX_ACCOUNT_COUNT];
+
+    private static boolean needsResolution(String host) {
+        return !TextUtils.isEmpty(host) && !android.util.Patterns.IP_ADDRESS.matcher(host).matches()
+                && !ProxyUtil.isIpv6Address(host);
+    }
+
+    private static synchronized void applyProxySettings(int account, String host, int port, String user, String password, String secret) {
+        long revision = ++proxyRevision[account];
+        if (!needsResolution(host)) {
+            native_setProxySettings(account, host, port, user, password, secret);
+            return;
+        }
+        // Block direct connections while LinkiGram's DNS resolver is running.
+        native_setProxySettings(account, "127.0.0.1", 9, "", "", "");
+        resolveProxy(host, ip -> {
+            synchronized (ConnectionsManager.class) {
+                if (revision != proxyRevision[account]) return;
+                if (ip.isEmpty()) {
+                    onProxyError(account);
+                    return;
+                }
+                native_setProxySettings(account, ip, port, user, password, secret);
+            }
+        });
+    }
+
+    private static void resolveProxy(String hostName, Consumer<String> callback) {
         AndroidUtilities.runOnUIThread(() -> {
             ResolvedDomain resolvedDomain = dnsCache.get(hostName);
             if (resolvedDomain != null && SystemClock.elapsedRealtime() - resolvedDomain.ttl < 5 * 60 * 1000) {
                 String addr = resolvedDomain.getAddress();
-                native_onHostNameResolved(hostName, address, addr, ProxyUtil.isIpv6Address(addr));
+                callback.accept(addr);
             } else {
                 ResolveHostByNameTask task = resolvingHostnameTasks.get(hostName);
                 if (task == null) {
@@ -1068,12 +1114,12 @@ public class ConnectionsManager extends BaseController {
                         task.executeOnExecutor(DNS_THREAD_POOL_EXECUTOR, null, null, null);
                     } catch (Throwable e) {
                         FileLog.e(e);
-                        native_onHostNameResolved(hostName, address, "", false);
+                        callback.accept("");
                         return;
                     }
                     resolvingHostnameTasks.put(hostName, task);
                 }
-                task.addAddress(address);
+                task.callbacks.add(callback);
             }
         });
     }
@@ -1147,9 +1193,9 @@ public class ConnectionsManager extends BaseController {
 
         for (int a = 0; a < UserConfig.MAX_ACCOUNT_COUNT; a++) {
             if (enabled && settings != null && settings.isValid()) {
-                native_setProxySettings(a, address, port, username, password, secret);
+                applyProxySettings(a, address, port, username, password, secret);
             } else {
-                native_setProxySettings(a, "", 1080, "", "", "");
+                applyProxySettings(a, "", 1080, "", "", "");
             }
             AccountInstance accountInstance = AccountInstance.getInstance(a);
             if (accountInstance.getUserConfig().isClientActivated()) {
@@ -1190,7 +1236,7 @@ public class ConnectionsManager extends BaseController {
     public static native void native_setPushConnectionEnabled(int currentAccount, boolean value);
     public static native void native_applyDnsConfig(int currentAccount, long address, String phone, int date);
     public static native long native_checkProxy(int currentAccount, String address, int port, String username, String password, String secret, RequestTimeDelegate requestTimeDelegate);
-    public static native void native_onHostNameResolved(String host, long address, String ip, boolean ipv6);
+    public static native void native_setSimBindFrozen(int currentAccount, boolean frozen);
     public static native void native_discardConnection(int currentAccount, int datacenterId, int connectionType);
     public static native void native_failNotRunningRequest(int currentAccount, int token);
     public static native void native_receivedIntegrityCheckClassic(int currentAccount, int requestToken, String nonce, String token);
@@ -1202,7 +1248,14 @@ public class ConnectionsManager extends BaseController {
         return test.test(buffer.address);
     }
 
-    public static native boolean native_test_AuthAuthorization(long object);
+    public static boolean native_test_AuthAuthorization(long object) {
+        try {
+            NativeByteBuffer buffer = NativeByteBuffer.wrap(object);
+            return TLRPC.auth_Authorization.TLdeserialize(buffer, buffer.readInt32(true), true) != null;
+        } catch (RuntimeException e) {
+            return false;
+        }
+    }
     public interface INativeTlTest {
         boolean test(long address);
     }
@@ -1308,19 +1361,12 @@ public class ConnectionsManager extends BaseController {
 
     private static class ResolveHostByNameTask extends AsyncTask<Void, Void, ResolvedDomain> {
 
-        private ArrayList<Long> addresses = new ArrayList<>();
+        private final ArrayList<Consumer<String>> callbacks = new ArrayList<>();
         private String currentHostName;
 
         public ResolveHostByNameTask(String hostName) {
             super();
             currentHostName = hostName;
-        }
-
-        public void addAddress(long address) {
-            if (addresses.contains(address)) {
-                return;
-            }
-            addresses.add(address);
         }
 
         private ResolvedDomain dnsFactoryLookup() {
@@ -1409,18 +1455,13 @@ public class ConnectionsManager extends BaseController {
 
         @Override
         protected void onPostExecute(final ResolvedDomain result) {
+            resolvingHostnameTasks.remove(currentHostName);
             if (result != null) {
                 dnsCache.put(currentHostName, result);
-                for (int a = 0, N = addresses.size(); a < N; a++) {
-                    String address = result.getAddress();
-                    native_onHostNameResolved(currentHostName, addresses.get(a), address, ProxyUtil.isIpv6Address(address));
-                }
-            } else {
-                for (int a = 0, N = addresses.size(); a < N; a++) {
-                    native_onHostNameResolved(currentHostName, addresses.get(a), "", false);
-                }
             }
-            resolvingHostnameTasks.remove(currentHostName);
+            for (Consumer<String> callback : callbacks) {
+                callback.accept(result == null ? "" : result.getAddress());
+            }
         }
     }
 

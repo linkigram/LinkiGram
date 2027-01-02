@@ -116,6 +116,8 @@ jobs:
           test "${#apks[@]}" -gt 0
           for apk in "${apks[@]}"; do
             bash Tools/pack_release_apk.sh "$apk"
+            unzip -p "$apk" lib/arm64-v8a/libmtproto.so > "$RUNNER_TEMP/libmtproto.so"
+            readelf --dyn-syms --wide "$RUNNER_TEMP/libmtproto.so" | grep -w mt_engine_create
             certificate=$("$ANDROID_HOME/build-tools/36.0.0/apksigner" verify --print-certs "$apk")
             grep -Fx "Signer #1 certificate SHA-256 digest: $RELEASE_CERT_SHA256" <<< "$certificate"
           done

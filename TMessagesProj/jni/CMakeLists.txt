@@ -94,32 +94,38 @@ add_library(tgnet STATIC
         tgnet/ApiScheme.cpp
         tgnet/BuffersStorage.cpp
         tgnet/ByteArray.cpp
-        tgnet/ByteStream.cpp
-        tgnet/Connection.cpp
-        tgnet/ConnectionSession.cpp
         tgnet/ConnectionsManager.cpp
-        tgnet/ConnectionSocket.cpp
         tgnet/Datacenter.cpp
         tgnet/EventObject.cpp
         tgnet/FileLog.cpp
         tgnet/MTProtoScheme.cpp
         tgnet/NativeByteBuffer.cpp
         tgnet/Request.cpp
-        tgnet/Timer.cpp
         tgnet/TLObject.cpp
         tgnet/ProxyCheckInfo.cpp
-        tgnet/Handshake.cpp
-        tgnet/Config.cpp)
-target_compile_options(tgnet PUBLIC
-        -Wall -frtti -finline-functions -ffast-math -Oz)
+        tgnet/DhPrime.cpp
+        tgnet/Config.cpp
+        tgnet/EngineHost.cpp
+        tgnet/ConnectionsManagerEngine.cpp)
+target_compile_options(tgnet PRIVATE
+        -Wall -frtti -finline-functions -ffast-math)
 set_target_properties(tgnet PROPERTIES
         ANDROID_ARM_MODE arm)
 target_compile_definitions(tgnet PUBLIC
         HAVE_PTHREAD)
 target_include_directories(tgnet PUBLIC
-        boringssl/include/)
-target_link_libraries(tgnet
-        crypto)
+        boringssl/include
+        prebuild/include)
+# Keep the engine's bundled Rust runtime separate from LinkiGram's wallet and speech libraries.
+add_library(mtproto SHARED prebuild/include/mtproto_engine/mtproto_engine.h)
+set_target_properties(mtproto PROPERTIES LINKER_LANGUAGE C)
+target_link_options(mtproto PRIVATE
+        "-Wl,--version-script=${CMAKE_CURRENT_SOURCE_DIR}/tgnet/mtproto.map"
+        "-Wl,-z,max-page-size=16384")
+target_link_libraries(mtproto PRIVATE
+        -Wl,--whole-archive ${CMAKE_CURRENT_SOURCE_DIR}/prebuild/lib/${ANDROID_ABI}/libtgrust.a
+        -Wl,--no-whole-archive dl log m)
+target_link_libraries(tgnet crypto mtproto)
 
 # tinylid (prebuilt Rust static library, prebuild/build_tinylid.sh)
 add_library(tinylid STATIC IMPORTED)
