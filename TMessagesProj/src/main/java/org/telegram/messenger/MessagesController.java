@@ -12543,6 +12543,46 @@ public class MessagesController extends BaseController implements NotificationCe
         return null;
     }
 
+    private void addUnsentMessages(ArrayList<MessageObject> objects, long dialogId, long topicId, Runnable done) {
+        getMessagesStorage().getDialogUnsentMessages(dialogId, topicId, res -> {
+            final ArrayList<MessageObject> unsent = new ArrayList<>();
+            if (!res.messages.isEmpty()) {
+                final LongSparseArray<TLRPC.User> usersDict = new LongSparseArray<>();
+                final LongSparseArray<TLRPC.Chat> chatsDict = new LongSparseArray<>();
+                for (int a = 0; a < res.users.size(); a++) {
+                    usersDict.put(res.users.get(a).id, res.users.get(a));
+                }
+                for (int a = 0; a < res.chats.size(); a++) {
+                    chatsDict.put(res.chats.get(a).id, res.chats.get(a));
+                }
+                for (int a = 0; a < res.messages.size(); a++) {
+                    final MessageObject messageObject = new MessageObject(currentAccount, res.messages.get(a), usersDict, chatsDict, true, false);
+                    messageObject.createStrippedThumb();
+                    unsent.add(messageObject);
+                }
+                getFileLoader().checkMediaExistance(unsent);
+            }
+            AndroidUtilities.runOnUIThread(() -> {
+                putUsers(res.users, true);
+                putChats(res.chats, true);
+                final int oldestDate = objects.get(objects.size() - 1).messageOwner.date;
+                int index = 0;
+                for (int a = 0; a < unsent.size(); a++) {
+                    final MessageObject messageObject = unsent.get(a);
+                    if (messageObject.messageOwner.date < oldestDate) {
+                        // belongs to an older part of the history
+                        break;
+                    }
+                    while (index < objects.size() && objects.get(index).messageOwner.date > messageObject.messageOwner.date) {
+                        index++;
+                    }
+                    objects.add(index++, messageObject);
+                }
+                done.run();
+            });
+        });
+    }
+
     public void processLoadedMessages(TLRPC.messages_Messages messagesRes, int resCount, long dialogId, long mergeDialogId, int count, int max_id, int offset_date, boolean isCache, int classGuid,
                                       int first_unread, int last_message_id, int unread_count, int last_date, int load_type, boolean isEnd, int mode, long threadMessageId, int loadIndex, boolean queryFromServer, int mentionsCount, boolean needProcess, boolean isTopic, Timer loaderLogger) {
         if (BuildVars.LOGS_ENABLED) {
@@ -12859,7 +12899,13 @@ public class MessagesController extends BaseController implements NotificationCe
                     if (!needProcess) {
                         getNotificationCenter().postNotificationName(NotificationCenter.messagesDidLoadWithoutProcess, classGuid, resCount, isCache, isEnd, last_message_id);
                     } else {
-                        getNotificationCenter().postNotificationName(NotificationCenter.messagesDidLoad, dialogId, count, objects, isCache, finalFirst_unread_final, deliveredLastMessageId, unread_count, last_date, load_type, isEnd, classGuid, loadIndex, max_id, mentionsCount, mode);
+                        final Runnable didLoad = () -> getNotificationCenter().postNotificationName(NotificationCenter.messagesDidLoad, dialogId, count, objects, isCache, finalFirst_unread_final, deliveredLastMessageId, unread_count, last_date, load_type, isEnd, classGuid, loadIndex, max_id, mentionsCount, mode);
+                        if (!isCache && mode == ChatActivity.MODE_DEFAULT && (threadMessageId == 0 || isTopic) && !objects.isEmpty() &&
+                                (load_type == LOAD_FROM_UNREAD || load_type == LOAD_AROUND_MESSAGE || load_type == LOAD_AROUND_DATE)) {
+                            addUnsentMessages(objects, dialogId, threadMessageId, didLoad);
+                        } else {
+                            didLoad.run();
+                        }
                     }
                 }, classGuid, loaderLogger);
             } else {

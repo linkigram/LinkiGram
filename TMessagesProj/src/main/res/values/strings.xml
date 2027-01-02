@@ -11982,4 +11982,9 @@
     <string name="AgentModelsAll">All Models</string>
     <string name="TimelinePrecisionTip">Hold a handle to trim precisely</string>
     <string name="TimelineSecondsShort">%1$s s</string>
+    <string name="MessageStyle">Message style</string>
+    <string name="MessageStylePlain">Plain</string>
+    <string name="MessageStyleBubbles">Bubbles</string>
+    <string name="MessageStylePlainInfo">All chats show messages without bubbles.</string>
+    <string name="MessageStyleBubblesInfo">All chats show messages in bubbles.</string>
 </resources>

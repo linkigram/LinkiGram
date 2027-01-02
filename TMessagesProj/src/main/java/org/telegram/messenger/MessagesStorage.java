@@ -18984,6 +18984,65 @@ public class MessagesStorage extends BaseController {
         return max;
     }
 
+    public void getDialogUnsentMessages(long dialogId, long topicId, Utilities.Callback<TLRPC.TL_messages_messages> callback) {
+        final long currentUserId = getUserConfig().getClientUserId();
+        storageQueue.postRunnable(() -> {
+            final TLRPC.TL_messages_messages res = new TLRPC.TL_messages_messages();
+            SQLiteCursor cursor = null;
+            try {
+                final ArrayList<Long> usersToLoad = new ArrayList<>();
+                final ArrayList<Long> chatsToLoad = new ArrayList<>();
+                if (topicId != 0) {
+                    cursor = database.queryFinalized(String.format(Locale.US, "SELECT read_state, data, send_state, mid, date, ttl FROM messages_topics WHERE uid = %d AND topic_id = %d AND mid < 0 ORDER BY date DESC, mid ASC", dialogId, topicId));
+                } else {
+                    cursor = database.queryFinalized(String.format(Locale.US, "SELECT read_state, data, send_state, mid, date, ttl FROM messages_v2 WHERE uid = %d AND mid < 0 ORDER BY date DESC, mid ASC", dialogId));
+                }
+                while (cursor.next()) {
+                    final NativeByteBuffer data = cursor.byteBufferValue(1);
+                    if (data == null) {
+                        continue;
+                    }
+                    final TLRPC.Message message = TLRPC.Message.TLdeserialize(data, data.readInt32(false), false);
+                    if (message == null) {
+                        data.reuse();
+                        continue;
+                    }
+                    message.send_state = cursor.intValue(2);
+                    message.id = cursor.intValue(3);
+                    if (dialogId == currentUserId) {
+                        message.out = true;
+                    }
+                    message.readAttachPath(data, currentUserId);
+                    data.reuse();
+                    MessageObject.setUnreadFlags(message, cursor.intValue(0));
+                    message.date = cursor.intValue(4);
+                    message.dialog_id = dialogId;
+                    if (message.ttl == 0) {
+                        message.ttl = cursor.intValue(5);
+                    }
+                    res.messages.add(message);
+                    addUsersAndChatsFromMessage(message, usersToLoad, chatsToLoad, null);
+                }
+                cursor.dispose();
+                cursor = null;
+                if (!usersToLoad.isEmpty()) {
+                    getUsersInternal(usersToLoad, res.users);
+                }
+                if (!chatsToLoad.isEmpty()) {
+                    getChatsInternal(TextUtils.join(",", chatsToLoad), res.chats);
+                }
+            } catch (Exception e) {
+                res.messages.clear();
+                checkSQLException(e);
+            } finally {
+                if (cursor != null) {
+                    cursor.dispose();
+                }
+            }
+            callback.run(res);
+        });
+    }
+
     public int getDialogReadMax(boolean outbox, long dialog_id) {
         CountDownLatch countDownLatch = new CountDownLatch(1);
         Integer[] max = new Integer[]{0};

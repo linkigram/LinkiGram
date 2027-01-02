@@ -15,6 +15,7 @@ import app.nimarkogram.messenger.appearance.ClientTheme;
 
 import android.Manifest;
 import android.animation.ObjectAnimator;
+import android.animation.ValueAnimator;
 import android.app.Activity;
 import android.app.Dialog;
 import android.app.TimePickerDialog;
@@ -24,6 +25,7 @@ import android.content.Intent;
 import android.content.SharedPreferences;
 import android.content.pm.PackageManager;
 import android.graphics.Canvas;
+import android.graphics.Color;
 import android.graphics.Paint;
 import android.graphics.drawable.Drawable;
 import android.location.Address;
@@ -105,6 +107,7 @@ import org.telegram.ui.Cells.ThemesHorizontalListCell;
 import org.telegram.ui.Components.AlertsCreator;
 import org.telegram.ui.Components.BulletinFactory;
 import org.telegram.ui.Components.CubicBezierInterpolator;
+import org.telegram.ui.Components.MessageStylePickerView;
 import org.telegram.ui.Components.LayoutHelper;
 import org.telegram.ui.Components.PermissionRequest;
 import org.telegram.ui.Components.RLottieDrawable;
@@ -208,6 +211,8 @@ public class ThemeActivity extends BaseFragment implements NotificationCenter.No
     private int automaticBrightnessInfoRow;
     private int preferedHeaderRow;
     private int newThemeInfoRow;
+    private int messageStyleHeaderRow, messageStyleRow, messageStyleInfoRow; // [STYLE-PICKER]
+    private int messageStyle = SharedConfig.getMessageStyle();
     private int themeHeaderRow;
     private int bubbleRadiusHeaderRow;
     @Keep
@@ -350,7 +355,6 @@ public class ThemeActivity extends BaseFragment implements NotificationCenter.No
 
         private ThemePreviewMessagesCell messagesCell;
         private SeekBarView sizeBar;
-        private TextCheckCell compactModeCell;
         private int startFontSize = 12;
         private int endFontSize = 30;
 
@@ -391,32 +395,20 @@ public class ThemeActivity extends BaseFragment implements NotificationCenter.No
             sizeBar.setImportantForAccessibility(IMPORTANT_FOR_ACCESSIBILITY_NO);
             addView(sizeBar, LayoutHelper.createFrame(LayoutHelper.MATCH_PARENT, 38, Gravity.LEFT | Gravity.TOP, 5, 5, 39, 0));
 
-            final boolean showCompactMode = BuildVars.DEBUG_PRIVATE_VERSION;
-            compactModeCell = new TextCheckCell(context);
-            compactModeCell.setBackground(Theme.getSelectorDrawable(false));
-            compactModeCell.setTextAndCheck(getString(R.string.CompactMode), SharedConfig.compactMode, false);
-            compactModeCell.setOnClickListener(v -> {
-                SharedConfig.toggleCompactMode();
-                Theme.applyChatTheme(false, false);
-                compactModeCell.setChecked(SharedConfig.compactMode);
-                for (ChatMessageCell cell : messagesCell.getCells()) {
-                    cell.getMessageObject().resetLayout();
-                    cell.forceResetMessageObject();
-                    cell.requestLayout();
-                }
-                messagesCell.invalidate();
-                // e.g. the tablet background follows compact mode
-                NotificationCenter.getGlobalInstance().postNotificationName(NotificationCenter.didSetNewWallpapper);
-            });
-            if (showCompactMode) {
-                addView(compactModeCell, LayoutHelper.createFrame(LayoutHelper.MATCH_PARENT, 50, Gravity.LEFT | Gravity.TOP, 0, 48, 0, 0));
-            }
-
             messagesCell = new ThemePreviewMessagesCell(context, parentLayout, 0);
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.KITKAT) {
                 messagesCell.setImportantForAccessibility(IMPORTANT_FOR_ACCESSIBILITY_NO_HIDE_DESCENDANTS);
             }
-            addView(messagesCell, LayoutHelper.createFrame(LayoutHelper.MATCH_PARENT, LayoutHelper.WRAP_CONTENT, Gravity.LEFT | Gravity.TOP, 0, 53 + (showCompactMode ? 50 : 0), 0, 0));
+            addView(messagesCell, LayoutHelper.createFrame(LayoutHelper.MATCH_PARENT, LayoutHelper.WRAP_CONTENT, Gravity.LEFT | Gravity.TOP, 0, 53, 0, 0)); // [STYLE-PICKER] the Message style picker replaces the compact mode switch
+        }
+
+        void refreshPreview() {
+            for (ChatMessageCell cell : messagesCell.getCells()) {
+                cell.getMessageObject().resetLayout();
+                cell.forceResetMessageObject();
+                cell.requestLayout();
+            }
+            messagesCell.invalidate();
         }
 
         @Override
@@ -612,6 +604,113 @@ public class ThemeActivity extends BaseFragment implements NotificationCenter.No
         updateRows(true);
     }
 
+    private void onMessageStyleSelected(int style) {
+        if (messageStyle == style) return;
+        messageStyle = style;
+        SharedConfig.setMessageStyle(style);
+        Theme.applyChatTheme(false, false);
+        NotificationCenter.getGlobalInstance().postNotificationName(NotificationCenter.didSetNewWallpapper);
+        if (listView != null && textSizeRow >= 0) {
+            RecyclerView.ViewHolder holder = listView.findViewHolderForAdapterPosition(textSizeRow);
+            if (holder != null && holder.itemView instanceof TextSizeCell cell) {
+                cell.refreshPreview();
+            }
+        }
+        if (listAdapter != null && messageStyleInfoRow >= 0) {
+            final RecyclerView.ViewHolder holder = listView.findViewHolderForAdapterPosition(messageStyleInfoRow);
+            if (holder != null && holder.itemView instanceof MessageStyleInfoCell) {
+                ((MessageStyleInfoCell) holder.itemView).setStyleText(messageStyleInfo(), true);
+            } else {
+                listAdapter.notifyItemChanged(messageStyleInfoRow);
+            }
+        }
+    }
+
+    private CharSequence messageStyleInfo() {
+        return getString(messageStyle == SharedConfig.MESSAGE_STYLE_PLAIN ? R.string.MessageStylePlainInfo : R.string.MessageStyleBubblesInfo);
+    }
+
+    // [STYLE-PICKER] the footer under the picker: the old text fades out, the new one in, the height eases between them
+    private static class MessageStyleInfoCell extends TextInfoPrivacyCell {
+        private android.text.Layout oldLayout;
+        private float oldLayoutTop;
+        private int heightFrom = -1;
+        private float progress = 1f;
+        private ValueAnimator animator;
+
+        MessageStyleInfoCell(Context context) {
+            super(context);
+        }
+
+        void setStyleText(CharSequence text, boolean animated) {
+            if (animator != null) {
+                animator.cancel();
+                animator = null;
+            }
+            if (!animated || getHeight() <= 0 || getTextView().getLayout() == null || TextUtils.equals(text, getText())) {
+                oldLayout = null;
+                heightFrom = -1;
+                progress = 1f;
+                getTextView().setAlpha(1f);
+                setText(text);
+                return;
+            }
+            oldLayout = getTextView().getLayout();
+            oldLayoutTop = getTextView().getTop() + getTextView().getTotalPaddingTop();
+            heightFrom = getHeight();
+            progress = 0f;
+            setText(text);
+            getTextView().setAlpha(0f);
+            animator = ValueAnimator.ofFloat(0f, 1f);
+            animator.setDuration(MessageStylePickerView.DURATION);
+            animator.setInterpolator(MessageStylePickerView.CURVE);
+            animator.addUpdateListener(a -> {
+                progress = (float) a.getAnimatedValue();
+                getTextView().setAlpha(progress);
+                requestLayout();
+                invalidate();
+            });
+            animator.addListener(new android.animation.AnimatorListenerAdapter() {
+                @Override
+                public void onAnimationEnd(android.animation.Animator animation) {
+                    if (animator == animation) {
+                        animator = null;
+                        oldLayout = null;
+                        heightFrom = -1;
+                        progress = 1f;
+                        getTextView().setAlpha(1f);
+                        requestLayout();
+                        invalidate();
+                    }
+                }
+            });
+            animator.start();
+        }
+
+        @Override
+        protected void onMeasure(int widthMeasureSpec, int heightMeasureSpec) {
+            super.onMeasure(widthMeasureSpec, heightMeasureSpec);
+            if (heightFrom >= 0) {
+                setMeasuredDimension(getMeasuredWidth(), Math.round(AndroidUtilities.lerp(heightFrom, getMeasuredHeight(), progress)));
+            }
+        }
+
+        @Override
+        protected void dispatchDraw(Canvas canvas) {
+            super.dispatchDraw(canvas);
+            if (oldLayout != null && progress < 1f) {
+                final android.text.TextPaint paint = oldLayout.getPaint();
+                final int wasAlpha = paint.getAlpha();
+                paint.setAlpha((int) (wasAlpha * (1f - progress)));
+                canvas.save();
+                canvas.translate(getTextView().getLeft() + getTextView().getTotalPaddingLeft(), oldLayoutTop);
+                oldLayout.draw(canvas);
+                canvas.restore();
+                paint.setAlpha(wasAlpha);
+            }
+        }
+    }
+
     private boolean setBubbleRadius(int size, boolean layout) {
         if (size != SharedConfig.bubbleRadius) {
             SharedConfig.bubbleRadius = size;
@@ -702,6 +801,9 @@ public class ThemeActivity extends BaseFragment implements NotificationCenter.No
         nightThemeRow = -1;
         browserRow = -1;
         newThemeInfoRow = -1;
+        messageStyleHeaderRow = -1;
+        messageStyleRow = -1;
+        messageStyleInfoRow = -1;
         scheduleFromRow = -1;
         scheduleToRow = -1;
         scheduleFromToInfoRow = -1;
@@ -819,6 +921,9 @@ public class ThemeActivity extends BaseFragment implements NotificationCenter.No
             backgroundRow = rowCount++;
             changeUserColor = rowCount++;
             newThemeInfoRow = rowCount++;
+            messageStyleHeaderRow = rowCount++; // [STYLE-PICKER]
+            messageStyleRow = rowCount++;
+            messageStyleInfoRow = rowCount++;
             themeHeaderRow = rowCount++;
 
             themeListRow2 = rowCount++;
@@ -2240,6 +2345,8 @@ public class ThemeActivity extends BaseFragment implements NotificationCenter.No
         private final static int TYPE_SAVE_TO_GALLERY = 19;
         private final static int TYPE_APP_ICON = 20;
         private final static int TYPE_CHOOSE_COLOR = 21;
+        private final static int TYPE_MESSAGE_STYLE = 22; // [STYLE-PICKER]
+        private final static int TYPE_MESSAGE_STYLE_INFO = 23;
 
         private Context mContext;
         private boolean first = true;
@@ -2443,6 +2550,15 @@ public class ThemeActivity extends BaseFragment implements NotificationCenter.No
                     break;
                 case TYPE_TEXT_SIZE:
                     view = new TextSizeCell(mContext);
+                    break;
+                case TYPE_MESSAGE_STYLE: { // [STYLE-PICKER]
+                    final MessageStylePickerView picker = new MessageStylePickerView(mContext, null);
+                    picker.setDelegate((style, x) -> onMessageStyleSelected(style));
+                    view = picker;
+                    break;
+                }
+                case TYPE_MESSAGE_STYLE_INFO:
+                    view = new MessageStyleInfoCell(mContext);
                     break;
                 case TYPE_CHAT_LIST:
                     view = new ChatListCell(mContext) {
@@ -2717,6 +2833,10 @@ public class ThemeActivity extends BaseFragment implements NotificationCenter.No
                 case TYPE_SHADOW: {
                     break;
                 }
+                case TYPE_MESSAGE_STYLE_INFO: { // [STYLE-PICKER]
+                    ((MessageStyleInfoCell) holder.itemView).setStyleText(messageStyleInfo(), false);
+                    break;
+                }
                 case TYPE_THEME_TYPE: {
                     ThemeTypeCell typeCell = (ThemeTypeCell) holder.itemView;
                     if (position == nightDisabledRow) {
@@ -2762,6 +2882,8 @@ public class ThemeActivity extends BaseFragment implements NotificationCenter.No
                         headerCell.setText(getString("OtherSettings", R.string.OtherSettings));
                     } else if (position == mediaSoundHeaderRow) {
                         headerCell.setText(getString("MediaAndSoundSettings", R.string.MediaAndSoundSettings));
+                    } else if (position == messageStyleHeaderRow) { // [STYLE-PICKER]
+                        headerCell.setText(getString(R.string.MessageStyle));
                     }
                     break;
                 }
@@ -2936,7 +3058,7 @@ public class ThemeActivity extends BaseFragment implements NotificationCenter.No
                     position == settingsRow || position == themeHeaderRow || position == textSizeHeaderRow ||
                     position == chatListHeaderRow || position == bubbleRadiusHeaderRow || position == swipeGestureHeaderRow ||
                     position == selectThemeHeaderRow || position == appIconHeaderRow || position == mediaSoundHeaderRow ||
-                    position == otherHeaderRow) {
+                    position == otherHeaderRow || position == messageStyleHeaderRow) {
                 return TYPE_HEADER;
             } else if (position == automaticBrightnessRow) {
                 return TYPE_BRIGHTNESS;
@@ -2971,6 +3093,10 @@ public class ThemeActivity extends BaseFragment implements NotificationCenter.No
                 return TYPE_APP_ICON;
             } else if (position == changeUserColor) {
                 return TYPE_CHOOSE_COLOR;
+            } else if (position == messageStyleRow) {
+                return TYPE_MESSAGE_STYLE;
+            } else if (position == messageStyleInfoRow) {
+                return TYPE_MESSAGE_STYLE_INFO;
             }
             return TYPE_TEXT_SETTING;
         }

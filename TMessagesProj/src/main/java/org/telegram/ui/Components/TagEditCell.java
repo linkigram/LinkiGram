@@ -37,6 +37,7 @@ import org.telegram.messenger.BotWebViewVibrationEffect;
 import org.telegram.messenger.ChatObject;
 import org.telegram.messenger.FileLog;
 import org.telegram.messenger.MessageObject;
+import org.telegram.messenger.SharedConfig;
 import org.telegram.messenger.MessagesController;
 import org.telegram.messenger.R;
 import org.telegram.messenger.UserConfig;
@@ -102,7 +103,28 @@ public class TagEditCell extends LinearLayout {
         final Drawable drawable = PreviewView.getBackgroundDrawable(null, currentAccount, dialogId, Theme.isCurrentThemeDark());
         chatView.setBackgroundImage(drawable, false);
 
+        // the preview is a bubble with placeholder lines: it stays a bubble whatever the message style
         messageCell = new ChatMessageCell(context, currentAccount) {
+            @Override
+            protected void onMeasure(int widthMeasureSpec, int heightMeasureSpec) {
+                SharedConfig.pushBubbles();
+                try { super.onMeasure(widthMeasureSpec, heightMeasureSpec); } finally { SharedConfig.popBubbles(); }
+            }
+            @Override
+            protected void onLayout(boolean changed, int left, int top, int right, int bottom) {
+                SharedConfig.pushBubbles();
+                try { super.onLayout(changed, left, top, right, bottom); } finally { SharedConfig.popBubbles(); }
+            }
+            @Override
+            public void draw(@NonNull Canvas canvas) {
+                SharedConfig.pushBubbles();
+                try { super.draw(canvas); } finally { SharedConfig.popBubbles(); }
+            }
+            @Override
+            public void setMessageObject(MessageObject messageObject, MessageObject.GroupedMessages groupedMessages, boolean bottomNear, boolean topNear, boolean firstInChat) {
+                SharedConfig.pushBubbles();
+                try { super.setMessageObject(messageObject, groupedMessages, bottomNear, topNear, firstInChat); } finally { SharedConfig.popBubbles(); }
+            }
             @Override
             public boolean isPressed() {
                 return false;
@@ -233,7 +255,8 @@ public class TagEditCell extends LinearLayout {
         messageCell.isChat = chat != null;
         messageCell.isMegagroup = ChatObject.isChannel(chat) && chat.megagroup;
 
-        messageObject.generateLayout(null);
+        SharedConfig.pushBubbles();
+        try { messageObject.generateLayout(null); } finally { SharedConfig.popBubbles(); }
         messageCell.setMessageObject(messageObject, null, false, false, false);
 
         avatarDrawable.setInfo(user);
@@ -426,6 +449,26 @@ public class TagEditCell extends LinearLayout {
         for (int i = 0; i < 2; ++i) {
             final ChatMessageCell messageCell = new ChatMessageCell(context, currentAccount) {
                 @Override
+                protected void onMeasure(int widthMeasureSpec, int heightMeasureSpec) {
+                    SharedConfig.pushBubbles();
+                    try { super.onMeasure(widthMeasureSpec, heightMeasureSpec); } finally { SharedConfig.popBubbles(); }
+                }
+                @Override
+                protected void onLayout(boolean changed, int left, int top, int right, int bottom) {
+                    SharedConfig.pushBubbles();
+                    try { super.onLayout(changed, left, top, right, bottom); } finally { SharedConfig.popBubbles(); }
+                }
+                @Override
+                public void draw(@NonNull Canvas canvas) {
+                    SharedConfig.pushBubbles();
+                    try { super.draw(canvas); } finally { SharedConfig.popBubbles(); }
+                }
+                @Override
+                public void setMessageObject(MessageObject messageObject, MessageObject.GroupedMessages groupedMessages, boolean bottomNear, boolean topNear, boolean firstInChat) {
+                    SharedConfig.pushBubbles();
+                    try { super.setMessageObject(messageObject, groupedMessages, bottomNear, topNear, firstInChat); } finally { SharedConfig.popBubbles(); }
+                }
+                @Override
                 public void updateTranslation() {/* NO-OP */}
                 @Override
                 public int getParentWidth() {
@@ -511,7 +554,8 @@ public class TagEditCell extends LinearLayout {
             messageCell.isChat = chat != null;
             messageCell.isMegagroup = ChatObject.isChannel(chat) && chat.megagroup;
 
-            messageObject.generateLayout(null);
+            SharedConfig.pushBubbles();
+            try { messageObject.generateLayout(null); } finally { SharedConfig.popBubbles(); }
             messageCell.setMessageObject(messageObject, null, false, false, false);
             messageCell.setTranslationX(-dp(140));
         }
