@@ -698,6 +698,10 @@ public class RLottieDrawable extends BitmapDrawable implements Animatable, Bitma
         speedMultiply *= multiplier;
     }
 
+    public final void setLimitFps(boolean limitFps) {
+        shouldLimitFps = limitFps && metaData[1] >= 60;
+    }
+
     public final int getCurrentFrame() {
         return currentFrame;
     }
