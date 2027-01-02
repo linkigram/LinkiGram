@@ -131,6 +131,7 @@ import app.exteraless.components.ChatActivityEnterViewStaticIconView;
 
 import org.jetbrains.annotations.NotNull;
 import org.telegram.messenger.AccountInstance;
+import org.telegram.messenger.AgentController;
 import org.telegram.messenger.AndroidUtilities;
 import org.telegram.messenger.AnimationNotificationsLocker;
 import org.telegram.messenger.ApplicationLoader;
@@ -220,6 +221,7 @@ import org.telegram.ui.StickersActivity;
 import org.telegram.ui.Stories.HighlightMessageSheet;
 import org.telegram.ui.Stories.recorder.CaptionContainerView;
 import org.telegram.ui.Stories.recorder.HintView2;
+import org.telegram.ui.bots.AgentModelBar;
 import org.telegram.ui.bots.BotCommandsMenuContainer;
 import org.telegram.ui.bots.BotCommandsMenuView;
 import org.telegram.ui.bots.BotKeyboardView;
@@ -3841,6 +3843,7 @@ public class ChatActivityEnterView extends FrameLayout implements
         NotificationCenter.getInstance(currentAccount).addWeakObserver(this, NotificationCenter.recordResumed);
         NotificationCenter.getInstance(currentAccount).addWeakObserver(this, NotificationCenter.recordStartError);
         NotificationCenter.getInstance(currentAccount).addWeakObserver(this, NotificationCenter.aiChatStyleUpdated); // [AI-ALWAYS]
+        NotificationCenter.getInstance(currentAccount).addWeakObserver(this, NotificationCenter.agentSettingsUpdated); // [AGENT-MODEL]
         NotificationCenter.getInstance(currentAccount).addWeakObserver(this, NotificationCenter.recordStopped);
         NotificationCenter.getInstance(currentAccount).addWeakObserver(this, NotificationCenter.recordProgressChanged);
         NotificationCenter.getInstance(currentAccount).addWeakObserver(this, NotificationCenter.closeChats);
@@ -3907,6 +3910,9 @@ public class ChatActivityEnterView extends FrameLayout implements
             @Override
             protected void onLayout(boolean changed, int left, int top, int right, int bottom) {
                 super.onLayout(changed, left, top, right, bottom);
+                if (isAgentModelBarShown()) {
+                    updateAgentModelBarLimit(); // [AGENT-MODEL]
+                }
                 if (!animationParamsX.isEmpty()) {
                     for (int i = 0; i < getChildCount(); i++) {
                         View child = getChildAt(i);
@@ -4466,6 +4472,8 @@ public class ChatActivityEnterView extends FrameLayout implements
                             AndroidUtilities.cancelRunOnUIThread(recordAudioVideoRunnable);
                             if (dictHoldMode && !dictVideoAllowed) {
                                 // [DICT-VOICE] a tap: no video mode to switch to (it's forbidden too), nothing to say
+                            } else if (isAgentChat()) {
+                                delegate.onSwitchRecordMode(false); // voice only: a tap just says to hold
                             } else if ((sendVoiceEnabled || dictHoldMode) && sendRoundEnabled) { // [DICT-HOLD] dictation ⇄ round video
                                 delegate.onSwitchRecordMode(!isInVideoMode());
                                 setRecordVideoButtonVisible(!isInVideoMode(), true);
@@ -8978,6 +8986,7 @@ public class ChatActivityEnterView extends FrameLayout implements
         richDraftPreview.setPadding(dp(8), dp(9), dp(8), dp(10));
         richDraftPreview.setOnClickListener(v -> openRichEditor());
         messageEditTextContainer.addView(richDraftPreview, 2, LayoutHelper.createFrame(LayoutHelper.MATCH_PARENT, LayoutHelper.WRAP_CONTENT, Gravity.BOTTOM, 52 - 8, 0, (isChat ? 50 : 2) - 8, 1.5f));
+        updateAgentModelBar();
         messageEditText.setOnKeyListener(new OnKeyListener() {
 
             @Override
@@ -9238,7 +9247,7 @@ public class ChatActivityEnterView extends FrameLayout implements
 
     private boolean shownAiButton;
     private void showAiButton(boolean show_) {
-        final boolean show = (show_ || richDraftActive) && parentFragment != null && !parentFragment.isSecretChat() && !app.exteraless.appearance.AiFeaturesHelper.isAiEditorHidden() && (dictation == null || !dictation.isActive());
+        final boolean show = (show_ || richDraftActive) && parentFragment != null && !parentFragment.isSecretChat() && !app.exteraless.appearance.AiFeaturesHelper.isAiEditorHidden() && (dictation == null || !dictation.isActive()) && !isAgentModelBarShown();
 
         if (shownAiButton == show) return;
         if (show) {
@@ -9308,7 +9317,7 @@ public class ChatActivityEnterView extends FrameLayout implements
     }
     private void showRichButton(boolean show_) {
         final boolean dictating = dictation != null && dictation.isActive(); // [DICTATION] no expand button during voice-to-text
-        final boolean show = !dictating && (richDraftActive || show_) && canOpenRichEditor(richDraftActive);
+        final boolean show = !dictating && (richDraftActive || show_) && canOpenRichEditor(richDraftActive) && !isAgentModelBarShown();
 
         if (shownRichButton == show) return;
         shownRichButton = show;
@@ -9525,11 +9534,16 @@ public class ChatActivityEnterView extends FrameLayout implements
         return sendButton.getVisibility() == VISIBLE;
     }
 
+    /** AI agents (the app config's agent bots) take voice messages, not round videos, and hear them as text right away. */
+    private boolean isAgentChat() {
+        return dialog_id > 0 && AgentController.getInstance(currentAccount).isAgentBot(dialog_id);
+    }
+
     private void setRecordVideoButtonVisible(boolean visible, boolean animated) {
         if (audioVideoSendButton == null) {
             return;
         }
-
+        if (isAgentChat()) visible = false; // whatever mode was last picked in the other chats
         isInVideoMode = visible;
 
         if (animated) {
@@ -10160,7 +10174,9 @@ public class ChatActivityEnterView extends FrameLayout implements
                     return a[1] - b[1]; // the composer's top (a reply panel included)
                 }
                 @Override public boolean isRecordingVoice() { return voiceLiveRecording(); }
-                @Override public boolean isRecordLocked() { return ChatActivityEnterView.this.isRecordLocked(); }
+                @Override public boolean isRecordLocked() { // an agent's voice is transcribed from the press, not from the lock
+                    return ChatActivityEnterView.this.isRecordLocked() || recordingAudioVideo && isAgentChat();
+                }
                 @Override public int getAccentColor() {
                     return getThemedColor(Theme.key_chat_messagePanelSend) | 0xFF000000;
                 }
@@ -11194,6 +11210,7 @@ public class ChatActivityEnterView extends FrameLayout implements
         NotificationCenter.getInstance(currentAccount).removeObserver(this, NotificationCenter.recordResumed);
         NotificationCenter.getInstance(currentAccount).removeObserver(this, NotificationCenter.recordStartError);
         NotificationCenter.getInstance(currentAccount).removeObserver(this, NotificationCenter.aiChatStyleUpdated); // [AI-ALWAYS]
+        NotificationCenter.getInstance(currentAccount).removeObserver(this, NotificationCenter.agentSettingsUpdated); // [AGENT-MODEL]
         NotificationCenter.getInstance(currentAccount).removeObserver(this, NotificationCenter.recordStopped);
         NotificationCenter.getInstance(currentAccount).removeObserver(this, NotificationCenter.recordProgressChanged);
         NotificationCenter.getInstance(currentAccount).removeObserver(this, NotificationCenter.closeChats);
@@ -11414,6 +11431,95 @@ public class ChatActivityEnterView extends FrameLayout implements
         }
     }
 
+    // [AGENT-MODEL] agent bot chats: the text on top over the whole field, the model chip under it on the emoji / attach row
+    private static final int AGENT_MODEL_BAR_HEIGHT = 38;
+    private AgentModelBar agentModelBar;
+
+    private boolean agentHideKeyboardAfterSend;
+    private final Runnable agentHideKeyboardRunnable = () -> {
+        agentHideKeyboardAfterSend = false;
+        if (messageEditText != null && isAgentModelBarShown()) {
+            AndroidUtilities.hideKeyboard(messageEditText);
+        }
+    };
+
+    /** The sent text has landed in its bubble (TextMessageEnterTransition). */
+    public void onTextTransitionEnd() {
+        if (agentHideKeyboardAfterSend) {
+            AndroidUtilities.cancelRunOnUIThread(agentHideKeyboardRunnable);
+            agentHideKeyboardRunnable.run();
+        }
+    }
+
+    private final AnimatedFloat agentDictationShown = new AnimatedFloat(this, 0, 280, CubicBezierInterpolator.EASE_OUT_QUINT);
+    private final AnimatedFloat agentRowShown = new AnimatedFloat(this, 0, 280, CubicBezierInterpolator.EASE_OUT_QUINT);
+    // the attach button stays on the chip row while typing (it is under the text, never in its way): whatever the
+    // typing animations set, it shows as the row does (the emoji button: hidden only while recording)
+    private final ViewTreeObserver.OnPreDrawListener agentAttachKeeper = () -> {
+        checkAgentCollapsed();
+        if (isAgentModelBarShown()) {
+            // the chips leave and come back as the emoji button does (recording); voice-to-text types into the field,
+            // so the row stays (or comes back) for it
+            // never while the row is collapsed (the preview closing brings the emoji button back before the row)
+            final float row = agentRowShown.set(!isAgentCollapsed()), dictation = agentDictationShown.set(isAgentDictation());
+            final float alpha = Math.max(Math.min(Math.min(1f, emojiButtonAlpha), row), dictation);
+            final float scale = Math.max(Math.min(emojiButtonScale, row), dictation);
+            agentModelBar.setChipsShown(alpha, scale);
+            if (attachButton == null) return true;
+            if (attachButton.getAlpha() != alpha || attachButton.getScaleX() != scale || attachButton.getScaleY() != scale) {
+                attachButton.animate().cancel();
+                attachButton.setAlpha(attachButtonAlpha = alpha);
+                attachButton.setScaleX(scale);
+                attachButton.setScaleY(scale);
+            }
+        }
+        return true;
+    };
+
+    // recording a voice / video message (and its preview): the field goes back to its own height, the chips and the
+    // attach button fade out with it; they come back after
+    private boolean agentCollapsed;
+    private boolean agentPanelClosing;
+
+    private boolean isAgentDictation() {
+        return dictation != null && dictation.isActive();
+    }
+
+    private boolean isAgentCollapsed() {
+        return agentCollapsed;
+    }
+
+    private void checkAgentCollapsed() {
+        // the row grows back as its buttons come back (the smiley replacing the bin), in one go with them: not before
+        // (the bin plays first), and not after the closing preview's panel is gone (a second step)
+        final boolean panel = recordedAudioPanel != null && recordedAudioPanel.getVisibility() == VISIBLE;
+        // (the smiley's alpha: the dust discard starts it at 60 % size, but invisible)
+        if (!panel || recordingAudioVideo) agentPanelClosing = false;
+        final boolean collapsed = !isAgentDictation() && !agentPanelClosing && (recordingAudioVideo || emojiButtonAlpha <= 0f && (panel || agentCollapsed));
+        if (agentCollapsed == collapsed || agentModelBar == null) return;
+        agentCollapsed = collapsed;
+        updateAgentFieldMargins();
+        requestLayout(); // the text's left margin (onMeasure)
+    }
+
+    /** The bottom margin of the field: room for the chip row under it, none while collapsed (recording). */
+    private void updateAgentFieldMargins() {
+        if (messageEditText == null) return;
+        final int bottomMargin = dp(1.5f + (isAgentModelBarShown() && !agentCollapsed ? AGENT_MODEL_BAR_HEIGHT : 0));
+        FrameLayout.LayoutParams lp = (FrameLayout.LayoutParams) messageEditText.getLayoutParams();
+        if (lp.bottomMargin != bottomMargin) {
+            lp.bottomMargin = bottomMargin;
+            messageEditText.setLayoutParams(lp);
+        }
+        if (richDraftPreview != null) {
+            lp = (FrameLayout.LayoutParams) richDraftPreview.getLayoutParams();
+            if (lp.bottomMargin != bottomMargin) {
+                lp.bottomMargin = bottomMargin;
+                richDraftPreview.setLayoutParams(lp);
+            }
+        }
+    }
+
     /** How tall the field is once emptied (one line): the send transition aims the message above it. */
     public int getRestingFieldHeight() {
         if (messageEditText == null) return dp(controlHeightDp);
@@ -11428,6 +11534,63 @@ public class ChatActivityEnterView extends FrameLayout implements
         return ((FrameLayout.LayoutParams) messageEditText.getLayoutParams()).bottomMargin - dp(1.5f);
     }
 
+    private boolean isAgentModelBarShown() {
+        return agentModelBar != null && agentModelBar.getVisibility() == VISIBLE;
+    }
+
+    /** The chip ends at the first right button that is really shown (attach, bot, scheduled...), not at a reserved width. */
+    private void updateAgentModelBarLimit() {
+        int right = messageEditTextContainer.getWidth();
+        if (isShownOnRow(attachButton)) {
+            right = Math.min(right, attachButton.getLeft());
+        }
+        if (isShownOnRow(scheduledButton)) {
+            right = Math.min(right, scheduledButton.getLeft());
+        }
+        if (isShownOnRow(attachLayout)) {
+            for (int i = 0; i < attachLayout.getChildCount(); ++i) {
+                final View child = attachLayout.getChildAt(i);
+                if (isShownOnRow(child) && child.getWidth() > 0) {
+                    right = Math.min(right, attachLayout.getLeft() + child.getLeft());
+                }
+            }
+        }
+        agentModelBar.setChipMaxWidth(right - agentModelBar.getLeft() - dp(4));
+    }
+
+    private boolean isShownOnRow(View view) {
+        if (view == null || view.getVisibility() != VISIBLE) return false;
+        // the attach button is on the row whatever its fade (recording): the chip's room must not jump as it fades in
+        return view == attachButton || view.getAlpha() > 0.01f && view.getScaleX() > 0.01f;
+    }
+
+    private void updateAgentModelBar() {
+        if (messageEditText == null || messageEditTextContainer == null) return;
+        final AgentController controller = AgentController.getInstance(currentAccount);
+        if (dialog_id > 0 && controller.isAgentBot(dialog_id) && !controller.settingsLoaded) {
+            controller.loadSettings(); // the kept ones are shown meanwhile
+        }
+        final boolean show = AgentModelBar.shouldShow(currentAccount, dialog_id);
+        if (show && agentModelBar == null) {
+            agentModelBar = new AgentModelBar(getContext(), currentAccount, parentFragment, resourcesProvider);
+            agentModelBar.setVisibility(GONE); // shown below, with the field's margins
+            messageEditTextContainer.addView(agentModelBar, LayoutHelper.createFrame(LayoutHelper.MATCH_PARENT, DEFAULT_HEIGHT, Gravity.BOTTOM | Gravity.LEFT, 52, 0, 0, 0));
+        }
+        if (agentModelBar != null && (agentModelBar.getVisibility() == VISIBLE) != show) {
+            agentModelBar.setVisibility(show ? VISIBLE : GONE);
+            if (show) {
+                showAiButton(false);
+                showRichButton(false);
+                getViewTreeObserver().addOnPreDrawListener(agentAttachKeeper);
+            } else {
+                getViewTreeObserver().removeOnPreDrawListener(agentAttachKeeper);
+            }
+            updateFieldRight(lastAttachVisible);
+            requestLayout();
+        }
+        updateAgentFieldMargins();
+    }
+
     public void setDialogId(long id, int account) {
         dialog_id = id;
         AndroidUtilities.runOnUIThread(this::updateAiAlways); // [AI-ALWAYS] after the account switch below
@@ -11438,7 +11601,8 @@ public class ChatActivityEnterView extends FrameLayout implements
             NotificationCenter.getInstance(currentAccount).removeObserver(this, NotificationCenter.recordResumed);
             NotificationCenter.getInstance(currentAccount).removeObserver(this, NotificationCenter.recordStartError);
             NotificationCenter.getInstance(currentAccount).removeObserver(this, NotificationCenter.aiChatStyleUpdated); // [AI-ALWAYS]
-                NotificationCenter.getInstance(currentAccount).removeObserver(this, NotificationCenter.recordStopped);
+            NotificationCenter.getInstance(currentAccount).removeObserver(this, NotificationCenter.agentSettingsUpdated); // [AGENT-MODEL]
+            NotificationCenter.getInstance(currentAccount).removeObserver(this, NotificationCenter.recordStopped);
             NotificationCenter.getInstance(currentAccount).removeObserver(this, NotificationCenter.recordProgressChanged);
             NotificationCenter.getInstance(currentAccount).removeObserver(this, NotificationCenter.closeChats);
             NotificationCenter.getInstance(currentAccount).removeObserver(this, NotificationCenter.audioDidSent);
@@ -11463,7 +11627,8 @@ public class ChatActivityEnterView extends FrameLayout implements
             NotificationCenter.getInstance(currentAccount).addWeakObserver(this, NotificationCenter.recordResumed);
             NotificationCenter.getInstance(currentAccount).addWeakObserver(this, NotificationCenter.recordStartError);
             NotificationCenter.getInstance(currentAccount).addWeakObserver(this, NotificationCenter.aiChatStyleUpdated); // [AI-ALWAYS]
-                NotificationCenter.getInstance(currentAccount).addWeakObserver(this, NotificationCenter.recordStopped);
+            NotificationCenter.getInstance(currentAccount).addWeakObserver(this, NotificationCenter.agentSettingsUpdated); // [AGENT-MODEL]
+            NotificationCenter.getInstance(currentAccount).addWeakObserver(this, NotificationCenter.recordStopped);
             NotificationCenter.getInstance(currentAccount).addWeakObserver(this, NotificationCenter.recordProgressChanged);
             NotificationCenter.getInstance(currentAccount).addWeakObserver(this, NotificationCenter.closeChats);
             NotificationCenter.getInstance(currentAccount).addWeakObserver(this, NotificationCenter.audioDidSent);
@@ -11490,6 +11655,7 @@ public class ChatActivityEnterView extends FrameLayout implements
 
         updateScheduleButton(false);
         updateGiftButton(false);
+        updateAgentModelBar();
         checkRoundVideo();
         checkChannelRights();
         updateFieldHint(false);
@@ -11564,7 +11730,7 @@ public class ChatActivityEnterView extends FrameLayout implements
     }
 
     public boolean hasRecordVideo() {
-        return hasRecordVideo;
+        return hasRecordVideo && !isAgentChat();
     }
 
     public MessageObject getReplyingMessageObject() {
@@ -11881,6 +12047,7 @@ public class ChatActivityEnterView extends FrameLayout implements
         if (recordPannelAnimation != null && recordPannelAnimation.isRunning()) {
             return;
         }
+        agentPanelClosing = true; // [AGENT-MODEL] the row grows back right away, with the panel's closing
         if (newVoiceActive) {
             setNewVoiceIslands(false, true);
         }
@@ -12389,6 +12556,14 @@ public class ChatActivityEnterView extends FrameLayout implements
                     delegate.beforeMessageSend(message, notify, scheduleDate, payStars);
                 }
                 if (processSendingText(message, notify, scheduleDate, scheduleRepeatPeriod, payStars, internalParams)) {
+                    if (isAgentModelBarShown() && messageEditText != null && keyboardVisible) {
+                        // [AGENT-MODEL] the agent's answer is read next, not typed after: the keyboard goes once the message has
+                        // flown into its bubble (the transition measures the field before the chat moves), or without a transition;
+                        // only an open one: hiding a closed keyboard still cuts the list's scroll to the new message short
+                        AndroidUtilities.cancelRunOnUIThread(agentHideKeyboardRunnable);
+                        AndroidUtilities.runOnUIThread(agentHideKeyboardRunnable, 1000);
+                        agentHideKeyboardAfterSend = true;
+                    }
                     if (delegate.hasForwardingMessages() || (scheduleDate != 0 && !isInScheduleMode()) || isInScheduleMode()) {
                         if (messageEditText != null) {
                             messageEditText.setText("");
@@ -13903,9 +14078,15 @@ public class ChatActivityEnterView extends FrameLayout implements
         if (dictTypingIntoField() || dictHold() && recordingAudioVideo) {
             layoutParams.rightMargin = dictCircleMargin(); // [DICT-VOICE] the text stops before the send circle (paused too)
         }
-        layoutParams.rightMargin = Math.max(layoutParams.rightMargin, Math.max(0, sendButton.width() - dp(controlHeightDp)));
-        if (doneButton != null && doneButton.getVisibility() == VISIBLE) {
-            layoutParams.rightMargin = Math.max(layoutParams.rightMargin, Math.max(0, doneButton.width() - dp(controlHeightDp)));
+        if (isAgentModelBarShown()) {
+            // [AGENT-MODEL] the right buttons and the send button are on the chip row (the chip stops at them, see
+            // updateAgentModelBarLimit), the text above goes on to the field's edge, over the send button's column
+            layoutParams.rightMargin = dp(14) - dp(controlHeightDp);
+        } else {
+            layoutParams.rightMargin = Math.max(layoutParams.rightMargin, Math.max(0, sendButton.width() - dp(controlHeightDp)));
+            if (doneButton != null && doneButton.getVisibility() == VISIBLE) {
+                layoutParams.rightMargin = Math.max(layoutParams.rightMargin, Math.max(0, doneButton.width() - dp(controlHeightDp)));
+            }
         }
         if (oldRightMargin != layoutParams.rightMargin) {
             messageEditText.setLayoutParams(layoutParams);
@@ -19058,7 +19239,9 @@ public class ChatActivityEnterView extends FrameLayout implements
     @SuppressWarnings("unchecked")
     @Override
     public void didReceivedNotification(int id, int account, Object... args) {
-        if (id == NotificationCenter.fileLoaded || id == NotificationCenter.fileLoadFailed) {
+        if (id == NotificationCenter.agentSettingsUpdated) { // [AGENT-MODEL]
+            if (account == currentAccount) updateAgentModelBar();
+        } else if (id == NotificationCenter.fileLoaded || id == NotificationCenter.fileLoadFailed) {
             ArrayList<PendingCustomEmojiStickerSend> pendingSends = args[0] instanceof String ? pendingCustomEmojiStickerSends.remove(args[0]) : null;
             if (pendingSends != null && id == NotificationCenter.fileLoaded) {
                 for (int i = 0; i < pendingSends.size(); i++) {
@@ -20318,6 +20501,16 @@ public class ChatActivityEnterView extends FrameLayout implements
                 ((MarginLayoutParams) richDraftPreview.getLayoutParams()).leftMargin = dp(50);
             }
         }
+        if (isAgentModelBarShown() && !agentCollapsed) { // [AGENT-MODEL] the text from the field's edge, the chip right after the emoji button
+            // (collapsed for a recording: the stock one-row layout, the text after the emoji / bin slot)
+            ((MarginLayoutParams) agentModelBar.getLayoutParams()).leftMargin = ((MarginLayoutParams) emojiButton.getLayoutParams()).leftMargin + dp(DEFAULT_HEIGHT + 4);
+            if (messageEditText != null) {
+                ((MarginLayoutParams) messageEditText.getLayoutParams()).leftMargin = dp(14);
+            }
+            if (richDraftPreview != null) {
+                ((MarginLayoutParams) richDraftPreview.getLayoutParams()).leftMargin = dp(14 - 8);
+            }
+        }
         updateBotCommandsMenuContainerTopPadding();
         super.onMeasure(widthMeasureSpec, heightMeasureSpec);
 
@@ -21435,6 +21628,9 @@ public class ChatActivityEnterView extends FrameLayout implements
     }
 
     private boolean isCaptionNearAttach() {
+        if (isAgentModelBarShown()) {
+            return false; // [AGENT-MODEL] the attach button is on the chip row, under the text
+        }
         return messageEditText != null && (!TextUtils.isEmpty(messageEditText.getCaption()) || messageEditText.isNearRightCaption(dp(controlHeightDp))) || LocaleController.isRTL;
     }
 

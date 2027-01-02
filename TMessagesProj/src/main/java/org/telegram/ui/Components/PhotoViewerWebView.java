@@ -35,6 +35,7 @@ import androidx.annotation.RequiresApi;
 
 import androidx.media3.exoplayer.ExoPlayer;
 
+import org.telegram.utils.json.SafeJson;
 import org.json.JSONObject;
 import org.telegram.messenger.AndroidUtilities;
 import org.telegram.messenger.ApplicationLoader;
@@ -348,7 +349,7 @@ public class PhotoViewerWebView extends FrameLayout {
                             in.close();
 
                             String str = bos.toString("UTF-8");
-                            JSONObject obj = new JSONObject(str);
+                            JSONObject obj = SafeJson.parseObject(str);
                             JSONObject storyboards = obj.optJSONObject("storyboards");
                             if (storyboards != null) {
                                 JSONObject renderer = storyboards.optJSONObject("playerStoryboardSpecRenderer");

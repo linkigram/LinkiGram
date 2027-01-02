@@ -82,6 +82,7 @@ import com.stripe.android.model.Token;
 import com.stripe.android.net.StripeApiHandler;
 import com.stripe.android.net.TokenParser;
 
+import org.telegram.utils.json.SafeJson;
 import org.json.JSONArray;
 import org.json.JSONException;
 import org.json.JSONObject;
@@ -366,7 +367,7 @@ public class PaymentFormActivity extends BaseFragment implements NotificationCen
                 }
                 if (eventName.equals("payment_form_submit")) {
                     try {
-                        JSONObject jsonObject = new JSONObject(eventData);
+                        JSONObject jsonObject = SafeJson.parseObject(eventData);
                         JSONObject response = jsonObject.getJSONObject("credentials");
                         paymentJson = response.toString();
                         cardName = jsonObject.getString("title");
@@ -1166,7 +1167,7 @@ public class PaymentFormActivity extends BaseFragment implements NotificationCen
         } else if (currentStep == STEP_PAYMENT_INFO) {
             if (paymentForm.native_params != null) {
                 try {
-                    JSONObject jsonObject = new JSONObject(paymentForm.native_params.data);
+                    JSONObject jsonObject = SafeJson.parseObject(paymentForm.native_params.data);
                     String googlePayKey = jsonObject.optString("google_pay_public_key");
                     if (!TextUtils.isEmpty(googlePayKey)) {
                         googlePayPublicKey = googlePayKey;
@@ -1305,7 +1306,7 @@ public class PaymentFormActivity extends BaseFragment implements NotificationCen
             } else {
                 if (paymentForm.native_params != null) {
                     try {
-                        JSONObject jsonObject = new JSONObject(paymentForm.native_params.data);
+                        JSONObject jsonObject = SafeJson.parseObject(paymentForm.native_params.data);
                         try {
                             need_card_country = jsonObject.getBoolean("need_country");
                         } catch (Exception e) {
@@ -3893,7 +3894,7 @@ public class PaymentFormActivity extends BaseFragment implements NotificationCen
                             String overrideSmartGlocalConnectionUrl = null;
                             if (paymentForm.native_params != null) {
                                 try {
-                                    JSONObject jsonObject2 = new JSONObject(paymentForm.native_params.data);
+                                    JSONObject jsonObject2 = SafeJson.parseObject(paymentForm.native_params.data);
                                     overrideSmartGlocalConnectionUrl = jsonObject2.getString("tokenize_url");
                                     if (overrideSmartGlocalConnectionUrl != null && !(
                                         overrideSmartGlocalConnectionUrl.startsWith("https://") &&
@@ -3927,7 +3928,7 @@ public class PaymentFormActivity extends BaseFragment implements NotificationCen
                             int code = conn.getResponseCode();
                             if (code >= 200 && code < 300) {
                                 JSONObject result = new JSONObject();
-                                JSONObject jsonObject1 = new JSONObject(getResponseBody(conn.getInputStream()));
+                                JSONObject jsonObject1 = SafeJson.parseObject(getResponseBody(conn.getInputStream()));
                                 String token = jsonObject1.getJSONObject("data").getString("token");
                                 result.put("token", token);
                                 result.put("type", "card");

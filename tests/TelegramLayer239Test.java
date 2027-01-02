@@ -5,6 +5,9 @@ import org.telegram.tgnet.TLRPC;
 import org.telegram.tgnet.Vector;
 import org.telegram.tgnet.tl.TL_update;
 import org.telegram.tlgen.TLGen_TranscriptionTimestamp;
+import org.telegram.tlgen.TLGen_Update_updateAgentSettings;
+import org.telegram.tlgen.TLGen_agent_ProviderKey;
+import org.telegram.tlgen.TLGen_agent_Settings;
 import org.telegram.tlgen.TLGen_Update_updateDeleteMessagesUpTo;
 import org.telegram.tlgen.TLGen_VideoMessageDisplayMetadata;
 
@@ -64,6 +67,21 @@ public class TelegramLayer239Test {
         deletion.pts_count = 1;
         var range = (TLGen_Update_updateDeleteMessagesUpTo) roundTrip(deletion, 0xa1e909fc, TLRPC.Update::TLdeserialize);
         assert range.peer.user_id == 123 && range.max_id == 101 && range.pts == 203;
+
+        var agent = new TLGen_Update_updateAgentSettings();
+        agent.settings = new TLGen_agent_Settings();
+        var key = new TLGen_agent_ProviderKey();
+        key.provider = "test";
+        key.key_last4 = "0000";
+        agent.settings.keys.add(key);
+        agent.settings.active_provider = key.provider;
+        agent.settings.model = "example";
+        agent.settings.effort_supported = true;
+        agent.settings.effort = "medium";
+        var changed = (TLGen_Update_updateAgentSettings) roundTrip(agent, 0xba97db77, TLRPC.Update::TLdeserialize);
+        assert changed.settings.keys.get(0).provider.equals(changed.settings.active_provider);
+        assert changed.settings.model.equals("example") && changed.settings.model_name == null;
+        assert changed.settings.effort_supported && changed.settings.effort.equals("medium");
 
         SerializedData old = new SerializedData();
         old.writeInt32(0);

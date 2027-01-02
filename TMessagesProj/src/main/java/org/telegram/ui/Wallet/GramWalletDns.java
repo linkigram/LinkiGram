@@ -2,6 +2,7 @@ package org.telegram.ui.Wallet;
 
 import android.net.Uri;
 
+import org.telegram.utils.json.SafeJson;
 import org.json.JSONArray;
 import org.json.JSONException;
 import org.json.JSONObject;
@@ -31,7 +32,7 @@ final class GramWalletDns {
             String address = null;
             if (error == null && response != null && response.response != null) {
                 try {
-                    address = parseWalletAddress(domain, new JSONObject(response.response.data));
+                    address = parseWalletAddress(domain, SafeJson.parseObject(response.response.data));
                 } catch (JSONException e) {
                     FileLog.e(e);
                 }

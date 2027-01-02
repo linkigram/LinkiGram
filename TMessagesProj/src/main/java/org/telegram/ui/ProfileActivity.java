@@ -139,6 +139,9 @@ import androidx.viewpager.widget.ViewPager;
 
 import org.telegram.PhoneFormat.PhoneFormat;
 import org.telegram.messenger.AccountInstance;
+import org.telegram.messenger.AgentController;
+import org.telegram.tlgen.TLGen_agent_Provider;
+import org.telegram.tlgen.TLGen_agent_Settings;
 import org.telegram.messenger.AndroidUtilities;
 import org.telegram.messenger.ApplicationLoader;
 import org.telegram.messenger.AuthTokensHelper;
@@ -336,6 +339,8 @@ import org.telegram.ui.Stories.recorder.HintView2;
 import org.telegram.ui.Stories.recorder.StoryRecorder;
 import org.telegram.ui.TON.TONIntroActivity;
 import org.telegram.ui.bots.AffiliateProgramFragment;
+import org.telegram.ui.bots.AgentConnectSheet;
+import org.telegram.ui.bots.AgentProviderCell;
 import org.telegram.ui.bots.BotBiometry;
 import org.telegram.ui.bots.BotDownloads;
 import org.telegram.ui.bots.BotInvite;
@@ -767,6 +772,11 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
     private int premiumGiftingRow;
     private int premiumSectionsRow;
     private int botAppRow;
+    private int agentSetupRow;
+    private int agentProvidersStartRow;
+    private int agentProvidersEndRow;
+    private int agentAddProviderRow;
+    private int agentProvidersInfoRow;
     private int unofficialSecurityRiskRow;
     private int unofficialSecurityRiskDividerRow;
 
@@ -2325,6 +2335,10 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
         getNotificationCenter().addWeakObserver(this, NotificationCenter.currentUserPremiumStatusChanged);
         getNotificationCenter().addWeakObserver(this, NotificationCenter.starBalanceUpdated);
         getNotificationCenter().addWeakObserver(this, NotificationCenter.botStarsUpdated);
+        getNotificationCenter().addWeakObserver(this, NotificationCenter.agentSettingsUpdated);
+        if (isAgentBot()) {
+            getMessagesController().getAgentController().load();
+        }
         getNotificationCenter().addWeakObserver(this, NotificationCenter.botStarsTransactionsLoaded);
         getNotificationCenter().addWeakObserver(this, NotificationCenter.dialogDeleted);
         getNotificationCenter().addWeakObserver(this, NotificationCenter.channelRecommendationsLoaded);
@@ -2487,6 +2501,7 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
         getNotificationCenter().removeObserver(this, NotificationCenter.currentUserPremiumStatusChanged);
         getNotificationCenter().removeObserver(this, NotificationCenter.starBalanceUpdated);
         getNotificationCenter().removeObserver(this, NotificationCenter.botStarsUpdated);
+        getNotificationCenter().removeObserver(this, NotificationCenter.agentSettingsUpdated);
         getNotificationCenter().removeObserver(this, NotificationCenter.botStarsTransactionsLoaded);
         getNotificationCenter().removeObserver(this, NotificationCenter.dialogDeleted);
         getNotificationCenter().removeObserver(this, NotificationCenter.channelRecommendationsLoaded);
@@ -4412,7 +4427,20 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
                 return;
             }
             listView.stopScroll();
-            if (position == affiliateRow) {
+            if (position >= agentProvidersStartRow && position < agentProvidersEndRow) {
+                final AgentController agentController = getMessagesController().getAgentController();
+                final int index = position - agentProvidersStartRow;
+                if (agentController.settings != null && index < agentController.settings.keys.size()) {
+                    final String providerId = agentController.settings.keys.get(index).provider;
+                    if (!TextUtils.equals(providerId, agentController.settings.active_provider)) {
+                        agentController.setActiveProvider(providerId);
+                    }
+                }
+                return;
+            } else if (position == agentAddProviderRow) {
+                openAgentConnect(null);
+                return;
+            } else if (position == affiliateRow) {
                 TLRPC.User user = getMessagesController().getUser(userId);
                 if (userInfo != null && userInfo.starref_program != null) {
                     final long selfId = getUserConfig().getClientUserId();
@@ -4943,6 +4971,9 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
 
             @Override
             public boolean onItemClick(View view, int position) {
+                if (position >= agentProvidersStartRow && position < agentProvidersEndRow) {
+                    return showAgentProviderOptions(view, position - agentProvidersStartRow);
+                }
                 if (position == versionRow) {
                     pressCount++;
                     if (pressCount >= 2 || BuildVars.DEBUG_PRIVATE_VERSION) {
@@ -7814,6 +7845,43 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
         presentFragment(fragment);
     }
 
+    private boolean isAgentBot() {
+        return userId != 0 && getMessagesController().getAgentController().isAgentBot(userId);
+    }
+
+    private void openAgentConnect(TLGen_agent_Provider provider) {
+        if (getContext() == null) return;
+        new AgentConnectSheet(getContext(), currentAccount, provider, providerId -> {
+            final TLGen_agent_Provider connected = getMessagesController().getAgentController().getProvider(providerId);
+            final TLRPC.User bot = getMessagesController().getUser(userId);
+            final String title = connected != null ? connected.title : providerId;
+            final String botName = bot != null && UserObject.getPublicUsername(bot) != null ? "@" + UserObject.getPublicUsername(bot) : UserObject.getUserName(bot);
+            BulletinFactory.of(this).createSimpleBulletin(
+                R.raw.contact_check,
+                formatString(R.string.AgentProviderConnected, title),
+                formatString(R.string.AgentProviderConnectedText, botName),
+                getString(R.string.AgentStart),
+                () -> presentFragment(ChatActivity.of(userId))
+            ).show();
+        }, resourcesProvider).show();
+    }
+
+    private boolean showAgentProviderOptions(View view, int index) {
+        final AgentController agentController = getMessagesController().getAgentController();
+        if (agentController.settings == null || index < 0 || index >= agentController.settings.keys.size()) {
+            return false;
+        }
+        final String providerId = agentController.settings.keys.get(index).provider;
+        ItemOptions.makeOptions(this, view)
+            .setScrimViewBackground(listView.getClipBackground(view))
+            .setLongPressSelectionEnabled(false)
+            .setGravity(Gravity.LEFT)
+            .setMinWidth(210)
+            .add(R.drawable.msg_cancel, getString(R.string.Delete), true, () -> agentController.disconnect(providerId))
+            .show();
+        return true;
+    }
+
     private boolean processOnClickOrPress(final int position, final View view, final float x, final float y) {
         if (position == usernameRow || position == setUsernameRow) {
             final String username;
@@ -10093,6 +10161,10 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
             updateListAnimated(false);
         } else if (id == NotificationCenter.botStarsUpdated) {
             updateListAnimated(false);
+        } else if (id == NotificationCenter.agentSettingsUpdated) {
+            if (isAgentBot()) {
+                updateListAnimated(false);
+            }
         } else if (id == NotificationCenter.botStarsTransactionsLoaded) {
             updateListAnimated(false);
         } else if (id == NotificationCenter.dialogDeleted) {
@@ -11364,6 +11436,11 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
         switchBackendRow = -1;
         versionRow = -1;
         botAppRow = -1;
+        agentSetupRow = -1;
+        agentProvidersStartRow = -1;
+        agentProvidersEndRow = -1;
+        agentAddProviderRow = -1;
+        agentProvidersInfoRow = -1;
         botPermissionsHeader = -1;
         botPermissionBiometry = -1;
         botPermissionEmojiStatus = -1;
@@ -11648,8 +11725,20 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
                 if (isBot && user != null && user.bot_has_main_app) {
                     botAppRow = rowCount++;
                 }
+                final TLGen_agent_Settings agentSettings = isAgentBot() ? getMessagesController().getAgentController().settings : null;
+                if (agentSettings != null && agentSettings.keys.isEmpty()) {
+                    agentSetupRow = rowCount++;
+                }
                 infoEndRow = rowCount - 1;
                 infoSectionRow = rowCount++;
+
+                if (agentSettings != null && !agentSettings.keys.isEmpty()) {
+                    agentProvidersStartRow = rowCount;
+                    rowCount += agentSettings.keys.size();
+                    agentProvidersEndRow = rowCount;
+                    agentAddProviderRow = rowCount++;
+                    agentProvidersInfoRow = rowCount++;
+                }
 
                 if (user != null && user.linked_community_id != 0) {
                     linkedCommunityRow = rowCount++;
@@ -14050,7 +14139,9 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
                 VIEW_TYPE_TEXT_DETAIL_MULTILINE_2 = 30,
                 VIEW_TYPE_EMPTY2 = 31,
                 VIEW_TYPE_TEXT2 = 32,
-                VIEW_TYPE_LINKED_COMMUNITY = 33
+                VIEW_TYPE_LINKED_COMMUNITY = 33,
+                VIEW_TYPE_AGENT_SETUP = 34,
+                VIEW_TYPE_AGENT_PROVIDER = 35
                         ;
 
         private Context mContext;
@@ -14301,6 +14392,19 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
                             return dontApplyPeerColor(color, false);
                         }
                     };
+                    break;
+                case VIEW_TYPE_AGENT_SETUP: {
+                    FrameLayout agentLayout = new FrameLayout(mContext);
+                    ButtonWithCounterView agentButton = new ButtonWithCounterView(mContext, resourcesProvider);
+                    agentButton.setRound();
+                    agentButton.setText(LocaleController.getString(R.string.AgentAddApiKey), false);
+                    agentButton.setOnClickListener(v -> openAgentConnect(null));
+                    agentLayout.addView(agentButton, LayoutHelper.createFrame(LayoutHelper.MATCH_PARENT, 48, Gravity.FILL, 18, 10, 18, 10));
+                    view = agentLayout;
+                    break;
+                }
+                case VIEW_TYPE_AGENT_PROVIDER:
+                    view = new AgentProviderCell(mContext, currentAccount, resourcesProvider);
                     break;
                 case VIEW_TYPE_BOT_APP:
                     FrameLayout frameLayout = new FrameLayout(mContext);
@@ -14758,6 +14862,12 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
                             ssb.append("XTR ").append(formatStarsAmountShort(stars_balance));
                         }
                         textCell.setTextAndValueAndIcon(getString(R.string.ChannelStars), ChannelMonetizationLayout.replaceTON(StarsIntroActivity.replaceStarsWithPlain(ssb, .7f), textCell.getTextView().getPaint()), R.drawable.menu_feature_paid, true);
+                    } else if (position == agentAddProviderRow) {
+                        textCell.setColors(Theme.key_windowBackgroundWhiteBlueIcon, Theme.key_windowBackgroundWhiteBlueButton);
+                        textCell.setTextAndIcon(LocaleController.getString(R.string.AgentAddAnotherProvider), R.drawable.ai_model_add, false);
+                        // align with the provider rows above
+                        textCell.imageLeft = 17;
+                        textCell.offsetFromImage = 61;
                     } else if (position == botStarsBalanceRow) {
                         final TL_stars.StarsAmount stars_balance = BotStarsController.getInstance(currentAccount).getBotStarsBalance(userId);
                         SpannableStringBuilder ssb = new SpannableStringBuilder();
@@ -14957,7 +15067,13 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
                 case VIEW_TYPE_SHADOW_TEXT: {
                     TextInfoPrivacyCell cell = (TextInfoPrivacyCell) holder.itemView;
                     cell.setLinkTextRippleColor(null);
-                    if (position == infoSectionRow) {
+                    if (position == infoSectionRow && agentSetupRow >= 0) {
+                        cell.setFixedSize(0);
+                        cell.setText(getString(R.string.AgentSubscriptionInfo));
+                    } else if (position == agentProvidersInfoRow) {
+                        cell.setFixedSize(0);
+                        cell.setText(getString(R.string.AgentTapHoldToDelete));
+                    } else if (position == infoSectionRow) {
                         final long did = getDialogId();
                         TLObject obj = getMessagesController().getUserOrChat(did);
                         TL_bots.BotVerification bot_verification = userInfo != null ? userInfo.bot_verification : chatInfo != null ? chatInfo.bot_verification : null;
@@ -15189,6 +15305,15 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
                     break;
                 case VIEW_TYPE_BOT_APP:
                     break;
+                case VIEW_TYPE_AGENT_PROVIDER: {
+                    final AgentController agentController = getMessagesController().getAgentController();
+                    final int index = position - agentProvidersStartRow;
+                    if (agentController.settings != null && index >= 0 && index < agentController.settings.keys.size()) {
+                        final String providerId = agentController.settings.keys.get(index).provider;
+                        ((AgentProviderCell) holder.itemView).set(agentController.getProvider(providerId), providerId, true, TextUtils.equals(providerId, agentController.settings.active_provider), false, true);
+                    }
+                    break;
+                }
                 case VIEW_TYPE_MUSIC:
                     if (userInfo != null && userInfo.saved_music != null) {
                         TLRPC.User musicUser = getMessagesController().getUser(userId);
@@ -15329,7 +15454,7 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
             int type = holder.getItemViewType();
             return type != VIEW_TYPE_HEADER && type != VIEW_TYPE_DIVIDER && type != VIEW_TYPE_SHADOW &&
                     type != VIEW_TYPE_EMPTY && type != VIEW_TYPE_EMPTY2 && type != VIEW_TYPE_HEADER_EMPTY && type != VIEW_TYPE_BOTTOM_PADDING && type != VIEW_TYPE_SHARED_MEDIA &&
-                    type != 9 && type != 10 && type != VIEW_TYPE_BOT_APP && type != VIEW_TYPE_TEXT2 && type != VIEW_TYPE_MUSIC; // These are legacy ones, left for compatibility
+                    type != 9 && type != 10 && type != VIEW_TYPE_BOT_APP && type != VIEW_TYPE_TEXT2 && type != VIEW_TYPE_AGENT_SETUP && type != VIEW_TYPE_MUSIC; // These are legacy ones, left for compatibility
         }
 
         @Override
@@ -15407,7 +15532,13 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
                 return VIEW_TYPE_CHANNEL;
             } else if (position == botAppRow) {
                 return VIEW_TYPE_BOT_APP;
-            } else if (position == infoSectionRow || position == infoAffiliateRow) {
+            } else if (position == agentSetupRow) {
+                return VIEW_TYPE_AGENT_SETUP;
+            } else if (position >= agentProvidersStartRow && position < agentProvidersEndRow) {
+                return VIEW_TYPE_AGENT_PROVIDER;
+            } else if (position == agentAddProviderRow) {
+                return VIEW_TYPE_TEXT;
+            } else if (position == infoSectionRow || position == infoAffiliateRow || position == agentProvidersInfoRow) {
                 return VIEW_TYPE_SHADOW_TEXT;
             } else if (position == unofficialSecurityRiskRow) {
                 return VIEW_TYPE_TEXT2;
@@ -16926,6 +17057,12 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
             put(++pointer, unofficialSecurityRiskDividerRow, sparseIntArray);
             put(++pointer, linkedCommunityRow, sparseIntArray);
             put(++pointer, linkedCommunityDividerRow, sparseIntArray);
+            put(++pointer, agentSetupRow, sparseIntArray);
+            put(++pointer, agentAddProviderRow, sparseIntArray);
+            put(++pointer, agentProvidersInfoRow, sparseIntArray);
+            for (int i = agentProvidersStartRow; i >= 0 && i < agentProvidersEndRow; ++i) {
+                put(++pointer, i, sparseIntArray);
+            }
         }
 
         private void put(int id, int position, SparseIntArray sparseIntArray) {

@@ -3,6 +3,7 @@ package org.telegram.ui.Wallet;
 import android.net.Uri;
 import android.text.TextUtils;
 
+import org.telegram.utils.json.SafeJson;
 import org.json.JSONArray;
 import org.json.JSONObject;
 import org.telegram.messenger.AndroidUtilities;
@@ -137,7 +138,7 @@ public class GramWalletPolling {
             boolean handled = false;
             if (response != null && response.response != null) {
                 try {
-                    handled = onChainTrace(new JSONObject(response.response.data));
+                    handled = onChainTrace(SafeJson.parseObject(response.response.data));
                 } catch (Exception e) {
                     FileLog.e("[gram-wallet-polling] chain: bad traces response for msg_hash=" + messageHash, e);
                 }

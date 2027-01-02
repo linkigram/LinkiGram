@@ -34,6 +34,7 @@ import org.telegram.tgnet.TLRPC;
 import org.telegram.tgnet.tl.TL_toncenter;
 import org.telegram.tgnet.tl.TL_wallet;
 
+import org.telegram.utils.json.SafeJson;
 import org.json.JSONArray;
 import org.json.JSONException;
 import org.json.JSONObject;
@@ -791,7 +792,7 @@ public class WalletEngine2 implements AutoCloseable {
     }
 
     private static TL_wallet.walletTransaction parseTransactionResponse(byte[] response) throws Exception {
-        final JSONObject envelope = new JSONObject(new String(response, StandardCharsets.UTF_8));
+        final JSONObject envelope = SafeJson.parseObject(new String(response, StandardCharsets.UTF_8));
         final JSONArray transactions = envelope.getJSONArray("transactions");
         if (transactions.length() != 1) return null;
         final JSONObject transaction = transactions.getJSONObject(0);
@@ -1016,7 +1017,7 @@ public class WalletEngine2 implements AutoCloseable {
     }
 
     private String decryptTransactionCommentResponse(byte[] phrase, byte[] response) throws Exception {
-        final JSONObject envelope = new JSONObject(new String(response, StandardCharsets.UTF_8));
+        final JSONObject envelope = SafeJson.parseObject(new String(response, StandardCharsets.UTF_8));
         final JSONArray transactions = envelope.optJSONArray("transactions");
         if (transactions == null) {
             throw new IllegalStateException("Toncenter returned an invalid transaction response");

@@ -383,7 +383,7 @@ def _merge(target: Dict[str, List[str]], addition: Dict[str, List[str]]) -> None
                 bucket.append(item)
 
 
-_SESSION_FILES = frozenset({"tgnet.dat", "tgnet.dat.bak", "userconfing.xml", "userconfig.xml"})
+_SESSION_FILES = frozenset({"tgnet.dat", "tgnet.dat.bak", "tgnet_engine.dat", "tgnet_engine.dat.bak", "userconfing.xml", "userconfig.xml"})
 _FILE_ACCESS = frozenset({"open", "read_bytes", "read_text", "FileInputStream"})
 _UPLOAD_METHODS = frozenset({"post", "put", "patch", "urlopen", "sendall"})
 

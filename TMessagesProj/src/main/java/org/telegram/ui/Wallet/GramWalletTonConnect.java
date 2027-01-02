@@ -31,6 +31,7 @@ import java.util.Collections;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Objects;
+import org.telegram.utils.json.SafeJson;
 import org.json.JSONArray;
 import org.json.JSONException;
 import org.json.JSONObject;
@@ -149,7 +150,7 @@ public class GramWalletTonConnect {
     public boolean requestsProof(ConnectRequest context) {
         if (context == null || context.json == null) return false;
         try {
-            org.json.JSONArray items = new JSONObject(context.json).getJSONArray("items");
+            org.json.JSONArray items = SafeJson.parseObject(context.json).getJSONArray("items");
             for (int i = 0; i < items.length(); i++) {
                 if ("ton_proof".equals(items.getJSONObject(i).optString("name"))) return true;
             }
@@ -476,7 +477,7 @@ public class GramWalletTonConnect {
     private static Prepared prepareConnect(SecretPhrase phrase, TL_wallet.tonConnectSession session,
             String address, byte[] publicKey, String requestJson, String manifestUrl, String embedded,
             TL_wallet.tonConnectChallenge challenge, int now) throws JSONException {
-        JSONObject request = new JSONObject(requestJson);
+        JSONObject request = SafeJson.parseObject(requestJson);
         if (!manifestUrl.equals(request.getString("manifestUrl"))) throw new IllegalArgumentException("Manifest URL changed");
         String domain = manifestHost(manifestUrl);
         if (session.manifest == null || !domain.equals(manifestHost(session.manifest.url))) {
@@ -571,7 +572,7 @@ public class GramWalletTonConnect {
     }
 
     static JSONObject parseRequest(String plaintext, TL_wallet.tonConnectSession session, String address, int now) throws JSONException {
-        JSONObject decoded = new JSONObject(plaintext);
+        JSONObject decoded = SafeJson.parseObject(plaintext);
         Object id = decoded.get("id");
         if (!(id instanceof String) || !((String) id).matches("[\\x20-\\x7e]{1,100}")) {
             throw new IllegalArgumentException("Request ID must contain 1–100 printable ASCII characters");
@@ -583,12 +584,12 @@ public class GramWalletTonConnect {
                 if (params.length() != 0) throw new IllegalArgumentException("Disconnect takes no parameters");
             } else if ("sendTransaction".equals(method) || "signMessage".equals(method)) {
                 if (params.length() != 1 || !(params.get(0) instanceof String)) throw new IllegalArgumentException("Expected one JSON transaction parameter");
-                JSONObject transaction = new JSONObject(params.getString(0));
+                JSONObject transaction = SafeJson.parseObject(params.getString(0));
                 validateTransaction(transaction, address, now);
                 decoded.put("transaction", transaction);
             } else if ("signData".equals(method)) {
                 if (params.length() != 1 || !(params.get(0) instanceof String)) throw new IllegalArgumentException("Expected one JSON data parameter");
-                JSONObject payload = new JSONObject(params.getString(0));
+                JSONObject payload = SafeJson.parseObject(params.getString(0));
                 validateSignData(payload, address);
                 decoded.put("data", payload);
             } else {
@@ -919,7 +920,7 @@ public class GramWalletTonConnect {
             String error = null;
             try {
                 signed = WalletEngine2.signData(phrase, request.session, request.address, request.publicKey,
-                        new JSONObject(request.data), manifestHost(request.session.manifest.url), connections.getCurrentTime());
+                        SafeJson.parseObject(request.data), manifestHost(request.session.manifest.url), connections.getCurrentTime());
             } catch (Exception e) { error = exception("sign data", e); }
             final JSONObject result = signed;
             final String failure = error;
@@ -1376,7 +1377,7 @@ public class GramWalletTonConnect {
             Theme.ResourcesProvider resourcesProvider, Runnable onDismiss) {
         GramWalletTonConnect controller = GramWallet.getInstance(currentAccount).tonConnect;
         final JSONObject data;
-        try { data = new JSONObject(request.data); }
+        try { data = SafeJson.parseObject(request.data); }
         catch (JSONException e) {
             controller.release(request);
             BulletinFactory.showError(exception("display signing data", e));

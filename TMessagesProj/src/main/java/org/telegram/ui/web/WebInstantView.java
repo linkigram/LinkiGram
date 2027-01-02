@@ -27,6 +27,7 @@ import android.widget.FrameLayout;
 import androidx.annotation.Keep;
 import androidx.annotation.Nullable;
 
+import org.telegram.utils.json.SafeJson;
 import org.json.JSONArray;
 import org.json.JSONException;
 import org.json.JSONObject;
@@ -448,7 +449,7 @@ public class WebInstantView {
 
                     JSONObject rez = null;
                     try {
-                        rez = new JSONObject(json);
+                        rez = SafeJson.parseObject(json);
                     } catch (Exception e) {
                         FileLog.e(e);
                     }

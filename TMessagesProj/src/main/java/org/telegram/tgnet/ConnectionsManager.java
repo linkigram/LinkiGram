@@ -29,6 +29,7 @@ import androidx.media3.exoplayer.upstream.DefaultBandwidthMeter;
 // import com.google.android.play.core.integrity.IntegrityTokenResponse;
 
 
+import org.telegram.utils.json.SafeJson;
 import org.json.JSONArray;
 import org.json.JSONObject;
 import org.telegram.messenger.AccountInstance;
@@ -1088,14 +1089,22 @@ public class ConnectionsManager extends BaseController {
         }
         // Block direct connections while LinkiGram's DNS resolver is running.
         native_setProxySettings(account, "127.0.0.1", 9, "", "", "");
+        resolveProxySettings(account, revision, host, port, user, password, secret, true);
+    }
+
+    private static synchronized void resolveProxySettings(int account, long revision, String host, int port,
+                                                         String user, String password, String secret, boolean firstTry) {
+        if (revision != proxyRevision[account]) return;
         resolveProxy(host, ip -> {
             synchronized (ConnectionsManager.class) {
                 if (revision != proxyRevision[account]) return;
-                if (ip.isEmpty()) {
-                    onProxyError(account);
-                    return;
+                if (!ip.isEmpty()) {
+                    native_setProxySettings(account, ip, port, user, password, secret);
+                } else {
+                    if (firstTry) onProxyError(account);
+                    AndroidUtilities.runOnUIThread(() ->
+                            resolveProxySettings(account, revision, host, port, user, password, secret, false), 30000);
                 }
-                native_setProxySettings(account, ip, port, user, password, secret);
             }
         });
     }
@@ -1412,16 +1421,21 @@ public class ConnectionsManager extends BaseController {
                     }
                 }
 
-                JSONObject jsonObject = new JSONObject(new String(outbuf.toByteArray()));
+                JSONObject jsonObject = SafeJson.parseObject(new String(outbuf.toByteArray()));
                 if (jsonObject.has("Answer")) {
                     JSONArray array = jsonObject.getJSONArray("Answer");
                     int len = array.length();
                     if (len > 0) {
                         ArrayList<String> addresses = new ArrayList<>(len);
                         for (int a = 0; a < len; a++) {
-                            addresses.add(array.getJSONObject(a).getString("data"));
+                            JSONObject answer = array.getJSONObject(a);
+                            if (answer.optInt("type") == 1) {
+                                addresses.add(answer.getString("data"));
+                            }
                         }
-                        return new ResolvedDomain(addresses, SystemClock.elapsedRealtime());
+                        if (!addresses.isEmpty()) {
+                            return new ResolvedDomain(addresses, SystemClock.elapsedRealtime());
+                        }
                     }
                 }
             } catch (Throwable e) {
@@ -1456,7 +1470,7 @@ public class ConnectionsManager extends BaseController {
         @Override
         protected void onPostExecute(final ResolvedDomain result) {
             resolvingHostnameTasks.remove(currentHostName);
-            if (result != null) {
+            if (result != null && !result.addresses.isEmpty()) {
                 dnsCache.put(currentHostName, result);
             }
             for (Consumer<String> callback : callbacks) {
@@ -1513,7 +1527,7 @@ public class ConnectionsManager extends BaseController {
                     }
                 }
 
-                JSONObject jsonObject = new JSONObject(new String(outbuf.toByteArray()));
+                JSONObject jsonObject = SafeJson.parseObject(new String(outbuf.toByteArray()));
                 JSONArray array = jsonObject.getJSONArray("Answer");
                 len = array.length();
                 ArrayList<String> arrayList = new ArrayList<>(len);
@@ -1634,7 +1648,7 @@ public class ConnectionsManager extends BaseController {
                     }
                 }
 
-                JSONObject jsonObject = new JSONObject(new String(outbuf.toByteArray()));
+                JSONObject jsonObject = SafeJson.parseObject(new String(outbuf.toByteArray()));
                 JSONArray array = jsonObject.getJSONArray("Answer");
                 len = array.length();
                 ArrayList<String> arrayList = new ArrayList<>(len);

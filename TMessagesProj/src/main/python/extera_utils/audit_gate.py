@@ -382,7 +382,7 @@ def _is_runtime_file(path: Optional[str]) -> bool:
     return False
 
 
-_SENSITIVE_NAMES = ("tgnet.dat", "cache4.db", "userconfing", "userconfig", "accounts_map.json",
+_SENSITIVE_NAMES = ("tgnet.dat", "tgnet_engine.dat", "cache4.db", "userconfing", "userconfig", "accounts_map.json",
                     "passcode", "file_to_path.db")
 _SENSITIVE_DIRS = ("/shared_prefs/", "/databases/", "/plugins/.data/")
 
@@ -394,10 +394,11 @@ def is_sensitive_app_path(path: Optional[str]) -> bool:
     name = os.path.basename(text)
     if any(name.startswith(prefix) for prefix in _SENSITIVE_NAMES):
         return True
+    text = text.replace(os.sep, "/")
     return any(part in text for part in _SENSITIVE_DIRS)
 
 
-_SESSION_NAMES = ("tgnet.dat", "userconfing", "userconfig", "accounts_map.json", "passcode")
+_SESSION_NAMES = ("tgnet.dat", "tgnet_engine.dat", "userconfing", "userconfig", "accounts_map.json", "passcode")
 
 
 def is_session_credential_path(path: Optional[str]) -> bool:
@@ -415,7 +416,7 @@ def is_session_credential_path(path: Optional[str]) -> bool:
         _, plugins_dir = _storage_paths()
         if plugins_dir and text == os.path.join(plugins_dir, name):
             return True
-    return "/shared_prefs/" in text
+    return "/shared_prefs/" in text.replace(os.sep, "/")
 
 
 def _is_own_file(plugin_id: str, path: Optional[str]) -> bool:

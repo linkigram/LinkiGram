@@ -13,6 +13,7 @@ import android.util.Base64;
 
 import org.json.JSONArray;
 import org.json.JSONObject;
+import org.telegram.utils.json.SafeJson;
 
 import java.nio.charset.StandardCharsets;
 import java.util.HashMap;
@@ -177,6 +178,8 @@ final class WidgetSandboxBackend implements WidgetSandboxPainter.Resources, Widg
         // once each saw room for theirs.
         synchronized (images) {
             if (imageBytes + pixels.length > MAX_IMAGE_BYTES) return;
+            // As many as the renderer keeps (renderer.cpp MAX_IMAGES): small ones would stay within the bytes forever.
+            if (images.size() >= MAX_IMAGES && !images.containsKey(id)) return;
             imageBytes += pixels.length;
         }
         Bitmap image;
@@ -212,6 +215,7 @@ final class WidgetSandboxBackend implements WidgetSandboxPainter.Resources, Widg
     }
 
     static final long MAX_IMAGE_PIXELS = 4 * 1024 * 1024, MAX_IMAGE_BYTES = 32L * 1024 * 1024;
+    private static final int MAX_IMAGES = 1024;
 
     /** A data: URL's image within the limits, `imageBytes` already taken; null when it is none. */
     static Bitmap decodeImage(String url, long imageBytes) {
@@ -345,31 +349,9 @@ final class WidgetSandboxBackend implements WidgetSandboxPainter.Resources, Widg
         return kind == 3 || kind == 4 || kind == 5 || kind == 8 || kind == 12 || kind == 18 || kind == 19;
     }
 
-    /**
-     * Throws when `json` nests deeper than MAX_JSON_DEPTH (brackets outside strings) or is not what the engine's
-     * serializers write; a linear scan, no parse. org.json, which parses it next, reads more than JSON: '…' strings
-     * and #, // and block comments, where its nesting and a count by the JSON grammar part ways (a quote inside a
-     * comment hid any number of brackets from the count). None of those characters has a place outside a "…"
-     * string, so a text with one there is refused; with them gone the two agree on every bracket.
-     */
+    /** Throws when `json` nests deeper than MAX_JSON_DEPTH; org.json parses it next. */
     static void checkJsonDepth(String json) {
-        int depth = 0;
-        boolean string = false;
-        for (int i = 0, n = json.length(); i < n; i++) {
-            char c = json.charAt(i);
-            if (string) {
-                if (c == '\\') i++;
-                else if (c == '"') string = false;
-            } else if (c == '"') {
-                string = true;
-            } else if (c == '[' || c == '{') {
-                if (++depth > MAX_JSON_DEPTH) throw new IllegalArgumentException("JSON nests too deep");
-            } else if (c == ']' || c == '}') {
-                if (depth > 0) depth--;
-            } else if (c == '\'' || c == '/' || c == '#') {
-                throw new IllegalArgumentException("Not JSON");
-            }
-        }
+        if (SafeJson.nestsDeeper(json, MAX_JSON_DEPTH)) throw new IllegalArgumentException("JSON nests too deep");
     }
 
     /** Worker: the text the widget made selectable changed (Renderer::selectable_text_json); frames carry it. */

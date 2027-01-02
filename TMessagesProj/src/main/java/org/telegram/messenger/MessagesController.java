@@ -6675,7 +6675,17 @@ public class MessagesController extends BaseController implements NotificationCe
         }
     }
 
+    private AgentController agentController;
+
+    public AgentController getAgentController() {
+        if (agentController == null) {
+            agentController = new AgentController(currentAccount);
+        }
+        return agentController;
+    }
+
     public void cleanup() {
+        agentController = null;
         com.radolyn.ayugram.messages.AyuDeletedDialogs.reset(currentAccount);
         getContactsController().cleanup();
         MediaController.getInstance().cleanup();
@@ -19907,6 +19917,8 @@ public class MessagesController extends BaseController implements NotificationCe
                     deletedMessages.put(0, arrayList);
                 }
                 arrayList.addAll(update.messages);
+            } else if (baseUpdate instanceof org.telegram.tlgen.TLGen_Update_updateAgentSettings updateSettings) {
+                AndroidUtilities.runOnUIThread(() -> getAgentController().applySettings(updateSettings.settings));
             } else if (baseUpdate instanceof TLGen_Update_updateDeleteMessagesUpTo range) {
                 if (range.max_id > 0 && range.peer != null && MessageObject.getPeerId(range.peer) != 0) {
                     if (deletedMessagesUpTo == null) {

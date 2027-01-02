@@ -13,6 +13,7 @@ import com.neovisionaries.ws.client.WebSocketException;
 import com.neovisionaries.ws.client.WebSocketFactory;
 import com.neovisionaries.ws.client.WebSocketFrame;
 
+import org.telegram.utils.json.SafeJson;
 import org.json.JSONArray;
 import org.json.JSONException;
 import org.json.JSONObject;
@@ -181,7 +182,7 @@ public class GramWalletStreaming {
                         + " generation=" + attempt + " receive <- " + text);
                     final JSONObject event;
                     try {
-                        event = new JSONObject(text);
+                        event = SafeJson.parseObject(text);
                     } catch (JSONException e) {
                         AndroidUtilities.runOnUIThread(() -> {
                             if (isCurrent(ws, attempt)) retry("invalid streaming JSON");

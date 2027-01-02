@@ -10,6 +10,7 @@ import android.os.Build;
 import android.os.Bundle;
 import android.text.TextUtils;
 
+import org.telegram.utils.json.SafeJson;
 import org.json.JSONObject;
 import org.telegram.messenger.AndroidUtilities;
 import org.telegram.messenger.ApplicationLoader;
@@ -1729,7 +1730,7 @@ public class LinkManager {
                     requestTonConnectTransaction(dappClientId, traceId, returnTo, 0);
                     return true;
                 }
-                final JSONObject rObject = new JSONObject(r);
+                final JSONObject rObject = SafeJson.parseObject(r);
                 manifestUrl = rObject.getString("manifestUrl");
             } catch (Exception e) {
                 FileLog.e(e);

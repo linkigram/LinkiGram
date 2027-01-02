@@ -7,7 +7,8 @@
 
 Релиз LinkiGram 3.3 основан на Telegram для Android 13.3.1 через exteraless.
 Рабочая версия использует слой 239 из [Telegram Android 13.5.0 (7494)](https://github.com/TelegramMessenger/Telegram-Android/commit/6121048fa20114a8a44534ffad0758a5587be63d).
-Для совместимости с плагинами сохранены имена классов TLRPC. Перенос клиентского кода продолжается, нативные библиотеки пока остаются от LinkiGram 3.3.
+Рабочая версия использует сетевой движок MTProto на Rust из Telegram 13.5.0. Для совместимости с плагинами сохранены имена классов TLRPC.
+Перенесены эффекты видеокружков, точная обрезка видео и настройки ИИ-ботов. Перенос остальных компонентов клиента продолжается.
 Клиент использует пакет `app.linkigram.messenger` и требует Android 7.0 или новее.
 
 ## Возможности
@@ -65,7 +66,8 @@ NATIVE_TARGET=arm64-v8a ./gradlew :TMessagesProj:assembleDebug
 
 The LinkiGram 3.3 release is based on Telegram for Android 13.3.1 via exteraless.
 The development version uses Telegram API layer 239 from [Telegram Android 13.5.0 (7494)](https://github.com/TelegramMessenger/Telegram-Android/commit/6121048fa20114a8a44534ffad0758a5587be63d).
-It keeps TLRPC class names for plugin compatibility. The client migration is in progress and native libraries remain at LinkiGram 3.3.
+The development version uses Telegram 13.5.0’s Rust MTProto engine and retains TLRPC class names for plugin compatibility.
+It includes round video effects, precise video trimming and AI bot settings. Migration of the remaining client components is in progress.
 The application ID is `app.linkigram.messenger`.
 The client requires Android 7.0 or later.
 

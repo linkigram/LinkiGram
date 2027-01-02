@@ -8,6 +8,7 @@ import android.widget.FrameLayout;
 
 import androidx.annotation.Nullable;
 
+import org.telegram.utils.json.SafeJson;
 import org.json.JSONArray;
 import org.json.JSONException;
 import org.json.JSONObject;
@@ -207,7 +208,7 @@ public class EmojiAnimationsOverlay implements NotificationCenter.NotificationCe
                 int messageId = action.msg_id;
                 if (action.interaction.data != null) {
                     try {
-                        JSONObject jsonObject = new JSONObject(action.interaction.data);
+                        JSONObject jsonObject = SafeJson.parseObject(action.interaction.data);
                         JSONArray array = jsonObject.getJSONArray("a");
                         for (int i = 0; i < array.length(); i++) {
                             JSONObject actionObject = array.getJSONObject(i);

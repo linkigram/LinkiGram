@@ -67,9 +67,10 @@ def test_files_permission_does_not_open_settings_for_writing(gate):
         check(gate, "open", target, "r", os.O_RDONLY)
 
 
-def test_session_files_need_hooks_to_read(gate):
+@pytest.mark.parametrize("filename", ["tgnet.dat", "tgnet_engine.dat", "tgnet_engine.dat.bak"])
+def test_session_files_need_hooks_to_read(gate, filename):
     gate.granted.add("files")
-    session = str(gate.root / "files" / "tgnet.dat")
+    session = str(gate.root / "files" / filename)
     with pytest.raises(PermissionError):
         check(gate, "open", session, "rb", os.O_RDONLY)
     gate.granted.add("hooks")
@@ -225,7 +226,7 @@ def test_executed_code_of_another_plugin_keeps_its_owner(gate):
 def test_session_files_under_a_runtime_path_still_need_files(gate, monkeypatch):
     files = str(gate.root / "files")
     monkeypatch.setattr(gate.module, "_runtime_prefixes", (os.path.realpath(files),))
-    for name in ("cache4.db", "tgnet.dat", "accounts_map.json"):
+    for name in ("cache4.db", "tgnet.dat", "tgnet_engine.dat", "accounts_map.json"):
         target = gate.root / "files" / name
         target.write_bytes(b"x")
         with pytest.raises(PermissionError):

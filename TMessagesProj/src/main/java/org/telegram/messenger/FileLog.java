@@ -125,7 +125,8 @@ public class FileLog {
     }
 
     public static void dumpResponseAndRequest(int account, TLObject request, TLObject response, TLRPC.TL_error error, long requestMsgId, long startRequestTimeInMillis, int requestToken) {
-        if (!BuildVars.DEBUG_PRIVATE_VERSION || !BuildVars.LOGS_ENABLED || request == null) {
+        if (!BuildVars.DEBUG_PRIVATE_VERSION || !BuildVars.LOGS_ENABLED || request == null
+                || request instanceof org.telegram.tlgen.TLMethod_agent_connect) {
             return;
         }
         String requestSimpleName = request.getClass().getSimpleName();

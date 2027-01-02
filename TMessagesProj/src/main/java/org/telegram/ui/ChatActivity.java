@@ -18860,6 +18860,45 @@ public class ChatActivity extends BaseFragment implements
 
     /** [VOICE-LIVE-AI] a menu growing out of any pill, with the chat's ⋮ menu glass / morph (see PillMenu); null if
      *  the screen has no menu overlay */
+    private org.telegram.ui.bots.AgentChipMenu agentModelMenu;
+    private org.telegram.ui.bots.AgentChipMenu.Glass agentMenuGlass;
+
+    /** Agent bot chats: the model and effort menu, growing up out of the model pill under the message field. */
+    public void showAgentMenu(View chip) {
+        if (getParentActivity() == null || chatActivityEnterView == null) return;
+        if (agentModelMenu != null && agentModelMenu.isShowing()) return;
+        if (agentMenuGlass == null) {
+            final SimpleActionBarMenuOverlay overlay = getSimpleMenuOverlay();
+            if (overlay == null) return;
+            // the menus' glass: the input island's going over to the frosted one as a menu opens (as the channel pill's menu)
+            GlassSourceCrossfade menuSource = null;
+            final BlurredBackgroundDrawableViewFactory menuFactory;
+            if (glassBackgroundSourceFrostedRenderNode != null) {
+                menuSource = new GlassSourceCrossfade(
+                    glassBackgroundSourceRenderNode != null ? glassBackgroundSourceRenderNode : glassBackgroundSourceFrostedRenderNode,
+                    glassBackgroundSourceFrostedRenderNode);
+                menuFactory = new BlurredBackgroundDrawableViewFactory(menuSource);
+                menuFactory.setLiquidGlassEffectAllowed(true);
+                menuFactory.setGlassEngine(getGlassEngine());
+                menuFactory.setSourceRootView(viewPositionWatcher, parentChatActivity != null ? parentChatActivity.contentView : contentView);
+                menuFactory.setLinkedViewsRef(glassAttachedViews);
+            } else {
+                menuFactory = glassBackgroundDrawableFactoryFrosted;
+            }
+            final BlurredBackgroundColorProvider menuColors = actionBar != null && actionBar.getMenuGlassColorProvider() != null
+                ? actionBar.getMenuGlassColorProvider() : BlurredBackgroundProviderImpl.scrimMenuBackground(themeDelegate);
+            agentMenuGlass = new org.telegram.ui.bots.AgentChipMenu.Glass(overlay, menuFactory, menuSource, menuColors, blurredBackgroundColorProvider);
+        }
+        if (agentModelMenu == null || agentModelMenu.getMenuView() != chip) {
+            agentModelMenu = new org.telegram.ui.bots.AgentModelMenu(currentAccount, chip, agentMenuGlass, themeDelegate);
+        }
+        agentModelMenu.show();
+    }
+
+    public void updateAgentMenus() {
+        if (agentModelMenu != null) agentModelMenu.update();
+    }
+
     public PillMenu createPillMenu(View menuView, PillMenu.PillGlass pill) {
         final SimpleActionBarMenuOverlay overlay = getSimpleMenuOverlay();
         if (overlay == null || getParentActivity() == null) return null;
@@ -38652,6 +38691,10 @@ public class ChatActivity extends BaseFragment implements
         }
         if (topicsPanel != null && topicsPanel.isOpen()) {
             if (invoked) topicsPanel.close();
+            return false;
+        }
+        if (agentModelMenu != null && agentModelMenu.isShowing()) {
+            if (invoked) agentModelMenu.dismiss();
             return false;
         }
         final Bulletin bulletin = Bulletin.getVisibleBulletin();

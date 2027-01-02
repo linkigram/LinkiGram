@@ -117,6 +117,7 @@ import androidx.recyclerview.widget.RecyclerView;
 import androidx.viewpager.widget.PagerAdapter;
 import androidx.viewpager.widget.ViewPager;
 
+import org.telegram.utils.json.SafeJson;
 import org.json.JSONObject;
 import org.telegram.messenger.AndroidUtilities;
 import org.telegram.messenger.AnimationNotificationsLocker;
@@ -9185,7 +9186,7 @@ public class ArticleViewer extends IArticleViewer implements NotificationCenter.
                 AndroidUtilities.runOnUIThread(() -> {
                     if ("resize_frame".equals(eventName)) {
                         try {
-                            JSONObject object = new JSONObject(eventData);
+                            JSONObject object = SafeJson.parseObject(eventData);
                             exactWebViewHeight = Utilities.parseInt(object.getString("height"));
                             requestLayout();
                         } catch (Throwable ignore) {

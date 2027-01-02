@@ -10,7 +10,7 @@ public final class TLMethod_agent_connect extends TLMethod<TLGen_agent_Settings>
     public static final int constructor = 0xff2471ec;
 
     public String provider;
-    public String key;
+    public transient String key;
 
     @Override
     public String getName() {

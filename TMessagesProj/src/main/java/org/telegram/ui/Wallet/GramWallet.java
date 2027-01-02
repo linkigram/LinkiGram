@@ -15,6 +15,7 @@ import android.text.style.RelativeSizeSpan;
 
 import androidx.annotation.Nullable;
 
+import org.telegram.utils.json.SafeJson;
 import org.json.JSONArray;
 import org.json.JSONObject;
 import org.telegram.messenger.AndroidUtilities;
@@ -2760,7 +2761,7 @@ public class GramWallet implements GramWalletStreaming.IGramWalletStreamingSubsc
                 getConnectionsManager().sendRequestTyped(request, AndroidUtilities::runOnUIThread, (response, error) -> {
                     if (response != null) {
                         try {
-                            final JSONObject obj = new JSONObject(response.response.data);
+                            final JSONObject obj = SafeJson.parseObject(response.response.data);
                             final String balanceString = obj.getString("balance");
                             info.balance = Long.parseLong(balanceString);
                             if (cachedAddressInfos.get(address) == info) {
@@ -2797,7 +2798,7 @@ public class GramWallet implements GramWalletStreaming.IGramWalletStreamingSubsc
             byte[] public_key = null;
             if (response != null) {
                 try {
-                    final JSONObject obj = new JSONObject(response.response.data);
+                    final JSONObject obj = SafeJson.parseObject(response.response.data);
                     final JSONArray stack;
                     if (obj.has("stack")) {
                         stack = obj.getJSONArray("stack");
